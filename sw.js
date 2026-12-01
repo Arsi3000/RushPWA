@@ -10,11 +10,11 @@
    4) Всё, что не GET, и любые внешние хосты (Firebase, картинки с GitHub Pages) —
       сразу в сеть, кэш не трогаем.
 */
-var VERSION = '4.38.0';
+var VERSION = '4.51.0';
 var CACHE = 'skinrush-' + VERSION;
 
-/* ВАЖНО про картинку: игра просит её по адресу aug.png?v=4
-   (WEAPON_IMG_V в index.html). Кеш сравнивает полный адрес с query-строкой,
+/* ВАЖНО про картинку: игра просит её по адресу aug.png?v=6
+   (WEAPON_IMG_V в index.html, 4.51.0 → v=6). Кеш сравнивает полный адрес с query-строкой,
    поэтому предзагружать надо ровно с той же меткой — иначе офлайн будет промах.
    Меняете PNG — поднимайте ?v= и здесь, и в HTML, иначе здесь останется старая.
    3.12.3: остальные картинки оружия (glock.png и т.д.) в CORE не перечислены
@@ -28,7 +28,7 @@ var CORE = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  './aug.png?v=4'
+  './aug.png?v=6'
 ];
 
 self.addEventListener('install', function(e){
