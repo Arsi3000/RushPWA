@@ -2473,6 +2473,11 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
 .tirr-card[data-mat="metal"] .mat{background:#b8c2cf}
 .tirr-card[data-mat="gold"] .mat{background:linear-gradient(90deg,#ffd166,#fff3c4,#e0a52e)}
 .tirr-shard{position:absolute;width:5px;height:5px;z-index:12;pointer-events:none;border-radius:1px}
+/* 4.54: стартовый экран тира — как у ножа: правила, «Играть», «Настройки» */
+.tir-start{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
+  background:radial-gradient(120% 80% at 50% 0,rgba(255,176,46,.12),rgba(6,8,12,.96) 62%)}
+.tir-start.on{display:flex}
 .tir-foot{flex:0 0 auto;padding:8px 12px calc(10px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,.07)}
 .tir-train{display:block;width:100%;margin:6px 0 2px;padding:8px 10px;border-radius:10px;cursor:pointer;
@@ -5207,19 +5212,21 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
 /* столбик ножей слева, как в макете */
 #knBox{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:5;
   display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
-#knBoxList{display:flex;flex-direction:column;gap:clamp(3px,.85vh,7px);align-items:center}
-#knBoxList i{display:block;width:7px;height:clamp(15px,3.3vh,30px);position:relative;
-  background:linear-gradient(180deg,#eaf2ff,#8593a8);border-radius:2px;
-  box-shadow:0 0 6px rgba(190,215,255,.3);transition:opacity .22s,transform .22s,filter .22s}
-#knBoxList i::before{content:'';position:absolute;top:-5px;left:50%;transform:translateX(-50%);
-  border-left:2.5px solid transparent;border-right:2.5px solid transparent;
-  border-bottom:5px solid #eaf2ff}
-#knBoxList i.next{background:linear-gradient(180deg,#fff6cf,#ffd76a);
-  box-shadow:0 0 10px rgba(255,215,106,.85)}
-#knBoxList i.next::before{border-bottom-color:#ffd76a}
-#knBoxList i.used{opacity:.13;transform:scaleY(.6) translateY(2px);box-shadow:none;filter:grayscale(1)}
-#knBoxList i.used::before{border-bottom-color:rgba(255,255,255,.12)}
-#knBoxCount{font-size:11px;font-weight:800;color:#8b98b0;font-variant-numeric:tabular-nums}
+/* 4.54: остаток ножей — иконками ножей в рамке-колонке */
+#knBoxList{display:flex;flex-direction:column;gap:clamp(0px,.2vh,2px);align-items:center}
+#knBoxList i{display:block;width:clamp(16px,3.2vh,22px);height:clamp(32px,7vh,48px);
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 46'><defs><linearGradient id='b' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%23e7eefb'/><stop offset='.42' stop-color='%23b9c7dc'/><stop offset='1' stop-color='%236f7d93'/></linearGradient><linearGradient id='h' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%233d506e'/><stop offset='1' stop-color='%231a2231'/></linearGradient></defs><circle cx='10' cy='2.4' r='2.2' fill='%238ea1bd'/><rect x='6.8' y='2.6' width='6.4' height='14.4' rx='2.4' fill='url(%23h)' stroke='%235a6b86' stroke-width='.6'/><rect x='7.8' y='5.4' width='4.4' height='.9' rx='.45' fill='%23566a87'/><rect x='7.8' y='7.8' width='4.4' height='.9' rx='.45' fill='%23566a87'/><rect x='7.8' y='10.2' width='4.4' height='.9' rx='.45' fill='%23566a87'/><rect x='5.2' y='16.6' width='9.6' height='2.2' rx='1' fill='%23c8a45e'/><path d='M10 45 6.4 19.2h7.2z' fill='url(%23b)'/><path d='M10 45 7.9 19.6 9.3 19.6z' fill='%23ffffff' opacity='.55'/><path d='M10 44.2 12.2 20.2h.9z' fill='%23596479' opacity='.55'/></svg>") center/contain no-repeat;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.65));transition:opacity .22s,transform .22s,filter .22s}
+#knBoxList i.next{transform:scale(1.18) translateX(3px);
+  filter:drop-shadow(0 0 8px rgba(255,215,106,1)) drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+#knBoxList i.used{opacity:.26;transform:scale(.86);filter:grayscale(1) brightness(.85)}
+#knBox{background:linear-gradient(180deg,rgba(20,27,38,.82),rgba(9,13,19,.55));
+  border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:9px 7px 7px;
+  box-shadow:0 10px 24px -16px #000, inset 0 1px 0 rgba(255,255,255,.07)}
+#knBoxCount{font-size:11px;font-weight:900;color:#ffd76a;font-variant-numeric:tabular-nums;
+  padding:1px 8px;border-radius:99px;background:rgba(255,176,46,.14);
+  border:1px solid rgba(255,176,46,.32);letter-spacing:.04em}
+
 
 #knHint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));
   z-index:5;text-align:center;font-size:12px;font-weight:800;color:#cfe0ff;opacity:.85;
@@ -5977,7 +5984,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
     </button>
     <button class="mini-card" id="openPackTrial">
       <span class="mini-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="1.6"/><path d="M3 11h18"/><path d="M9 7v4M15 7v4"/><path d="M12 3v4"/></svg></span>
-      <span class="mini-t mini-t-rr">Упакуй дропы · контейнер 6×9</span>
+      <span class="mini-t mini-t-rr">Упакуй дропы · контейнер 12×18</span>
       <span class="mini-d" id="packLeft">3 сессии в день · 75 секунд · до 200 пыли</span>
     </button>
   </div>
@@ -6503,6 +6510,23 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
       <div class="tirr-tap" id="tirTapHint">Тапните по карточке — выстрел</div>
     </div>
 
+    <div class="tir-start on" id="tirStart">
+      <div class="rr-card">
+        <div class="rr-logo" aria-label="SKIN RUSH"><b style="color:#22e6ff">S</b><b style="color:#4aa8ff">K</b><b style="color:#6a7bff">I</b><b style="color:#9b5cff">N</b><b style="color:#e05cff">R</b><b style="color:#ff5f9e">U</b><b style="color:#ff8a5c">S</b><b style="color:#ffd24a">H</b></div>
+        <div class="rr-subtx">· ТИР ·</div>
+        <div class="kn-rules">
+          <div><i>🎯</i><span>Тапни по карточке — выстрел в неё. Мимо — выстрел сгорел.</span></div>
+          <div><i>⏱</i><span>Пять выстрелов и восемнадцать секунд на сессию.</span></div>
+          <div><i>🔥</i><span>Три попадания подряд — множитель ×2, пять — ×3.</span></div>
+          <div><i>💎</i><span>Очки по редкости цели, рекорд дня — в статистике.</span></div>
+        </div>
+        <button class="rr-btn" id="tirGo">Играть</button>
+        <button class="rr-btn rr-ghost" id="tirStartSet" style="margin-top:8px">⚙ Настройки</button>
+        <div class="kn-stat"><span>Сессий: <b id="tirStartLeft">2</b></span><span>Рекорд: <b id="tirStartBest">0</b></span></div>
+        <button class="rr-btn rr-ghost" id="tirStartClose" style="margin-top:10px">✕ Выйти в игру</button>
+      </div>
+    </div>
+
     <div class="tir-foot">
       <div class="tir-guns" id="tirGuns"></div>
       <button class="tir-train" id="tirTrainBtn" type="button">🎓 Тренировка · без наград и без траты сессии</button>
@@ -6515,6 +6539,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
 <!-- 4.34.0: ЗАБЕГ 3D (вместо «Башни») -->
 <div class="modal" id="obsModal">
   <div class="sheet" id="obsSheet">
+    <div id="obsStage">
     <canvas id="obsCanvas"></canvas>
 
     <div id="obsHud">
@@ -6530,6 +6555,8 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
       <button class="obs-ic-btn" id="obsSetBtn" aria-label="Настройки">⚙</button>
     </div>
     <div id="obsBanner"></div>
+    </div>
+    <div id="obsBar3"></div>
 
     <div class="obs-screen on" id="obsStart">
       <div class="obs-logo">SKIN RUSH</div>
@@ -6553,6 +6580,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         <div><span>Убито</span><b id="obsStartKills">0</b></div>
       </div>
       <button class="obs-btn" id="obsGo">В бой</button>
+      <button class="obs-btn ghost" id="obsSetStart">⚙ Настройки</button>
       <button class="obs-btn ghost" id="obsMenuClose">В меню</button>
     </div>
 
@@ -8814,7 +8842,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.52.0';
+const VERSION = '4.54.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -18450,7 +18478,14 @@ function srPad(body, buttons){
    Экономика: 3 × 200 = 600 пыли = 120 кр при DUST_PER_COIN = 5 —
    это 24 % суточного лимита обмена (500 кр), в миссии не идёт.
    ========================================================= */
-const PK_W = 6, PK_H = 9, PK_TIME = 75, PK_DAY = 3, PK_DUST_MAX = 200;
+/* =========================================================
+   4.53: УПАКУЙ ДРОПЫ — контейнер 12×18 (вдвое больше).
+   Кнопки: ВЛЕВО · ПОВОРОТ ↺ · ВПРАВО · ПОВОРОТ ↻.
+   «Сброс» с кнопки снят, но остался жестом: свайп вниз по полю.
+   Оформление — как у неоновых карточек: стекло, свечение, градиентные подписи.
+   ========================================================= */
+const PK_W = 12, PK_H = 18, PK_TIME = 75, PK_DAY = 3, PK_DUST_MAX = 200;
+const PK_S = 55, PK_A = 42, PK_B = 30, PK_C = 18;
 const PK_SHAPES = [
   [[0,0],[1,0],[2,0],[3,0]],
   [[0,0],[1,0],[0,1],[1,1]],
@@ -18464,7 +18499,8 @@ const PK_SHAPES = [
 const pk = {
   active: false, over: false, mini: null, cv: null, ctx: null, stage: null,
   board: null, cur: null, cell: 30, filled: 0, timer: PK_TIME, acc: 0,
-  lastT: 0, raf: 0, hud: null, bar: null, deck: [], imgs: {}, lastDown: 0
+  lastT: 0, raf: 0, hud: null, bar: null, deck: [], imgs: {}, lastDown: 0,
+  shake: 0, flashT: 0
 };
 
 function pkUsed(){
@@ -18488,8 +18524,6 @@ function pkEmpty(){
   }
   return b;
 }
-/* картинка ствола берётся с того же адреса, что и вся игра; если сети нет —
-   рисуем силуэт кодом, плитка всё равно читается как слот с оружием */
 function pkImgFor(w){
   try{
     const url = WEAPON_IMG_BASE + weaponImgBase(w) + WEAPON_IMG_EXT + '?v=' + WEAPON_IMG_V;
@@ -18497,8 +18531,6 @@ function pkImgFor(w){
     if(!im){
       im = new Image();
       im.decoding = 'async';
-      /* битый адрес (404) помечаем: такой скин больше не выпадет,
-         вместо него возьмём другой, и плитка не останется пустой */
       im.addEventListener('error', function(){ im.bad = true; });
       im.src = url;
       pk.imgs[url] = im;
@@ -18535,8 +18567,6 @@ function pkSpawn(){
   const cells = sh.map(function(c){ return [c[0], c[1]]; });
   let w = 0;
   cells.forEach(function(c){ if(c[0] > w) w = c[0]; });
-  /* плитка должна нести арт: сначала берём скины, у которых картинка уже
-     пришла, потом любые, кроме 404-х, и только в крайнем случае — силуэт */
   const ready = [], other = [];
   for(let t = 0; t < pk.deck.length; t++){
     const c = pk.deck[t];
@@ -18556,23 +18586,33 @@ function pkShift(dx){
   if(!pk.cur || pk.over) return;
   if(pkCan(pk.cur.cells, pk.cur.x + dx, pk.cur.y)){
     pk.cur.x += dx;
-    try{ obsSnd('step'); }catch(e){}
   }
 }
-function pkRotate(){
+function pkRotate(dir){
   if(!pk.cur || pk.over) return;
+  dir = dir < 0 ? -1 : 1;
   const c = pk.cur.cells;
-  let mh = 0;
-  c.forEach(function(q){ if(q[1] > mh) mh = q[1]; });
-  const rot = c.map(function(q){ return [mh - q[1], q[0]]; });
+  let mw = 0, mh = 0;
+  c.forEach(function(q){ if(q[0] > mw) mw = q[0]; if(q[1] > mh) mh = q[1]; });
+  const rot = c.map(function(q){
+    return dir > 0 ? [mh - q[1], q[0]] : [q[1], mw - q[0]];
+  });
   let nx = 0, ny = 0;
   rot.forEach(function(q){ if(q[0] < nx) nx = q[0]; if(q[1] < ny) ny = q[1]; });
   const norm = rot.map(function(q){ return [q[0] - nx, q[1] - ny]; });
-  for(let k = 0; k <= 2; k++){
-    const tx = pk.cur.x - k;
-    if(pkCan(norm, tx, pk.cur.y)){ pk.cur.cells = norm; pk.cur.x = tx; return; }
+  /* у стены поворот сдвигает фигуру внутрь, а не глотается */
+  const kicks = [0, -1, 1, -2, 2];
+  for(let k = 0; k < kicks.length; k++){
+    const tx = pk.cur.x + kicks[k];
+    if(pkCan(norm, tx, pk.cur.y)){
+      pk.cur.cells = norm;
+      pk.cur.x = tx;
+      try{ obsSnd('step'); }catch(e){}
+      return;
+    }
   }
-  if(pkCan(norm, pk.cur.x, pk.cur.y)) pk.cur.cells = norm;
+  const up = pk.cur.y - 1;
+  if(up >= 0 && pkCan(norm, pk.cur.x, up)){ pk.cur.cells = norm; pk.cur.y = up; }
 }
 function pkFall(){
   if(!pk.cur || pk.over) return;
@@ -18587,12 +18627,10 @@ function pkDrop(){
 function pkLock(){
   const p = pk.cur;
   if(!p) return;
-  let top = false;
   p.cells.forEach(function(q){
     const x = p.x + q[0], y = p.y + q[1];
     if(y < 0 || y >= PK_H || x < 0 || x >= PK_W) return;
     pk.board[y][x] = p.skin;
-    if(y === 0) top = true;
   });
   let n = 0;
   for(let r = 0; r < PK_H; r++){
@@ -18600,8 +18638,11 @@ function pkLock(){
   }
   pk.filled = n;
   pk.cur = null;
+  pk.shake = 1;
   try{ obsSnd('kill'); }catch(e){}
-  if(top || !pkSpawn()) pkFinish(true);
+  /* конец — только когда новой фигуре некуда встать: одна занятая
+     клетка в верхней строке контейнер ещё не закрывает */
+  if(!pkSpawn()) pkFinish(true);
 }
 
 /* ── рисование ───────────────────────────────────────── */
@@ -18616,7 +18657,6 @@ function pkRound(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 function pkGunSil(ctx, x, y, k, col){
-  /* силуэт ствола, если картинка ещё не пришла */
   ctx.fillStyle = col;
   const w = k * 0.62, h = k * 0.14;
   ctx.fillRect(x + (k - w) / 2, y + k * 0.44, w, h);
@@ -18624,35 +18664,57 @@ function pkGunSil(ctx, x, y, k, col){
   ctx.fillRect(x + k * 0.62, y + k * 0.40, k * 0.10, k * 0.06);
 }
 function pkTile(ctx, px, py, k, skin, ghost){
-  const m = Math.max(1, k * 0.045);
+  const m = Math.max(1, k * 0.07);
   const x = px + m, y = py + m, s = k - m * 2;
   const col = (skin && skin.col) || '#4aa3ff';
-  const rad = Math.max(2, k * 0.16);
+  const rad = Math.max(3, k * 0.22);
   ctx.save();
+  if(ghost){
+    pkRound(ctx, x, y, s, s, rad);
+    ctx.fillStyle = 'rgba(120,170,255,.05)';
+    ctx.fill();
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = Math.max(1, k * 0.05);
+    ctx.strokeStyle = 'rgba(150,195,255,.32)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    return;
+  }
+  /* свечение цвета редкости — то самое «неоновое» из референса */
+  ctx.shadowColor = col;
+  ctx.shadowBlur = Math.min(10, k * 0.45);
   pkRound(ctx, x, y, s, s, rad);
-  ctx.fillStyle = ghost ? 'rgba(255,255,255,.03)' : '#141821';
+  const g = ctx.createLinearGradient(x, y, x, y + s);
+  g.addColorStop(0, 'rgba(255,255,255,.22)');
+  g.addColorStop(.42, 'rgba(12,19,33,.90)');
+  g.addColorStop(1, 'rgba(4,7,13,.96)');
+  ctx.fillStyle = g;
   ctx.fill();
-  /* картинка ствола внутри рамки */
+  ctx.shadowBlur = 0;
   const im = skin && skin.img;
   if(im && im.complete && im.naturalWidth){
     ctx.save();
-    pkRound(ctx, x + 2, y + 2, s - 4, s - 4, Math.max(1, rad - 1));
+    pkRound(ctx, x + 1.5, y + 1.5, s - 3, s - 3, Math.max(2, rad - 1));
     ctx.clip();
-    ctx.globalAlpha = ghost ? 0.16 : 1;
-    const sc = Math.max((s - 4) / im.naturalWidth, (s - 4) / im.naturalHeight) * 1.12;
+    const sc = Math.max((s - 3) / im.naturalWidth, (s - 3) / im.naturalHeight) * 1.1;
     const dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
-    ctx.drawImage(im, x + 2 + (s - 4 - dw) / 2, y + 2 + (s - 4 - dh) / 2, dw, dh);
+    ctx.drawImage(im, x + 1.5 + (s - 3 - dw) / 2, y + 1.5 + (s - 3 - dh) / 2, dw, dh);
     ctx.restore();
-  } else if(!ghost){
-    pkGunSil(ctx, x, y, s, 'rgba(220,230,245,.5)');
+  }else{
+    pkGunSil(ctx, x, y, s, 'rgba(220,232,248,.55)');
   }
-  /* рамка редкости */
   pkRound(ctx, x, y, s, s, rad);
-  ctx.lineWidth = Math.max(1.5, k * 0.055);
-  ctx.strokeStyle = ghost ? 'rgba(255,255,255,.20)' : col;
-  if(ghost) ctx.setLineDash([3, 3]);
+  ctx.lineWidth = Math.max(1.4, k * 0.07);
+  ctx.strokeStyle = col;
   ctx.stroke();
-  ctx.setLineDash([]);
+  /* блик по верхней кромке, как на стеклянных карточках */
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y + 1);
+  ctx.lineTo(x + s - rad, y + 1);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.30)';
+  ctx.stroke();
   ctx.restore();
 }
 function pkDraw(){
@@ -18660,9 +18722,19 @@ function pkDraw(){
   if(!ctx) return;
   const k = pk.cell, W = PK_W * k, H = PK_H * k;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#0b0f15';
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0b1424');
+  bg.addColorStop(.55, '#080d18');
+  bg.addColorStop(1, '#05080e');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  /* мягкое свечение сверху — глубина, а не плоский прямоугольник */
+  const gl = ctx.createRadialGradient(W / 2, -H * 0.15, 0, W / 2, -H * 0.15, H * 0.9);
+  gl.addColorStop(0, 'rgba(60,120,255,.16)');
+  gl.addColorStop(1, 'rgba(60,120,255,0)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(140,180,255,.09)';
   ctx.lineWidth = 1;
   for(let c = 1; c < PK_W; c++){
     ctx.beginPath(); ctx.moveTo(c * k + .5, 0); ctx.lineTo(c * k + .5, H); ctx.stroke();
@@ -18671,14 +18743,15 @@ function pkDraw(){
     ctx.beginPath(); ctx.moveTo(0, r * k + .5); ctx.lineTo(W, r * k + .5); ctx.stroke();
   }
   for(let r = 0; r < PK_H; r++){
+    const row = pk.board && pk.board[r];
+    if(!row) continue;
     for(let c = 0; c < PK_W; c++){
-      const cell = pk.board && pk.board[r][c];
-      if(cell) pkTile(ctx, c * k, r * k, k, cell, false);
+      const cellSkin = row[c];
+      if(cellSkin) pkTile(ctx, c * k, r * k, k, cellSkin, false);
     }
   }
   if(pk.cur){
     const p = pk.cur;
-    /* призрак: где фигура окажется — видно, куда падаешь */
     let gy = p.y;
     while(pkCan(p.cells, p.x, gy + 1)) gy++;
     if(gy > p.y){
@@ -18686,7 +18759,7 @@ function pkDraw(){
     }
     p.cells.forEach(function(q){ pkTile(ctx, (p.x + q[0]) * k, (p.y + q[1]) * k, k, p.skin, false); });
   }
-  ctx.strokeStyle = '#43474c';
+  ctx.strokeStyle = 'rgba(160,200,255,.20)';
   ctx.lineWidth = 1;
   ctx.strokeRect(.5, .5, W - 1, H - 1);
 }
@@ -18694,10 +18767,17 @@ function pkHudUpdate(){
   if(!pk.hud) return;
   const s = Math.max(0, Math.ceil(pk.timer));
   const pct = Math.round(pk.filled / (PK_W * PK_H) * 100);
-  pk.hud.innerHTML = '<span>ВРЕМЯ <b>' + s + '</b></span><span>ЗАПОЛНЕНО <b>' + pct + ' %</b></span>';
+  pk.hud.innerHTML =
+    '<span class="pk-hl">ВРЕМЯ <b' + (s <= 10 ? ' class="hot"' : '') + '>' + s + '</b></span>' +
+    '<span class="pk-hl">ЗАПОЛНЕНО <b>' + pct + '%</b></span>';
+}
+function pkStep(){
+  const done = 1 - Math.max(0, pk.timer) / PK_TIME;
+  return Math.max(0.26, 0.58 - 0.30 * done);
 }
 function pkLoop(t){
   if(!pk.active || pk.over) return;
+  if(pk.paused){ pk.lastT = t; pk.raf = requestAnimationFrame(pkLoop); return; }
   if(!pk.lastT) pk.lastT = t;
   let dt = (t - pk.lastT) / 1000;
   pk.lastT = t;
@@ -18705,7 +18785,7 @@ function pkLoop(t){
   if(dt < 0) dt = 0;
   pk.timer -= dt;
   pk.acc += dt;
-  const step = 0.58;
+  const step = pkStep();
   let guard = 0;
   while(pk.acc >= step && guard++ < 4){
     pk.acc -= step;
@@ -18714,6 +18794,7 @@ function pkLoop(t){
   }
   if(!pk.over && pk.timer <= 0){ pkFinish(false); return; }
   if(pk.over) return;
+  if(pk.shake > 0) pk.shake = Math.max(0, pk.shake - dt * 6);
   pkHudUpdate();
   pkDraw();
   pk.raf = requestAnimationFrame(pkLoop);
@@ -18722,12 +18803,11 @@ function pkFit(){
   const mini = pk.mini;
   if(!mini || !pk.cv || !pk.stage) return;
   const r = pk.stage.getBoundingClientRect();
-  const availH = Math.max(120, r.height - 6);
-  const availW = Math.max(120, r.width - 6);
+  const availH = Math.max(120, r.height - 10);
+  const availW = Math.max(120, r.width - 10);
   let cell = Math.floor(Math.min(availW / PK_W, availH / PK_H));
-  /* поле должно быть крупным: если ячейка вышла мелкой — добираем по ширине */
   cell = Math.max(cell, Math.floor(availW / PK_W));
-  pk.cell = Math.max(16, cell);
+  pk.cell = Math.max(12, cell);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = pk.cell * PK_W, h = pk.cell * PK_H;
   pk.cv.style.width = w + 'px';
@@ -18737,24 +18817,22 @@ function pkFit(){
   pk.ctx = pk.cv.getContext('2d');
   pk.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-/* ── панель кнопок: в обычном потоке, а не поверх сцены ── */
+/* ── панель кнопок: в обычном потоке, под полем ── */
 function pkBar(mini){
   const bar = document.createElement('div');
   bar.className = 'pk-bar';
-  const mk = function(label, ic, fn){
+  const mk = function(label, ic, fn, cls){
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'pk-k';
+    b.className = 'pk-k' + (cls ? ' ' + cls : '');
     b.innerHTML = '<span class="ic">' + ic + '</span><span class="lb">' + label + '</span>';
     const go = function(e){
       if(e){ e.preventDefault(); e.stopPropagation(); }
       b.classList.add('on');
       if(!pk.active || pk.over) return;
       fn();
+      pkDraw();
     };
-    /* pointerdown срабатывает сразу; click — страховка для телефонов,
-       где касание приходит только кликом. Двойного срабатывания нет:
-       click в первые 500 мс после pointerdown игнорируется. */
     b.addEventListener('pointerdown', function(e){ pk.lastDown = Date.now(); go(e); });
     b.addEventListener('click', function(e){
       if(Date.now() - pk.lastDown < 500){ e.preventDefault(); e.stopPropagation(); return; }
@@ -18763,14 +18841,39 @@ function pkBar(mini){
     b.addEventListener('pointerup', function(e){ if(e) e.stopPropagation(); b.classList.remove('on'); });
     b.addEventListener('pointercancel', function(){ b.classList.remove('on'); });
     b.addEventListener('pointerleave', function(){ b.classList.remove('on'); });
+    b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     mini.on(b, 'touchstart', function(){}, {passive: true});
     return b;
   };
   bar.appendChild(mk('ВЛЕВО', '◀', function(){ pkShift(-1); }));
-  bar.appendChild(mk('ПОВОРОТ', '⟳', function(){ pkRotate(); }));
+  bar.appendChild(mk('ПОВОРОТ', '↺', function(){ pkRotate(-1); }, 'rot'));
   bar.appendChild(mk('ВПРАВО', '▶', function(){ pkShift(1); }));
-  bar.appendChild(mk('СБРОС', '⤓', function(){ pkDrop(); }));
+  bar.appendChild(mk('ПОВОРОТ', '↻', function(){ pkRotate(1); }, 'rot'));
   return bar;
+}
+/* жесты на поле: тянешь — двигаешь, тап — поворот, свайп вниз — сброс */
+function pkGestures(mini, cv){
+  let sx = 0, sy = 0, st = 0, moved = 0, active = false;
+  mini.on(cv, 'pointerdown', function(e){
+    active = true; sx = e.clientX; sy = e.clientY; st = Date.now(); moved = 0;
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  mini.on(cv, 'pointermove', function(e){
+    if(!active || !pk.cur || pk.over) return;
+    const dx = e.clientX - sx;
+    const want = Math.trunc(dx / Math.max(14, pk.cell * 0.85));
+    while(moved < want){ pkShift(1); moved++; }
+    while(moved > want){ pkShift(-1); moved--; }
+  });
+  mini.on(cv, 'pointerup', function(e){
+    if(!active) return;
+    active = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy, dt = Date.now() - st;
+    if(pk.over || !pk.cur) return;
+    if(moved === 0 && dy > 46 && dt < 600 && Math.abs(dx) < 40){ pkDrop(); pkDraw(); return; }
+    if(moved === 0 && Math.abs(dx) < 14 && Math.abs(dy) < 14 && dt < 350){ pkRotate(1); pkDraw(); }
+  });
+  mini.on(cv, 'pointercancel', function(){ active = false; });
 }
 function pkRun(){
   const mini = pk.mini;
@@ -18788,6 +18891,7 @@ function pkRun(){
   pk.lastT = 0;
   pk.over = false;
   pk.cur = null;
+  pk.shake = 0;
   if(!pk.deck.length) pk.deck = pkDeck();
   if(pk.bar) pk.bar.style.display = 'flex';
   pkFit();
@@ -18805,18 +18909,18 @@ function pkFinish(topped){
   if(pk.bar) pk.bar.style.display = 'none';
   const pct = Math.round(pk.filled / (PK_W * PK_H) * 100);
   if(pct > (state.packBest | 0)) state.packBest = pct;
-  const dust = Math.min(PK_DUST_MAX, Math.round(pct * PK_DUST_MAX / 70));
+  const dust = Math.min(PK_DUST_MAX, Math.round(pct * PK_DUST_MAX / PK_S));
   if(dust > 0){ try{ addDust(dust); }catch(e){} }
   save();
   try{ if(typeof renderMiniModes === 'function') renderMiniModes(); }catch(e){}
   try{ obsSnd(topped ? 'hit' : 'bonus'); }catch(e){}
   const mini = pk.mini;
   if(!mini) return;
-  const grade = pct >= 70 ? 'S' : pct >= 55 ? 'A' : pct >= 40 ? 'B' : pct >= 25 ? 'C' : 'D';
+  const grade = pct >= PK_S ? 'S' : pct >= PK_A ? 'A' : pct >= PK_B ? 'B' : pct >= PK_C ? 'C' : 'D';
   const sc = mini.scene();
   sc.classList.add('on');
-  sc.innerHTML = '<div class="sr-mini-gr">' + grade + '</div>' +
-    '<div class="sr-mini-h">' + (topped ? 'КОНТЕЙНЕР ПОЛОН' : 'ВРЕМЯ ВЫШЛО') + '</div>' +
+  sc.innerHTML = '<div class="sr-mini-gr" data-g="' + grade + '">' + grade + '</div>' +
+    '<div class="sr-mini-h pk-grad">' + (topped ? 'КОНТЕЙНЕР ПОЛОН' : 'ВРЕМЯ ВЫШЛО') + '</div>' +
     '<div class="sr-mini-tx">' + (topped ? 'Дропы не влезли — укладывай плотнее, без дыр.' : 'Уложено ' + pct + ' % контейнера.') + '</div>' +
     '<div class="sr-mini-r">' +
       '<div><span>Заполнено</span><b>' + pct + ' %</b></div>' +
@@ -18845,13 +18949,17 @@ function openPack(){
   pk.hud = hud;
   const stage = document.createElement('div');
   stage.className = 'pk-stage';
+  const field = document.createElement('div');
+  field.className = 'pk-field';
   const cv = document.createElement('canvas');
-  cv.style.cssText = 'display:block;touch-action:none';
-  stage.appendChild(cv);
+  cv.style.cssText = 'display:block;touch-action:none;border-radius:10px';
+  field.appendChild(cv);
+  stage.appendChild(field);
   mini.body.appendChild(stage);
   pk.stage = stage;
   pk.cv = cv;
   pk.ctx = cv.getContext('2d');
+  pkGestures(mini, cv);
   const bar = pkBar(mini);
   bar.style.display = 'none';
   mini.body.appendChild(bar);
@@ -18862,12 +18970,15 @@ function openPack(){
   });
   const sc = mini.scene();
   sc.classList.add('on');
-  sc.innerHTML = '<div class="sr-mini-h">УПАКУЙ ДРОПЫ</div>' +
-    '<div class="sr-mini-tx">Дропы падают в контейнер ' + PK_W + '×' + PK_H + '. Двигай и поворачивай их, чтобы ' +
-    'между ними не оставалось дыр: ' + PK_TIME + ' секунд, чем плотнее уложишь — тем больше пыли.</div>' +
-    '<div class="sr-mini-tx" style="color:#ffd740">Сессий сегодня: ' + pkLeft() + ' из ' + PK_DAY + '</div>' +
-    '<button class="sr-mini-b" id="pkGo" type="button">Играть</button>';
+  sc.innerHTML = '<div class="sr-mini-h pk-grad">УПАКУЙ ДРОПЫ</div>' +
+    '<div class="sr-mini-tx">Контейнер ' + PK_W + '×' + PK_H + '. Дропы падают сверху — двигай их и поворачивай, ' +
+    'чтобы между ними не оставалось дыр. ' + PK_TIME + ' секунд, чем плотнее уложишь — тем больше пыли.</div>' +
+    '<div class="sr-mini-tx pk-tip">Тянешь по полю — двигаешь · тап — поворот · свайп вниз — сброс</div>' +
+    '<div class="sr-mini-tx pk-grad" style="font-weight:900">Сессий сегодня: ' + pkLeft() + ' из ' + PK_DAY + '</div>' +
+    '<button class="sr-mini-b" id="pkGo" type="button">Играть</button>' +
+    '<button class="sr-mini-b gh" id="pkSet" type="button">⚙ Настройки</button>';
   mini.on(sc.querySelector('#pkGo'), 'click', function(){ pkRun(); });
+  mini.on(sc.querySelector('#pkSet'), 'click', function(){ openSettings(); });
   mini.open();
 }
 function pkClose(){
@@ -19221,7 +19332,13 @@ function knStartLevel(i){
 
   const nA = KN_APPLES[i] || 0;
   kn.apples = [];
-  for(let k = 0; k < nA; k++) kn.apples.push({ ang: (k * Math.PI) + Math.random() * 1.2, hit: false });
+  /* 4.54: яблоко сидит НА КРАЮ мишени, а не в её середине — так его видно
+     и понятно, куда целить. Яблоки разносим по кругу с равным шагом,
+     чтобы на третьем уровне (два яблока) они не легли друг на друга. */
+  const step = (Math.PI * 2) / Math.max(1, nA);
+  for(let k = 0; k < nA; k++){
+    kn.apples.push({ ang: k * step + (0.35 + Math.random() * 0.9), hit: false });
+  }
 
   kn.cv = knEl('knifeCanvas');
   kn.ctx = kn.cv.getContext('2d');
@@ -19698,12 +19815,13 @@ function knRender(){
   const ap = knAppleSprite();
   kn.apples.forEach(function(a){
     if(a.hit) return;
-    const ax = Math.cos(a.ang) * R * 0.58, ay = Math.sin(a.ang) * R * 0.58;
+    /* на самом краю: центр яблока чуть внутри кромки, чтобы не свисало */
+    const ax = Math.cos(a.ang) * R * 0.88, ay = Math.sin(a.ang) * R * 0.88;
     ctx.save();
     ctx.translate(ax, ay);
     /* яблоко не должно крутиться вместе с мишенью — крутим обратно */
     ctx.rotate(-kn.rot);
-    const sc = R * 0.34 / 52;
+    const sc = R * 0.30 / 52;
     ctx.drawImage(ap.c, -ap.d / 2 * sc, -ap.d / 2 * sc, ap.d * sc, ap.d * sc);
     ctx.restore();
   });
@@ -19725,11 +19843,11 @@ function knRender(){
   /* половинки яблока разлетаются */
   kn.split.forEach(function(s){
     const t = s.t / 640;
-    const d = R * 0.58 + t * R * 1.0;
+    const d = R * 0.88 + t * R * 1.0;
     const ax = X + Math.cos(s.ang + kn.rot) * d;
     const ay = Y + Math.sin(s.ang + kn.rot) * d + t * t * 120;
     ctx.globalAlpha = Math.max(0, 1 - t);
-    const sc = R * 0.30 / 52;
+    const sc = R * 0.26 / 52;
     ctx.drawImage(ap.c, ax - ap.d / 2 * sc, ay - ap.d / 2 * sc, ap.d * sc, ap.d * sc);
     ctx.globalAlpha = 1;
   });
@@ -19965,6 +20083,8 @@ let srSetReturn = null;
 function openSettings(){
   try{ if(SRSET.sfx) SFX.click(); }catch(e){}
   srSetReturn = null;
+  /* 4.54: «Упакуй дропы» замирает, пока открыты настройки */
+  try{ if(typeof pk !== 'undefined' && pk && pk.active && !pk.over) pk.paused = true; }catch(e){}
   try{
     if(typeof kn !== 'undefined' && kn.active && kn.running && !kn.paused){
       knPause(); srSetReturn = 'kn';
@@ -19982,6 +20102,8 @@ function srSettingsClosed(){
   /* паузу не снимаем сами: игрок должен увидеть «Пауза» и нажать «Продолжить»,
      иначе бой пойдёт, пока он ещё читает */
   srSetReturn = null;
+  /* у «Упакуй дропы» своего экрана паузы нет — продолжаем сразу */
+  try{ if(typeof pk !== 'undefined' && pk && pk.active && !pk.over) pk.paused = false; }catch(e){}
 }
 (function(){
   const m = document.getElementById('setModal');
@@ -21651,23 +21773,48 @@ function openSniper(train){
   const tl = $('#tirTimer'); if(tl) tl.textContent = TIR_SECONDS.toFixed(1);
   const pill = $('#tirTimerPill'); if(pill) pill.classList.remove('urgent');
   tirDrawHud();
-  /* сцена получает размер только после показа — стартуем в следующем кадре */
+  /* 4.54: сразу в бой больше не бросаем — сначала экран с правилами,
+     «Играть» и «Настройки», как в остальных режимах. */
+  tirS.pending = true;
+  tirShowStart();
+  renderMiniModes();
+}
+
+function tirShowStart(){
+  const st = $('#tirStart');
+  if(st) st.classList.add('on');
+  const l = $('#tirStartLeft'); if(l) l.textContent = tirLeft();
+  const b = $('#tirStartBest'); if(b) b.textContent = (state.tirBest | 0).toLocaleString('ru-RU');
+  const g = $('#tirGo');
+  if(g){
+    const left = tirLeft();
+    g.disabled = left <= 0 && !(tirS && tirS.train);
+    g.textContent = (left <= 0 && !(tirS && tirS.train)) ? 'Сессий на сегодня нет' : 'Играть';
+  }
+}
+function tirBegin(){
+  const st = $('#tirStart');
+  if(st) st.classList.remove('on');
+  if(!tirS || !tirS.run) return;
+  tirS.pending = false;
+  try{ SFX.click(); }catch(e){}
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
-      if(!tirS.run) return;
+      if(!tirS || !tirS.run || tirS.pending) return;
       tirSpawn();
       tirS.t0 = performance.now();
       tirS.tick = 0;
+      if(tirS.raf) cancelAnimationFrame(tirS.raf);
       tirS.raf = requestAnimationFrame(tirLoop);
       tirDrawHud();
     });
   });
-  renderMiniModes();
 }
 
 function tirStop(){
   if(tirS && tirS.raf){ cancelAnimationFrame(tirS.raf); tirS.raf = 0; }
   if(tirS) tirS.run = false;
+  const st = $('#tirStart'); if(st) st.classList.remove('on');
   var _m = $('#sniperModal'); if(_m) _m.classList.remove('on');
 }
 
@@ -22486,6 +22633,10 @@ try{
 $('#openSniper')?.addEventListener('click', ()=>openSniper());
 $('#openSniperTrial')?.addEventListener('click', ()=>openSniper());
 $('#tirTrainBtn')?.addEventListener('click', ()=>openSniper(true));
+$('#tirGo')?.addEventListener('click', ()=>tirBegin());
+$('#tirStartSet')?.addEventListener('click', ()=>openSettings());
+$('#tirStartClose')?.addEventListener('click', ()=>tirStop());
+
 $('#openKnifeTrial')?.addEventListener('click', openKnife);
 $('#openRunTrial')?.addEventListener('click', openRun);
 $('#openTowerTrial')?.addEventListener('click', openTower);
@@ -27749,7 +27900,9 @@ function pltBuildLevel(li){
     /* враги — по районам, как в сюжете */
     /* 4.44: врагов втрое больше. Пустых экранов, где не в кого стрелять,
        в Contra не было. */
-    const n = 2 + Math.floor(pltRnd() * 2) + Math.min(2, Math.floor(li * 0.8));
+    /* 4.54: врагов ещё больше — пустых пролётов не осталось.
+       Плюс по краям участка всегда стоят часовой и стрелок. */
+    const n = 3 + Math.floor(pltRnd() * 2) + Math.min(3, Math.floor(li * 0.9));
     for(let k = 0; k < n; k++){
       const ex = x + 70 + pltRnd() * Math.max(40, w - 120);
       let kind = 'patrol';
@@ -27845,6 +27998,84 @@ function pltHit(a, b, k){
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
+/* =========================================================
+   4.54: БОМБЫ СВЕРХУ. Раз в несколько секунд над районом проходит
+   бомбардировщик: с неба падает бомба с искрящимся фитилём. Её можно
+   сбить в воздухе (очки) или переждать — рванёт по земле радиусом 46 px.
+   ========================================================= */
+function pltBombSpawn(){
+  if(!plt.L || plt.finished) return;
+  const ahead = plt.p.x + 120 + Math.random() * Math.max(160, PLT_VIS_W * 0.7);
+  plt.bombs.push({x: ahead, y: -70, vy: 30, t: 0, r: 9, dead: false, fuse: 0});
+  try{ if(SRSET.sfx) tone(180, .18, {type:'sine', gain:.03, slide:120}); }catch(e){}
+}
+function pltBombBoom(b){
+  if(b.dead) return;
+  b.dead = true;
+  obsBurst(b.x, b.y, '#ffb02e', 20);
+  obsBurst(b.x, b.y, '#ff5a3c', 12);
+  plt.shake = Math.max(plt.shake, 0.75);
+  plt.flash = Math.max(plt.flash, 0.18);
+  obsSnd('hit');
+  const p = plt.p;
+  if(p && Math.hypot(p.x - b.x, (p.y - 16) - b.y) < 52) pltHurtPlayer();
+}
+function pltBombUpdate(dt){
+  const p = plt.p;
+  if(!p) return;
+  if(!plt.bombs) plt.bombs = [];
+  plt.bombT = (plt.bombT || 3) - dt;
+  if(plt.bombT <= 0){
+    plt.bombT = 3.4 + Math.random() * 3.4;
+    if(plt.bombs.length < 4) pltBombSpawn();
+  }
+  for(let i = plt.bombs.length - 1; i >= 0; i--){
+    const b = plt.bombs[i];
+    if(b.dead){ plt.bombs.splice(i, 1); continue; }
+    b.t += dt;
+    b.vy = Math.min(520, b.vy + 620 * dt);
+    b.y += b.vy * dt;
+    b.x += Math.sin(b.t * 3) * 8 * dt;
+    /* сбили в воздухе */
+    for(let k = plt.bullets.length - 1; k >= 0; k--){
+      const q = plt.bullets[k];
+      if(Math.abs(q.x - b.x) < 14 && Math.abs(q.y - b.y) < 14){
+        plt.bullets.splice(k, 1);
+        b.dead = true;
+        obsBurst(b.x, b.y, '#ffd166', 16);
+        obsSnd('kill');
+        plt.score += 25; pltFloat(b.x, b.y - 10, '+25', '#ffd166');
+        break;
+      }
+    }
+    if(b.dead){ plt.bombs.splice(i, 1); continue; }
+    if(b.y >= PLT_GROUND - 6){ b.y = PLT_GROUND - 6; pltBombBoom(b); }
+    else if(b.y > PLT_GROUND + 120) b.dead = true;
+  }
+}
+function pltDrawBomb(ctx, b){
+  if(b.dead) return;
+  const x = pltX(b.x), y = pltY(b.y), r = b.r * plt.s;
+  /* тень на земле — видно, куда падает */
+  const gy = pltY(PLT_GROUND);
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(pltX(b.x), gy, r * 0.9, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#2a3038';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a535f';
+  ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8b96a5'; ctx.lineWidth = Math.max(1, r * 0.22);
+  ctx.beginPath(); ctx.moveTo(x + r * 0.5, y - r * 0.7); ctx.lineTo(x + r * 0.9, y - r * 1.4); ctx.stroke();
+  /* искра на фитиле */
+  const sp = 0.6 + Math.abs(Math.sin(b.t * 12)) * 0.4;
+  ctx.fillStyle = 'rgba(255,176,46,' + (0.75 * sp) + ')';
+  ctx.beginPath(); ctx.arc(x + r * 0.95, y - r * 1.5, r * 0.34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath(); ctx.arc(x + r * 0.95, y - r * 1.5, r * 0.16, 0, Math.PI * 2); ctx.fill();
+}
+
 function pltResetRun(){
   plt.lvl = 0; plt.lives = 3; plt.score = 0; plt.combo = 0; plt.mult = 1;
   plt.mode = 'auto'; plt.sprint = false; plt.left = 0; plt.right = 0; plt.holding = false;
@@ -27857,6 +28088,7 @@ function pltResetRun(){
   plt.hitsTaken = 0; plt.t = 0; plt.nearT = 0;
   plt.kills = 0; plt.picked = 0; plt.runT = 0;
   plt.freeze = 0; plt.lights = [];
+  plt.bombs = []; plt.bombT = 3.2;
   pltLoadLevel(0);
 }
 function pltLoadLevel(li){
@@ -27875,6 +28107,7 @@ function pltLoadLevel(li){
            recoil:0, blockedT:0};
   plt.bullets = []; plt.ebullets = []; plt.parts = [];
   plt.safe = 1.2;                 /* безопасный старт */
+  plt.bombs = []; plt.bombT = 3.6;
   plt.boss = plt.L.boss;
   plt.bossWarned = false;
   plt.bossAlive = !!plt.L.boss;
@@ -28104,11 +28337,16 @@ function pltStep(dt){
   p.crouch = !!p.onGround && stv.active && stv.y > 0.62 && Math.abs(stv.x) < 0.55;
   p.h = p.crouch ? 20 : 32;
   if(p.dash <= 0){
-    /* 4.44: боец идёт туда, куда ведёт крестовина, — сам не бежит */
-    let dir = 0;
+    /* 4.54: по умолчанию боец бежит вперёд сам, как в Geometry Dash.
+       Крестовина только разворачивает и притормаживает: влево — назад,
+       «стоп» — на месте. Играть одной рукой без постоянного тыканья «вправо». */
+    let dir = 1;
     const st = plt.stick || {x:0, y:0};
-    if(st.active && Math.abs(st.x) > 0.22) dir = st.x > 0 ? 1 : -1;
-    if(!dir){ if(plt.left) dir = -1; else if(plt.right) dir = 1; }
+    if(st.active && Math.abs(st.x) > 0.30) dir = st.x > 0 ? 1 : -1;
+    else if(plt.left) dir = -1; else if(plt.right) dir = 1;
+    if(plt.mode === 'stop') dir = 0;
+    else if(plt.mode === 'left') dir = -1;
+    else if(plt.mode === 'auto') dir = 1;
     if(dir) p.face = dir;
     const sprintK = (plt.sprint && dir !== 0) ? 1.35 : 1;
     const crouchK = p.crouch ? 0.35 : 1;
@@ -28326,6 +28564,9 @@ function pltStep(dt){
     }
   });
 
+  /* бомбы сверху */
+  pltBombUpdate(dt);
+
   /* пули врагов + near miss */
   for(let i = plt.ebullets.length - 1; i >= 0; i--){
     const b = plt.ebullets[i];
@@ -28453,7 +28694,9 @@ function pltResize(){
   if(typeof pltArtReset === 'function') pltArtReset();
   /* 4.44: линия земли — на 74 % высоты кадра. Небо над ней занято городом,
      площадками и прожекторами, а не пустотой. */
-  plt.gy = Math.round(plt.H * 0.74);
+  /* 4.54: панель кнопок ушла из кадра вниз, сцена стала ниже — линию земли
+     держим на 80 % высоты, чтобы под ногами не висела пустая полоса */
+  plt.gy = Math.round(plt.H * 0.80);
   plt.oy = 0;
   if(typeof pltBgReset === 'function') pltBgReset();
 }
@@ -28884,6 +29127,9 @@ function pltRender443(){
     if(e.k === 'drone' || e.k === 'turret'){ pltDrawMachine(ctx, e, x); return; }
     pltDrawFoe(ctx, e);
   });
+
+  /* бомбы сверху */
+  (plt.bombs || []).forEach(function(b){ pltDrawBomb(ctx, b); });
 
   /* босс — танк */
   if(plt.boss && !plt.boss.dead) pltDrawTank(ctx, plt.boss);
@@ -29358,46 +29604,112 @@ function pltDrawPlayer(ctx, p){
 }
 
 /* ствол в руке: силуэт зависит от семейства, длина — от класса */
+/* =========================================================
+   4.54: ОРУЖИЕ В РУКАХ. Раньше это были три прямоугольника — на экране
+   читалось как доска. Теперь у каждого класса свой силуэт: ствол, цевьё,
+   магазин, приклад, прицел и рука на цевье. Всё векторное, десяток путей,
+   на телефон не давит.
+   ========================================================= */
 function pltDrawGunInHand(ctx, fam, hx, hy, k, rec){
   const back = -rec * 1.6 * k;
   ctx.save();
   ctx.translate(hx + back, hy - 3 * k);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  /* оружие не белое: на тёмной сцене светлая плашка читается как доска,
-     поэтому корпус тёмно-стальной, а сверху — светлая планка */
-  const body = '#46536a', dark = '#2a323d', rail = '#7d8ba1';
-  if(fam === 'melee'){
-    ctx.strokeStyle = '#e8eef8'; ctx.lineWidth = 2.2 * k;
-    ctx.beginPath(); ctx.moveTo(-1 * k, 1 * k); ctx.lineTo(9 * k, -9 * k); ctx.stroke();
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3 * k;
-    ctx.beginPath(); ctx.moveTo(-2.4 * k, 2.4 * k); ctx.lineTo(0.4 * k, -0.4 * k); ctx.stroke();
-  } else if(fam === 'pistol'){
-    ctx.fillStyle = body;
-    ctx.fillRect(0, -1.2 * k, 8 * k, 2.4 * k);
-    ctx.fillRect(0, -1.2 * k, 2.2 * k, 4.4 * k);
-  } else if(fam === 'smg'){
-    ctx.fillStyle = body; ctx.fillRect(-1 * k, -1.4 * k, 12 * k, 2.8 * k);
-    ctx.fillStyle = dark; ctx.fillRect(3 * k, 1.2 * k, 2.2 * k, 4.4 * k);
-    ctx.fillRect(-2.6 * k, -1 * k, 2 * k, 2 * k);
-  } else if(fam === 'shotgun'){
-    ctx.fillStyle = body; ctx.fillRect(-1.5 * k, -1.6 * k, 15 * k, 2.6 * k);
-    ctx.fillStyle = dark; ctx.fillRect(2 * k, 0.8 * k, 4 * k, 2 * k);
-  } else if(fam === 'sniper'){
-    ctx.fillStyle = body; ctx.fillRect(-3 * k, -1.3 * k, 20 * k, 2.4 * k);
-    ctx.fillStyle = '#2b3644'; ctx.fillRect(3 * k, -5.4 * k, 6 * k, 2.6 * k);
-    ctx.fillStyle = '#22e6ff'; ctx.fillRect(4 * k, -5 * k, 2 * k, 1.6 * k);
-  } else if(fam === 'mg'){
-    ctx.fillStyle = body; ctx.fillRect(-3 * k, -1.8 * k, 18 * k, 3.2 * k);
-    ctx.fillStyle = dark; ctx.fillRect(2 * k, 1.2 * k, 5 * k, 4.6 * k);
-    ctx.fillStyle = '#ffd166'; ctx.fillRect(6 * k, -2.6 * k, 1.6 * k, 1.2 * k);
-  } else { /* rifle */
-    ctx.fillStyle = body; ctx.fillRect(-2.4 * k, -1.4 * k, 16 * k, 2.8 * k);
-    ctx.fillStyle = dark; ctx.fillRect(2.6 * k, 1.2 * k, 3 * k, 4.8 * k);
-    ctx.fillStyle = '#222c3a';
+  const body = '#3d4859', dark = '#232a33', rail = '#7d8ba1',
+        steel = '#56637a', wood = '#6b4a2f', hi = 'rgba(255,255,255,.28)';
+  const box = function(x, y, w, h){ ctx.fillRect(x * k, y * k, w * k, h * k); };
+  const poly = function(pts){
     ctx.beginPath();
-    ctx.moveTo(-2.4 * k, -1.4 * k); ctx.lineTo(-5.4 * k, 0.4 * k);
-    ctx.lineTo(-5 * k, 2.4 * k); ctx.lineTo(-2.4 * k, 1.4 * k);
-    ctx.closePath(); ctx.fill();
+    for(let i = 0; i < pts.length; i += 2){
+      if(i === 0) ctx.moveTo(pts[0] * k, pts[1] * k);
+      else ctx.lineTo(pts[i] * k, pts[i + 1] * k);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  if(fam === 'melee'){
+    /* нож: клинок с долом, гарда, рукоять с намоткой */
+    ctx.fillStyle = '#dfe8f4';
+    poly([0, -1.6, 11, -3.4, 12.2, -1.2, 1.2, 1.6]);
+    ctx.fillStyle = 'rgba(110,130,155,.55)';
+    poly([1.4, -1.5, 10.4, -2.9, 10.9, -1.8, 1.6, -0.4]);
+    ctx.fillStyle = '#c9a24a'; box(0.6, -2.1, 1.4, 4.2);
+    ctx.fillStyle = '#2b3138'; box(-4, -1.5, 4.6, 3);
+    for(let i = 0; i < 3; i++){ ctx.fillStyle = '#4a525b'; box(-3.5 + i * 1.3, -1.5, 0.5, 3); }
+  } else if(fam === 'pistol'){
+    /* пистолет: затвор, ствол, рамка, рукоять, спусковая скоба */
+    ctx.fillStyle = body; box(-1.6, -2.4, 9.4, 2.2);        /* затвор */
+    ctx.fillStyle = steel; box(7.4, -2.1, 2.4, 1.5);         /* дульный срез */
+    ctx.fillStyle = dark; box(-0.6, -0.4, 6.2, 1.5);         /* рамка */
+    ctx.fillStyle = dark; poly([-1.2, 1, 1.6, 1, 1.2, 5.4, -0.9, 5.4]);  /* рукоять */
+    ctx.strokeStyle = '#12161c'; ctx.lineWidth = 1 * k;
+    ctx.beginPath(); ctx.arc(3.2 * k, 1.6 * k, 1.5 * k, 0.1, Math.PI - 0.1); ctx.stroke();
+    ctx.fillStyle = rail; box(0.4, -2.9, 1.2, 0.6);           /* целик */
+  } else if(fam === 'smg'){
+    /* ПП: ствол в кожухе, магазин вперёд, складной приклад */
+    ctx.fillStyle = body; box(-3, -2.2, 12, 2.4);            /* ствольная коробка */
+    ctx.fillStyle = steel; box(8.5, -1.8, 3.4, 1.3);          /* ствол */
+    ctx.fillStyle = dark; poly([1.6, 0.4, 4.4, 0.4, 4.2, 6.2, 2.2, 6.2]); /* магазин */
+    ctx.fillStyle = dark; box(-6.4, -1.6, 3.6, 1.6);          /* приклад */
+    ctx.fillStyle = '#2b333d'; box(5.6, -3.1, 3.2, 0.9);      /* коллиматор */
+    ctx.fillStyle = '#8ff0b8'; box(6.6, -2.9, 0.9, 0.5);
+  } else if(fam === 'shotgun'){
+    /* дробовик: два ствола трубами, цевьё-помпа, деревянный приклад */
+    ctx.fillStyle = steel; box(0, -2.1, 16, 1.6);            /* верхний ствол */
+    ctx.fillStyle = '#454f5e'; box(0.4, -0.5, 14, 1.4);       /* магазин-труба */
+    ctx.fillStyle = wood; box(3.4, -0.6, 4.6, 2.6);           /* помпа */
+    ctx.fillStyle = dark; box(-2.4, -1.8, 3, 1.8);            /* ствольная коробка */
+    ctx.fillStyle = wood; poly([-6.6, -1.6, -2.4, -1.6, -2.4, 2.4, -6.2, 3.4]);
+    ctx.fillStyle = rail; box(15.6, -2.4, 0.9, 0.7);
+  } else if(fam === 'sniper'){
+    /* снайперка: длинный ствол с дульным тормозом, оптика на кольцах, затвор */
+    ctx.fillStyle = body; box(-3.4, -1.8, 20, 2);            /* ложа/ресивер */
+    ctx.fillStyle = steel; box(16.4, -1.5, 3.6, 1.2);         /* ствол */
+    ctx.fillStyle = dark; box(19.4, -2, 1.4, 2.2);            /* дульный тормоз */
+    ctx.fillStyle = '#20262e'; box(3, -5.4, 7.4, 2.2);        /* оптика */
+    ctx.fillStyle = '#2f3a48'; box(2.6, -5.6, 1.2, 2.6); box(9.4, -5.6, 1.2, 2.6);
+    ctx.fillStyle = '#22e6ff'; box(4.2, -5, 1.4, 1.4);
+    ctx.fillStyle = dark; box(2.6, 0.2, 3, 4.4);              /* магазин */
+    ctx.fillStyle = '#8b96a5'; box(0.4, -2.6, 1.6, 0.9);      /* рукоять затвора */
+    ctx.fillStyle = wood; poly([-3.4, -1.8, -7.4, -0.6, -7.4, 2.6, -3.4, 1.8]);
+  } else if(fam === 'mg'){
+    /* пулемёт: кожух ствола, короб с лентой, сошки */
+    ctx.fillStyle = body; box(-4, -2.4, 16, 2.8);
+    ctx.fillStyle = steel; box(11, -2.8, 6, 3.4);
+    for(let i = 0; i < 3; i++){ ctx.fillStyle = '#131820'; box(12 + i * 1.6, -2.4, 0.6, 2.6); }
+    ctx.fillStyle = dark; box(1.4, 0.4, 5, 3.2);              /* короб с патронами */
+    ctx.fillStyle = '#c9a24a'; box(2, 0.8, 3.8, 0.7);
+    ctx.strokeStyle = '#5d6773'; ctx.lineWidth = 1 * k;       /* сошки */
+    ctx.beginPath();
+    ctx.moveTo(10 * k, 0.4 * k); ctx.lineTo(7 * k, 5 * k);
+    ctx.moveTo(10 * k, 0.4 * k); ctx.lineTo(13 * k, 5 * k);
+    ctx.stroke();
+    ctx.fillStyle = wood; poly([-4, -2.4, -8, -1, -8, 2.2, -4, 1.8]);
+  } else { /* rifle */
+    /* автомат: ресивер, цевьё с вентиляцией, изогнутый магазин, приклад */
+    ctx.fillStyle = body; box(-3, -2.2, 14, 2.6);
+    ctx.fillStyle = steel; box(11, -1.9, 5.6, 1.4);           /* ствол */
+    ctx.fillStyle = dark; box(19.4, -2.3, 1.2, 2.2);          /* пламегаситель */
+    ctx.fillStyle = '#2b333d'; box(4.6, -0.4, 5.6, 1.7);      /* цевьё */
+    for(let i = 0; i < 3; i++){ ctx.fillStyle = '#141a21'; box(5.4 + i * 1.6, -0.1, 0.7, 1.1); }
+    ctx.fillStyle = dark; poly([2, 0.4, 4.8, 0.4, 5.6, 6, 3.2, 6]);  /* магазин */
+    ctx.fillStyle = dark; box(-1.8, 0.4, 2.2, 4.2);           /* рукоять */
+    ctx.fillStyle = wood; poly([-3, -2.2, -7.6, -1.2, -7.6, 2, -3, 2]);
+    ctx.fillStyle = rail; box(1.2, -3, 3.2, 0.7);             /* планка */
+    ctx.fillStyle = '#22e6ff'; box(2, -2.8, 0.7, 0.4);
+  }
+  /* вторая рука на цевье — без неё оружие «висит в воздухе» */
+  ctx.fillStyle = '#3b4a5d';
+  if(fam !== 'melee' && fam !== 'pistol'){
+    ctx.beginPath();
+    ctx.ellipse(7.2 * k, 1.6 * k, 1.9 * k, 2.2 * k, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  /* блик по верху ствола */
+  if(fam !== 'melee'){
+    ctx.fillStyle = hi;
+    ctx.fillRect(0, -2.6 * k, 9 * k, 0.5 * k);
   }
   ctx.restore();
 }
@@ -31114,8 +31426,8 @@ function obsFinish(win){
     st.textContent = [
       '#obsPad3{position:absolute;inset:0;z-index:5;display:none;pointer-events:none}',
       '#obsModal.kn-play #obsPad3{display:block}',
-      '#obsZone{position:absolute;left:0;bottom:0;width:46%;height:46%;pointer-events:auto;touch-action:none}',
-      '#obsStick{position:absolute;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:102px;height:102px;',
+      '#obsZone{position:absolute;left:0;top:0;bottom:0;width:50%;pointer-events:auto;touch-action:none}',
+      '#obsStick{position:absolute;left:12px;bottom:calc(7px + env(safe-area-inset-bottom));width:96px;height:96px;',
       '  border-radius:12px;background:rgba(21,23,28,.84);border:1px solid #43474c;opacity:.9}',
       '#obsStick.on{border-color:#ffd740;opacity:1}',
       '#obsStick .arw{position:absolute;color:#5f666f;font-size:11px;line-height:1;font-weight:900}',
@@ -31123,10 +31435,10 @@ function obsFinish(win){
       '#obsStick .a-dn{left:50%;bottom:5px;transform:translateX(-50%)}',
       '#obsStick .a-lf{left:6px;top:50%;transform:translateY(-50%)}',
       '#obsStick .a-rt{right:6px;top:50%;transform:translateY(-50%)}',
-      '#obsKnob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;',
+      '#obsKnob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;',
       '  background:#23262c;border:1px solid #5a626b;will-change:transform}',
       '#obsStick.on #obsKnob{border-color:#ffd740;background:#2b2f36}',
-      '#obsPad3 .pad-acts{position:absolute;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));',
+      '#obsPad3 .pad-acts{position:absolute;right:10px;top:0;bottom:calc(7px + env(safe-area-inset-bottom));',
       '  display:flex;align-items:flex-end;gap:8px;pointer-events:none}',
       '#obsPad3 button{pointer-events:auto;font:inherit;font-weight:800;letter-spacing:.03em;cursor:pointer;',
       '  color:#dfe4ea;border-radius:10px;border:1px solid #43474c;background:rgba(26,29,35,.94);',
@@ -31157,7 +31469,8 @@ function obsFinish(win){
         '<button id="obsBtnDash" type="button"><span class="ic">&#9889;</span><span class="lb">УСКОРЕНИЕ</span></button>' +
         '<button id="obsBtnJump" type="button"><span class="ic">&#10514;</span><span class="lb">ПРЫЖОК</span></button>' +
       '</div>';
-    sheet.appendChild(pad);
+    const barHost = document.getElementById('obsBar3') || sheet;
+    barHost.appendChild(pad);
 
     const zone = pad.querySelector('#obsZone');
     const stick = pad.querySelector('#obsStick');
@@ -31249,6 +31562,7 @@ function obsFinish(win){
   on('obsResume', obsResume);
   on('obsSetBtn', openSettings);
   on('obsMenuClose', obsClose);
+  on('obsSetStart', openSettings);
   on('obsQuit', function(){ obsShow('obsPause', false); obsFinish(false); });
 
   document.addEventListener('visibilitychange', function(){
@@ -31427,7 +31741,7 @@ window.__sr = {
   srLocalFresh, srLocalWorth, srPackInfo, srPackWorse, srCloudInfo, rkRestoreCloud, rkAdoptLevel,
   SR_NOTIFY, rewMark, rewLeft, REW_MS, SR_VIBRATE, FX,
   openCraft, craftDo, renderCraft, renderMiniModes,
-  openKnife, knLeft, knStartSession, knFinish, openSettings, SRSET, kn,
+  openKnife, knLeft, knStartSession, knFinish, knStartLevel, tirBegin, openSettings, SRSET, kn,
   rr, rrPauseGame,
   /* 4.29.0: Ритм-Штурм вместо старого забега */
   openRun, runBegin, runStep, runPick, runFinish, runEntry, runLeft, runUsed,
@@ -35560,25 +35874,73 @@ window.__sr = {
 .sr-pb.on{border-color:#ffd740;background:#23262c;color:#ffd740}
 .sr-pb .ic{font-size:19px;line-height:1}
 .sr-pb .lb{font-size:7.5px;letter-spacing:.04em;opacity:.8}
-.pk-hud{position:absolute;top:6px;left:0;right:0;display:flex;justify-content:space-between;
-  padding:0 12px;font-size:11px;font-weight:900;letter-spacing:.06em;color:#8b98b0;z-index:4;pointer-events:none}
-.pk-hud b{color:#ffd740;font-size:13px}
+.pk-hud{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:9px 14px 7px;font-size:10px;font-weight:900;letter-spacing:.16em;color:#8b98b0;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0))}
+.pk-hud .pk-hl{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.pk-hud b{font-size:15px;letter-spacing:.02em;
+  background:linear-gradient(92deg,#ffd76a,#ff8a3d 55%,#ff2d9b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 8px rgba(255,138,61,.45))}
+.pk-hud b.hot{background:linear-gradient(92deg,#ffb27a,#ff2d55);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
 
-/* 4.52: поле «Упакуй дропы» — крупное, панель кнопок в потоке под ним.
-   Раньше панель висела поверх сцены и часть касаний не доходила. */
-.sr-mini-bd.pk-body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0}
-.pk-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 6px 0}
-.pk-bar{flex:0 0 auto;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #23262c}
-.pk-k{flex:1 1 0;min-width:0;height:58px;border-radius:10px;border:1px solid #43474c;background:#1a1d23;
-  color:#dfe4ea;font:inherit;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:2px;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.pk-k:active,.pk-k.on{background:#2b2f36;border-color:#ffd740;color:#ffd740}
-.pk-k .ic{font-size:20px;line-height:1}
-.pk-k .lb{font-size:8px;letter-spacing:.06em;opacity:.85}
-@media(max-width:360px){.pk-k{height:52px}.pk-k .lb{font-size:7px}}
+/* ===== 4.53: «Упакуй дропы» 12×18 в стиле неоновых карточек =====
+   Крупное поле, стеклянные кнопки со свечением, подписи-градиентом
+   (как названия мини-игр в «Испытаниях»). Кнопка «Сброс» убрана,
+   второй поворот (↺/↻) на её месте; сброс остался свайпом вниз. */
+.pk-grad{background:linear-gradient(92deg,#ffd76a,#ff8a3d 55%,#ff2d9b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 12px rgba(255,138,61,.30))}
+.sr-mini-bd.pk-body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  padding:0;overflow:hidden;
+  background:radial-gradient(130% 85% at 50% -12%,#182740 0%,#0c1322 46%,#070a10 100%)}
+.sr-mini-bd.pk-body::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(62% 42% at 50% 0,rgba(34,120,255,.18),rgba(34,120,255,0) 72%)}
+.pk-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:2px 8px 6px}
+.pk-field{position:relative;border-radius:18px;padding:5px;
+  background:linear-gradient(160deg,rgba(90,150,255,.24),rgba(255,138,61,.13) 52%,rgba(255,45,155,.20));
+  box-shadow:0 0 0 1px rgba(170,205,255,.16) inset,0 18px 46px -22px rgba(34,120,255,.95),
+    0 0 36px -16px rgba(255,45,155,.85)}
+.pk-field::after{content:'';position:absolute;inset:0;border-radius:18px;pointer-events:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.pk-bar{flex:0 0 auto;display:flex;gap:7px;padding:9px 9px calc(9px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.06);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(5,8,14,.55))}
+.pk-k{position:relative;flex:1 1 0;min-width:0;height:60px;border-radius:14px;
+  border:1px solid rgba(160,200,255,.22);
+  background:linear-gradient(180deg,rgba(120,170,255,.18),rgba(14,20,34,.92) 58%);
+  color:#dfe8f5;font:inherit;font-weight:800;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;padding:0;cursor:pointer;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 22px -16px rgba(34,120,255,.95);
+  transition:transform .08s,border-color .12s,box-shadow .12s}
+.pk-k.rot{background:linear-gradient(180deg,rgba(255,180,90,.20),rgba(26,17,10,.92) 58%);
+  border-color:rgba(255,190,120,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 22px -16px rgba(255,140,60,.95)}
+.pk-k:active,.pk-k.on{transform:scale(.96);border-color:#ffd76a;color:#fff;
+  background:linear-gradient(180deg,rgba(255,215,106,.34),rgba(255,120,60,.16));
+  box-shadow:0 0 22px -6px rgba(255,176,46,.95),inset 0 1px 0 rgba(255,255,255,.35)}
+.pk-k .ic{font-size:21px;line-height:1;filter:drop-shadow(0 0 6px rgba(120,180,255,.55))}
+.pk-k.rot .ic{filter:drop-shadow(0 0 7px rgba(255,170,80,.65))}
+.pk-k .lb{font-size:7.5px;letter-spacing:.08em;opacity:.85}
+.pk-tip{color:#7f8ea6;font-size:11px}
+.sr-mini-gr[data-g="S"]{background:linear-gradient(92deg,#ffe9a3,#ffb02e 50%,#ff2d9b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,176,46,.55))}
+.sr-mini-gr[data-g="A"]{color:#ffd740}
+.sr-mini-gr[data-g="B"]{color:#9fd0ff}
+.sr-mini-gr[data-g="C"],.sr-mini-gr[data-g="D"]{color:#8b98b0}
+@media(max-width:360px){.pk-k{height:54px}.pk-k .lb{font-size:7px}.pk-k .ic{font-size:19px}}
 
 
 /* ===== 4.34.0: ЗАБЕГ 3D ===== */
+#obsSheet{display:flex;flex-direction:column}
+#obsStage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+#obsBar3{position:relative;flex:0 0 auto;height:calc(112px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(12,16,24,.96),rgba(6,8,12,.99));
+  border-top:1px solid rgba(255,255,255,.07)}
 #obsModal .sheet{position:relative;padding:0;overflow:hidden;background:#0a0c11;
   /* 4.45: svh вместо dvh — при скрытии адресной строки кадр больше не прыгает
      вверх на сто пикселей, и палец не бьёт мимо кнопки */
