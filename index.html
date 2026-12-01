@@ -18535,14 +18535,18 @@ function pkSpawn(){
   const cells = sh.map(function(c){ return [c[0], c[1]]; });
   let w = 0;
   cells.forEach(function(c){ if(c[0] > w) w = c[0]; });
-  let skin = null;
-  for(let t = 0; t < 6; t++){
-    const cand = pk.deck[(Math.random() * pk.deck.length) | 0];
-    if(!cand || (cand.img && cand.img.bad)) continue;
-    skin = cand;
-    break;
+  /* плитка должна нести арт: сначала берём скины, у которых картинка уже
+     пришла, потом любые, кроме 404-х, и только в крайнем случае — силуэт */
+  const ready = [], other = [];
+  for(let t = 0; t < pk.deck.length; t++){
+    const c = pk.deck[t];
+    if(!c || (c.img && c.img.bad)) continue;
+    if(c.img && c.img.complete && c.img.naturalWidth) ready.push(c);
+    else other.push(c);
   }
-  if(!skin) skin = pk.deck[(Math.random() * pk.deck.length) | 0] || {nm:'дроп', col:'#4aa3ff', img:null};
+  const pool = ready.length ? ready : other;
+  let skin = pool.length ? pool[(Math.random() * pool.length) | 0] : null;
+  if(!skin) skin = {nm:'дроп', col:'#4aa3ff', img:null};
   const p = {cells: cells, x: Math.max(0, Math.floor((PK_W - w - 1) / 2)), y: 0, skin: skin};
   if(!pkCan(p.cells, p.x, p.y)) return null;
   pk.cur = p;
