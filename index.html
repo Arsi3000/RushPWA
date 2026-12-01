@@ -5977,7 +5977,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
     </button>
     <button class="mini-card" id="openPackTrial">
       <span class="mini-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="1.6"/><path d="M3 11h18"/><path d="M9 7v4M15 7v4"/><path d="M12 3v4"/></svg></span>
-      <span class="mini-t mini-t-rr">Упакуй дропы · контейнер 6×8</span>
+      <span class="mini-t mini-t-rr">Упакуй дропы · контейнер 6×9</span>
       <span class="mini-d" id="packLeft">3 сессии в день · 75 секунд · до 200 пыли</span>
     </button>
   </div>
@@ -8814,7 +8814,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.51.0';
+const VERSION = '4.52.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -18450,7 +18450,7 @@ function srPad(body, buttons){
    Экономика: 3 × 200 = 600 пыли = 120 кр при DUST_PER_COIN = 5 —
    это 24 % суточного лимита обмена (500 кр), в миссии не идёт.
    ========================================================= */
-const PK_W = 6, PK_H = 8, PK_TIME = 75, PK_DAY = 3, PK_DUST_MAX = 200;
+const PK_W = 6, PK_H = 9, PK_TIME = 75, PK_DAY = 3, PK_DUST_MAX = 200;
 const PK_SHAPES = [
   [[0,0],[1,0],[2,0],[3,0]],
   [[0,0],[1,0],[0,1],[1,1]],
@@ -18460,12 +18460,11 @@ const PK_SHAPES = [
   [[0,0],[1,0],[1,1],[1,2]],
   [[0,0],[0,1],[1,1],[1,2]]
 ];
-const PK_COLS = ['#8b93a7','#4aa3ff','#a970ff','#ff5fa2'];
 
 const pk = {
-  active: false, over: false, mini: null, pad: null, cv: null, ctx: null,
-  board: null, cur: null, cell: 24, filled: 0, timer: PK_TIME, acc: 0,
-  lastT: 0, raf: 0, hud: null
+  active: false, over: false, mini: null, cv: null, ctx: null, stage: null,
+  board: null, cur: null, cell: 30, filled: 0, timer: PK_TIME, acc: 0,
+  lastT: 0, raf: 0, hud: null, bar: null, deck: [], imgs: {}, lastDown: 0
 };
 
 function pkUsed(){
@@ -18489,6 +18488,40 @@ function pkEmpty(){
   }
   return b;
 }
+/* картинка ствола берётся с того же адреса, что и вся игра; если сети нет —
+   рисуем силуэт кодом, плитка всё равно читается как слот с оружием */
+function pkImgFor(w){
+  try{
+    const url = WEAPON_IMG_BASE + weaponImgBase(w) + WEAPON_IMG_EXT + '?v=' + WEAPON_IMG_V;
+    let im = pk.imgs[url];
+    if(!im){
+      im = new Image();
+      im.decoding = 'async';
+      /* битый адрес (404) помечаем: такой скин больше не выпадет,
+         вместо него возьмём другой, и плитка не останется пустой */
+      im.addEventListener('error', function(){ im.bad = true; });
+      im.src = url;
+      pk.imgs[url] = im;
+    }
+    return im;
+  }catch(e){ return null; }
+}
+function pkDeck(){
+  const out = [], seen = {};
+  try{
+    (typeof SKINS !== 'undefined' ? SKINS : []).forEach(function(s){
+      if(!s || !s.w || seen[s.w]) return;
+      seen[s.w] = 1;
+      out.push({
+        nm: s.n,
+        col: (typeof RAR !== 'undefined' && RAR[s.r] && RAR[s.r].color) || '#4aa3ff',
+        img: pkImgFor(s.w)
+      });
+    });
+  }catch(e){}
+  if(!out.length) out.push({nm:'дроп', col:'#4aa3ff', img:null});
+  return out;
+}
 function pkCan(cells, px, py){
   for(let i = 0; i < cells.length; i++){
     const x = px + cells[i][0], y = py + cells[i][1];
@@ -18502,15 +18535,25 @@ function pkSpawn(){
   const cells = sh.map(function(c){ return [c[0], c[1]]; });
   let w = 0;
   cells.forEach(function(c){ if(c[0] > w) w = c[0]; });
-  const p = {cells: cells, x: Math.max(0, Math.floor((PK_W - w - 1) / 2)), y: 0,
-             col: PK_COLS[(Math.random() * PK_COLS.length) | 0]};
+  let skin = null;
+  for(let t = 0; t < 6; t++){
+    const cand = pk.deck[(Math.random() * pk.deck.length) | 0];
+    if(!cand || (cand.img && cand.img.bad)) continue;
+    skin = cand;
+    break;
+  }
+  if(!skin) skin = pk.deck[(Math.random() * pk.deck.length) | 0] || {nm:'дроп', col:'#4aa3ff', img:null};
+  const p = {cells: cells, x: Math.max(0, Math.floor((PK_W - w - 1) / 2)), y: 0, skin: skin};
   if(!pkCan(p.cells, p.x, p.y)) return null;
   pk.cur = p;
   return p;
 }
 function pkShift(dx){
   if(!pk.cur || pk.over) return;
-  if(pkCan(pk.cur.cells, pk.cur.x + dx, pk.cur.y)) pk.cur.x += dx;
+  if(pkCan(pk.cur.cells, pk.cur.x + dx, pk.cur.y)){
+    pk.cur.x += dx;
+    try{ obsSnd('step'); }catch(e){}
+  }
 }
 function pkRotate(){
   if(!pk.cur || pk.over) return;
@@ -18521,7 +18564,6 @@ function pkRotate(){
   let nx = 0, ny = 0;
   rot.forEach(function(q){ if(q[0] < nx) nx = q[0]; if(q[1] < ny) ny = q[1]; });
   const norm = rot.map(function(q){ return [q[0] - nx, q[1] - ny]; });
-  /* у стены сдвигаем фигуру внутрь, а не отказываем в повороте */
   for(let k = 0; k <= 2; k++){
     const tx = pk.cur.x - k;
     if(pkCan(norm, tx, pk.cur.y)){ pk.cur.cells = norm; pk.cur.x = tx; return; }
@@ -18545,25 +18587,78 @@ function pkLock(){
   p.cells.forEach(function(q){
     const x = p.x + q[0], y = p.y + q[1];
     if(y < 0 || y >= PK_H || x < 0 || x >= PK_W) return;
-    pk.board[y][x] = p.col;
+    pk.board[y][x] = p.skin;
     if(y === 0) top = true;
   });
-  pk.filled = 0;
+  let n = 0;
   for(let r = 0; r < PK_H; r++){
-    for(let c = 0; c < PK_W; c++) if(pk.board[r][c]) pk.filled++;
+    for(let c = 0; c < PK_W; c++) if(pk.board[r][c]) n++;
   }
+  pk.filled = n;
   pk.cur = null;
   try{ obsSnd('kill'); }catch(e){}
   if(top || !pkSpawn()) pkFinish(true);
+}
+
+/* ── рисование ───────────────────────────────────────── */
+function pkRound(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  if(ctx.roundRect){ ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+function pkGunSil(ctx, x, y, k, col){
+  /* силуэт ствола, если картинка ещё не пришла */
+  ctx.fillStyle = col;
+  const w = k * 0.62, h = k * 0.14;
+  ctx.fillRect(x + (k - w) / 2, y + k * 0.44, w, h);
+  ctx.fillRect(x + k * 0.17, y + k * 0.58, k * 0.14, k * 0.20);
+  ctx.fillRect(x + k * 0.62, y + k * 0.40, k * 0.10, k * 0.06);
+}
+function pkTile(ctx, px, py, k, skin, ghost){
+  const m = Math.max(1, k * 0.045);
+  const x = px + m, y = py + m, s = k - m * 2;
+  const col = (skin && skin.col) || '#4aa3ff';
+  const rad = Math.max(2, k * 0.16);
+  ctx.save();
+  pkRound(ctx, x, y, s, s, rad);
+  ctx.fillStyle = ghost ? 'rgba(255,255,255,.03)' : '#141821';
+  ctx.fill();
+  /* картинка ствола внутри рамки */
+  const im = skin && skin.img;
+  if(im && im.complete && im.naturalWidth){
+    ctx.save();
+    pkRound(ctx, x + 2, y + 2, s - 4, s - 4, Math.max(1, rad - 1));
+    ctx.clip();
+    ctx.globalAlpha = ghost ? 0.16 : 1;
+    const sc = Math.max((s - 4) / im.naturalWidth, (s - 4) / im.naturalHeight) * 1.12;
+    const dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+    ctx.drawImage(im, x + 2 + (s - 4 - dw) / 2, y + 2 + (s - 4 - dh) / 2, dw, dh);
+    ctx.restore();
+  } else if(!ghost){
+    pkGunSil(ctx, x, y, s, 'rgba(220,230,245,.5)');
+  }
+  /* рамка редкости */
+  pkRound(ctx, x, y, s, s, rad);
+  ctx.lineWidth = Math.max(1.5, k * 0.055);
+  ctx.strokeStyle = ghost ? 'rgba(255,255,255,.20)' : col;
+  if(ghost) ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
 }
 function pkDraw(){
   const ctx = pk.ctx;
   if(!ctx) return;
   const k = pk.cell, W = PK_W * k, H = PK_H * k;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#0d1117';
+  ctx.fillStyle = '#0b0f15';
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,.055)';
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
   ctx.lineWidth = 1;
   for(let c = 1; c < PK_W; c++){
     ctx.beginPath(); ctx.moveTo(c * k + .5, 0); ctx.lineTo(c * k + .5, H); ctx.stroke();
@@ -18573,23 +18668,19 @@ function pkDraw(){
   }
   for(let r = 0; r < PK_H; r++){
     for(let c = 0; c < PK_W; c++){
-      const col = pk.board ? pk.board[r][c] : null;
-      if(!col) continue;
-      ctx.fillStyle = col;
-      ctx.fillRect(c * k + 2, r * k + 2, k - 4, k - 4);
-      ctx.fillStyle = 'rgba(255,255,255,.18)';
-      ctx.fillRect(c * k + 2, r * k + 2, k - 4, 2);
+      const cell = pk.board && pk.board[r][c];
+      if(cell) pkTile(ctx, c * k, r * k, k, cell, false);
     }
   }
   if(pk.cur){
     const p = pk.cur;
-    p.cells.forEach(function(q){
-      const x = (p.x + q[0]) * k, y = (p.y + q[1]) * k;
-      ctx.fillStyle = p.col;
-      ctx.fillRect(x + 2, y + 2, k - 4, k - 4);
-      ctx.fillStyle = 'rgba(255,255,255,.28)';
-      ctx.fillRect(x + 2, y + 2, k - 4, 2);
-    });
+    /* призрак: где фигура окажется — видно, куда падаешь */
+    let gy = p.y;
+    while(pkCan(p.cells, p.x, gy + 1)) gy++;
+    if(gy > p.y){
+      p.cells.forEach(function(q){ pkTile(ctx, (p.x + q[0]) * k, (gy + q[1]) * k, k, p.skin, true); });
+    }
+    p.cells.forEach(function(q){ pkTile(ctx, (p.x + q[0]) * k, (p.y + q[1]) * k, k, p.skin, false); });
   }
   ctx.strokeStyle = '#43474c';
   ctx.lineWidth = 1;
@@ -18625,12 +18716,14 @@ function pkLoop(t){
 }
 function pkFit(){
   const mini = pk.mini;
-  if(!mini || !pk.cv) return;
-  const r = mini.body.getBoundingClientRect();
-  const availH = Math.max(150, r.height - 80);
-  const availW = Math.max(140, r.width - 20);
-  const cell = Math.floor(Math.min(availW / PK_W, availH / PK_H));
-  pk.cell = Math.max(14, cell);
+  if(!mini || !pk.cv || !pk.stage) return;
+  const r = pk.stage.getBoundingClientRect();
+  const availH = Math.max(120, r.height - 6);
+  const availW = Math.max(120, r.width - 6);
+  let cell = Math.floor(Math.min(availW / PK_W, availH / PK_H));
+  /* поле должно быть крупным: если ячейка вышла мелкой — добираем по ширине */
+  cell = Math.max(cell, Math.floor(availW / PK_W));
+  pk.cell = Math.max(16, cell);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = pk.cell * PK_W, h = pk.cell * PK_H;
   pk.cv.style.width = w + 'px';
@@ -18640,15 +18733,48 @@ function pkFit(){
   pk.ctx = pk.cv.getContext('2d');
   pk.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+/* ── панель кнопок: в обычном потоке, а не поверх сцены ── */
+function pkBar(mini){
+  const bar = document.createElement('div');
+  bar.className = 'pk-bar';
+  const mk = function(label, ic, fn){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pk-k';
+    b.innerHTML = '<span class="ic">' + ic + '</span><span class="lb">' + label + '</span>';
+    const go = function(e){
+      if(e){ e.preventDefault(); e.stopPropagation(); }
+      b.classList.add('on');
+      if(!pk.active || pk.over) return;
+      fn();
+    };
+    /* pointerdown срабатывает сразу; click — страховка для телефонов,
+       где касание приходит только кликом. Двойного срабатывания нет:
+       click в первые 500 мс после pointerdown игнорируется. */
+    b.addEventListener('pointerdown', function(e){ pk.lastDown = Date.now(); go(e); });
+    b.addEventListener('click', function(e){
+      if(Date.now() - pk.lastDown < 500){ e.preventDefault(); e.stopPropagation(); return; }
+      go(e);
+    });
+    b.addEventListener('pointerup', function(e){ if(e) e.stopPropagation(); b.classList.remove('on'); });
+    b.addEventListener('pointercancel', function(){ b.classList.remove('on'); });
+    b.addEventListener('pointerleave', function(){ b.classList.remove('on'); });
+    mini.on(b, 'touchstart', function(){}, {passive: true});
+    return b;
+  };
+  bar.appendChild(mk('ВЛЕВО', '◀', function(){ pkShift(-1); }));
+  bar.appendChild(mk('ПОВОРОТ', '⟳', function(){ pkRotate(); }));
+  bar.appendChild(mk('ВПРАВО', '▶', function(){ pkShift(1); }));
+  bar.appendChild(mk('СБРОС', '⤓', function(){ pkDrop(); }));
+  return bar;
+}
 function pkRun(){
   const mini = pk.mini;
   if(!mini) return;
   if(pkLeft() <= 0){ toast('На сегодня всё — три упаковки израсходованы'); return; }
-  /* экран прошлой попытки убираем: сцена одна, дублей быть не должно */
   Array.prototype.slice.call(mini.body.querySelectorAll('.sr-mini-sc')).forEach(function(e){
     if(e.parentNode) e.parentNode.removeChild(e);
   });
-  if(pk.pad){ pk.pad.destroy(); pk.pad = null; }
   if(pk.raf){ cancelAnimationFrame(pk.raf); pk.raf = 0; }
   pkTake();
   pk.board = pkEmpty();
@@ -18658,14 +18784,10 @@ function pkRun(){
   pk.lastT = 0;
   pk.over = false;
   pk.cur = null;
+  if(!pk.deck.length) pk.deck = pkDeck();
+  if(pk.bar) pk.bar.style.display = 'flex';
   pkFit();
   pkSpawn();
-  pk.pad = srPad(mini.body, [
-    {side:'left', ic:'◀', lb:'ВЛЕВО', down:function(){ pkShift(-1); }},
-    {side:'left', ic:'⟳', lb:'ПОВОРОТ', down:function(){ pkRotate(); }},
-    {side:'right', ic:'▶', lb:'ВПРАВО', down:function(){ pkShift(1); }},
-    {side:'right', ic:'⤓', lb:'СБРОС', down:function(){ pkDrop(); }}
-  ]);
   pkHudUpdate();
   pkDraw();
   pk.raf = requestAnimationFrame(pkLoop);
@@ -18673,10 +18795,10 @@ function pkRun(){
   try{ renderMiniModes(); }catch(e){}
 }
 function pkFinish(topped){
-  if(pk.over && !pk.active) return;
+  if(pk.over) return;
   pk.over = true;
   if(pk.raf){ cancelAnimationFrame(pk.raf); pk.raf = 0; }
-  if(pk.pad){ pk.pad.destroy(); pk.pad = null; }
+  if(pk.bar) pk.bar.style.display = 'none';
   const pct = Math.round(pk.filled / (PK_W * PK_H) * 100);
   if(pct > (state.packBest | 0)) state.packBest = pct;
   const dust = Math.min(PK_DUST_MAX, Math.round(pct * PK_DUST_MAX / 70));
@@ -18686,9 +18808,7 @@ function pkFinish(topped){
   try{ obsSnd(topped ? 'hit' : 'bonus'); }catch(e){}
   const mini = pk.mini;
   if(!mini) return;
-  /* 100 % не бывает: тетромино не заполняют контейнер без дыр, поэтому
-        максимум честно достижимого — около 70 % */
-    const grade = pct >= 70 ? 'S' : pct >= 55 ? 'A' : pct >= 40 ? 'B' : pct >= 25 ? 'C' : 'D';
+  const grade = pct >= 70 ? 'S' : pct >= 55 ? 'A' : pct >= 40 ? 'B' : pct >= 25 ? 'C' : 'D';
   const sc = mini.scene();
   sc.classList.add('on');
   sc.innerHTML = '<div class="sr-mini-gr">' + grade + '</div>' +
@@ -18713,22 +18833,34 @@ function openPack(){
   pk.active = true;
   pk.mini = mini;
   pk.over = false;
-  const cv = document.createElement('canvas');
-  cv.style.cssText = 'display:block;margin-top:16px';
-  mini.body.appendChild(cv);
-  pk.cv = cv;
-  pk.ctx = cv.getContext('2d');
+  pk.deck = pkDeck();
+  mini.body.classList.add('pk-body');
   const hud = document.createElement('div');
   hud.className = 'pk-hud';
   mini.body.appendChild(hud);
   pk.hud = hud;
-  pkFit();
-  mini.on(window, 'resize', function(){ pkFit(); if(pk.board) pkDraw(); });
+  const stage = document.createElement('div');
+  stage.className = 'pk-stage';
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'display:block;touch-action:none';
+  stage.appendChild(cv);
+  mini.body.appendChild(stage);
+  pk.stage = stage;
+  pk.cv = cv;
+  pk.ctx = cv.getContext('2d');
+  const bar = pkBar(mini);
+  bar.style.display = 'none';
+  mini.body.appendChild(bar);
+  pk.bar = bar;
+  mini.on(window, 'resize', function(){
+    pkFit();
+    if(pk.board) pkDraw();
+  });
   const sc = mini.scene();
   sc.classList.add('on');
   sc.innerHTML = '<div class="sr-mini-h">УПАКУЙ ДРОПЫ</div>' +
-    '<div class="sr-mini-tx">Дропы падают в контейнер 6×8. Двигай и поворачивай их, чтобы между ними не оставалось дыр: ' +
-    PK_TIME + ' секунд, чем плотнее уложишь — тем больше пыли.</div>' +
+    '<div class="sr-mini-tx">Дропы падают в контейнер ' + PK_W + '×' + PK_H + '. Двигай и поворачивай их, чтобы ' +
+    'между ними не оставалось дыр: ' + PK_TIME + ' секунд, чем плотнее уложишь — тем больше пыли.</div>' +
     '<div class="sr-mini-tx" style="color:#ffd740">Сессий сегодня: ' + pkLeft() + ' из ' + PK_DAY + '</div>' +
     '<button class="sr-mini-b" id="pkGo" type="button">Играть</button>';
   mini.on(sc.querySelector('#pkGo'), 'click', function(){ pkRun(); });
@@ -18736,12 +18868,12 @@ function openPack(){
 }
 function pkClose(){
   if(pk.raf){ cancelAnimationFrame(pk.raf); pk.raf = 0; }
-  if(pk.pad){ pk.pad.destroy(); pk.pad = null; }
   const m = pk.mini;
   pk.mini = null;
   if(m) m.destroy();
   pk.active = false;
-  pk.cv = null; pk.ctx = null; pk.hud = null; pk.cur = null; pk.board = null;
+  pk.cv = null; pk.ctx = null; pk.hud = null; pk.stage = null; pk.bar = null;
+  pk.cur = null; pk.board = null;
   try{ renderMiniModes(); }catch(e){}
 }
 
@@ -35427,6 +35559,19 @@ window.__sr = {
 .pk-hud{position:absolute;top:6px;left:0;right:0;display:flex;justify-content:space-between;
   padding:0 12px;font-size:11px;font-weight:900;letter-spacing:.06em;color:#8b98b0;z-index:4;pointer-events:none}
 .pk-hud b{color:#ffd740;font-size:13px}
+
+/* 4.52: поле «Упакуй дропы» — крупное, панель кнопок в потоке под ним.
+   Раньше панель висела поверх сцены и часть касаний не доходила. */
+.sr-mini-bd.pk-body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0}
+.pk-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 6px 0}
+.pk-bar{flex:0 0 auto;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #23262c}
+.pk-k{flex:1 1 0;min-width:0;height:58px;border-radius:10px;border:1px solid #43474c;background:#1a1d23;
+  color:#dfe4ea;font:inherit;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.pk-k:active,.pk-k.on{background:#2b2f36;border-color:#ffd740;color:#ffd740}
+.pk-k .ic{font-size:20px;line-height:1}
+.pk-k .lb{font-size:8px;letter-spacing:.06em;opacity:.85}
+@media(max-width:360px){.pk-k{height:52px}.pk-k .lb{font-size:7px}}
 
 
 /* ===== 4.34.0: ЗАБЕГ 3D ===== */
