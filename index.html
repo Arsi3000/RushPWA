@@ -5278,6 +5278,54 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
 .seg button{border:0;background:transparent;color:#8b98b0;font-family:inherit;font-weight:800;
   font-size:11px;padding:6px 9px;border-radius:8px;cursor:pointer}
 .seg button.on{background:rgba(255,255,255,.17);color:#fff}
+/* ===== 4.55: ПАНЕЛЬ УПРАВЛЕНИЯ ЗАБЕГА (внутри #obsBar3) ===== */
+#obsBar3 .obp-zone{position:absolute;left:0;top:0;bottom:0;width:54%;touch-action:none}
+#obsBar3 .obp-stick{position:absolute;left:14px;bottom:calc(12px + env(safe-area-inset-bottom));
+  width:108px;height:108px;border-radius:16px;background:rgba(21,23,28,.88);
+  border:1px solid #43474c;touch-action:none}
+#obsBar3 .obp-stick.on{border-color:#ffd740}
+.obp-arw{position:absolute;color:#5f666f;font-size:11px;line-height:1;font-weight:900}
+.obp-arw.up{left:50%;top:6px;transform:translateX(-50%)}
+.obp-arw.dn{left:50%;bottom:6px;transform:translateX(-50%)}
+.obp-arw.lf{left:7px;top:50%;transform:translateY(-50%)}
+.obp-arw.rt{right:7px;top:50%;transform:translateY(-50%)}
+.obp-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;
+  border-radius:50%;background:#23262c;border:1px solid #5a626b;will-change:transform}
+#obsBar3 .obp-stick.on .obp-knob{border-color:#ffd740;background:#2b2f36}
+.obp-acts{position:absolute;right:12px;top:6px;bottom:calc(12px + env(safe-area-inset-bottom));
+  display:flex;align-items:flex-end;gap:10px}
+.obp-acts button{font:inherit;font-weight:800;letter-spacing:.03em;cursor:pointer;color:#dfe4ea;
+  border-radius:16px;border:1px solid #43474c;background:rgba(26,29,35,.95);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  user-select:none;-webkit-user-select:none;touch-action:none;padding:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 18px -12px #000}
+.obp-acts button.on{border-color:#ffd740;background:#2b2f36;color:#ffd740}
+.obp-acts .ic{font-size:26px;line-height:1}
+.obp-acts .lb{font-size:8px;opacity:.85;letter-spacing:.04em}
+#obsBtnJump{width:86px;height:86px;border-radius:24px}
+#obsBtnJump .ic{font-size:32px}
+#obsBtnDash{width:60px;height:60px;margin-bottom:10px;border-radius:18px}
+@media(max-width:360px){
+  #obsBar3 .obp-stick{width:96px;height:96px}
+  .obp-knob{width:42px;height:42px;margin:-21px 0 0 -21px}
+  #obsBtnJump{width:78px;height:78px}
+  #obsBtnDash{width:54px;height:54px}
+}
+@media(orientation:landscape) and (max-height:460px){
+  #obsBar3{height:calc(104px + env(safe-area-inset-bottom))}
+  #obsBar3 .obp-stick{width:84px;height:84px;bottom:6px}
+  #obsBtnJump{width:72px;height:72px}
+  #obsBtnDash{width:48px;height:48px;margin-bottom:6px}
+}
+.sr-bigpad #obsBar3 .obp-stick{width:128px;height:128px}
+.sr-bigpad .obp-knob{width:56px;height:56px;margin:-28px 0 0 -28px}
+.sr-bigpad #obsBtnJump{width:104px;height:104px}
+.sr-bigpad #obsBtnJump .ic{font-size:36px}
+.sr-bigpad #obsBtnDash{width:72px;height:72px}
+/* 4.55: «крупные кнопки» из настроек — для игры одной рукой */
+.sr-bigpad .pk-k{height:78px !important}
+.sr-bigpad .pk-k .ic{font-size:26px !important}
+.sr-bigpad .pk-k .lb{font-size:9px !important}
 #fpsBadge{position:fixed;left:8px;bottom:8px;z-index:9998;font:800 10px/1 ui-monospace,monospace;
   color:#6f7ea0;background:rgba(0,0,0,.45);padding:3px 6px;border-radius:5px;pointer-events:none}
 .sr-cb #knifeCanvas{filter:contrast(1.1) saturate(1.2)}
@@ -6568,11 +6616,9 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         <div class="obs-guns-cap">Чем играешь</div>
         <div class="obs-guns" id="obsGuns"></div>
       </div>
-      <div class="obs-tx obs-tx-sm">Боец идёт вперёд сам, стреляет тоже сам.<br>
-        Левая кнопка: стоп → назад → снова вперёд.<br>
-        Правая: тап — рывок, удержание — спринт. Прыжок — отдельная кнопка.<br>
-        Кнопка «АВТО» переключает прицел: авто → вверх-вперёд → вверх.
-        В воздухе «вверх» бьёт вниз-вперёд.</div>
+      <div class="obs-tx obs-tx-sm">Крестовина слева — идёшь куда ведёшь, вниз боец ложится. Отпустил — стоишь.<br>
+        ⚡ удержание — спринт, короткий тап — рывок. ⬆ прыжок, удержание в воздухе — планирование.<br>
+        Огонь идёт сам по ближайшей цели. Прыжок на бегу перепрыгивает ящики и бомбы.</div>
       <div class="obs-stats">
         <div><span>Сессий</span><b id="obsStartLeft">3</b></div>
         <div><span>Рекорд</span><b id="obsStartBest">0%</b></div>
@@ -6656,6 +6702,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         </div>
       </div>
       <div class="set-row">📊 Показывать FPS<button class="sw" data-set="fps"></button></div>
+      <div class="set-row">🔘 Крупные кнопки управления<button class="sw" data-set="bigpad"></button></div>
       <button class="rr-btn rr-ghost" data-close="setModal" style="margin-top:16px">НАЗАД</button>
     </div>
   </div>
@@ -8842,7 +8889,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.54.0';
+const VERSION = '4.55.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -18485,7 +18532,9 @@ function srPad(body, buttons){
    Оформление — как у неоновых карточек: стекло, свечение, градиентные подписи.
    ========================================================= */
 const PK_W = 12, PK_H = 18, PK_TIME = 75, PK_DAY = 3, PK_DUST_MAX = 200;
-const PK_S = 55, PK_A = 42, PK_B = 30, PK_C = 18;
+/* порог «плотности» (занятые клетки + премия за ряды), а не заполнение поля:
+   ряды исчезают, поэтому процент заполнения после схлопывания падает */
+const PK_S = 85, PK_A = 65, PK_B = 48, PK_C = 30;
 const PK_SHAPES = [
   [[0,0],[1,0],[2,0],[3,0]],
   [[0,0],[1,0],[0,1],[1,1]],
@@ -18500,8 +18549,16 @@ const pk = {
   active: false, over: false, mini: null, cv: null, ctx: null, stage: null,
   board: null, cur: null, cell: 30, filled: 0, timer: PK_TIME, acc: 0,
   lastT: 0, raf: 0, hud: null, bar: null, deck: [], imgs: {}, lastDown: 0,
-  shake: 0, flashT: 0
+  shake: 0, flashT: 0,
+  lines: 0, packed: 0, bonus: 0, sparks: [], flash: 0
 };
+/* сколько «уложено» в процентах: занятые клетки + премия за собранные ряды.
+   Ряды исчезают, поэтому считать только текущее заполнение нельзя — счёт
+   уходил бы в минус после каждого схлопывания. */
+function pkPct(){
+  const raw = (pk.packed || 0) + (pk.bonus || 0);
+  return Math.min(100, Math.round(raw / (PK_W * PK_H) * 100));
+}
 
 function pkUsed(){
   const t = todayKey();
@@ -18632,13 +18689,50 @@ function pkLock(){
     if(y < 0 || y >= PK_H || x < 0 || x >= PK_W) return;
     pk.board[y][x] = p.skin;
   });
+  /* 4.55: главное правило тетриса — собранный ряд исчезает.
+     Раньше его не было, и ряд оставался забитым навсегда. */
   let n = 0;
+  const full = [];
   for(let r = 0; r < PK_H; r++){
-    for(let c = 0; c < PK_W; c++) if(pk.board[r][c]) n++;
+    let cnt = 0;
+    for(let c = 0; c < PK_W; c++) if(pk.board[r][c]) cnt++;
+    n += cnt;
+    if(cnt === PK_W) full.push(r);
   }
   pk.filled = n;
+  if(full.length){
+    full.forEach(function(r){
+      for(let c = 0; c < PK_W; c++){
+        pk.sparks.push({x: (c + .5) * pk.cell, y: (r + .5) * pk.cell,
+                        vx: (Math.random() - .5) * 220, vy: -60 - Math.random() * 180,
+                        life: .55 + Math.random() * .35, max: .9,
+                        col: (pk.board[r][c] && pk.board[r][c].col) || '#ffd76a'});
+      }
+    });
+    /* сверху вниз выдёргиваем ряды: снизу поднимать не надо,
+       массив перестраивается один раз */
+    full.sort(function(a, b){ return a - b; }).forEach(function(r){
+      pk.board.splice(r, 1);
+      const row = [];
+      for(let c = 0; c < PK_W; c++) row.push(null);
+      pk.board.unshift(row);
+    });
+    /* каждый ряд — это ряд заново: премия чуть больше, чем сами клетки,
+       иначе рекорд не рос бы никогда */
+    pk.lines += full.length;
+    pk.bonus += Math.round(PK_W * 1.6) * full.length;
+    pk.flash = 1;
+    pk.shake = 1.4;
+    try{ obsSnd('bonus'); }catch(e){}
+    let left = 0;
+    for(let r = 0; r < PK_H; r++){
+      for(let c = 0; c < PK_W; c++) if(pk.board[r][c]) left++;
+    }
+    pk.filled = left;
+  }
+  pk.packed += p.cells.length;
   pk.cur = null;
-  pk.shake = 1;
+  pk.shake = Math.max(pk.shake, 1);
   try{ obsSnd('kill'); }catch(e){}
   /* конец — только когда новой фигуре некуда встать: одна занятая
      клетка в верхней строке контейнер ещё не закрывает */
@@ -18750,6 +18844,16 @@ function pkDraw(){
       if(cellSkin) pkTile(ctx, c * k, r * k, k, cellSkin, false);
     }
   }
+  /* искры от схлопнутых рядов */
+  for(let i = 0; i < pk.sparks.length; i++){
+    const q = pk.sparks[i];
+    const a = Math.max(0, q.life / q.max);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = q.col;
+    const s2 = Math.max(2, k * 0.16 * a);
+    ctx.fillRect(q.x - s2 / 2, q.y - s2 / 2, s2, s2);
+  }
+  ctx.globalAlpha = 1;
   if(pk.cur){
     const p = pk.cur;
     let gy = p.y;
@@ -18766,10 +18870,10 @@ function pkDraw(){
 function pkHudUpdate(){
   if(!pk.hud) return;
   const s = Math.max(0, Math.ceil(pk.timer));
-  const pct = Math.round(pk.filled / (PK_W * PK_H) * 100);
   pk.hud.innerHTML =
     '<span class="pk-hl">ВРЕМЯ <b' + (s <= 10 ? ' class="hot"' : '') + '>' + s + '</b></span>' +
-    '<span class="pk-hl">ЗАПОЛНЕНО <b>' + pct + '%</b></span>';
+    '<span class="pk-hl">РЯДЫ <b>' + (pk.lines | 0) + '</b></span>' +
+    '<span class="pk-hl">ПЛОТНОСТЬ <b>' + pkPct() + '%</b></span>';
 }
 function pkStep(){
   const done = 1 - Math.max(0, pk.timer) / PK_TIME;
@@ -18795,6 +18899,17 @@ function pkLoop(t){
   if(!pk.over && pk.timer <= 0){ pkFinish(false); return; }
   if(pk.over) return;
   if(pk.shake > 0) pk.shake = Math.max(0, pk.shake - dt * 6);
+  if(pk.flash > 0) pk.flash = Math.max(0, pk.flash - dt * 2.2);
+  if(pk.sparks.length){
+    for(let i = pk.sparks.length - 1; i >= 0; i--){
+      const q = pk.sparks[i];
+      q.life -= dt;
+      if(q.life <= 0){ pk.sparks.splice(i, 1); continue; }
+      q.vy += 620 * dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+    }
+  }
   pkHudUpdate();
   pkDraw();
   pk.raf = requestAnimationFrame(pkLoop);
@@ -18805,9 +18920,11 @@ function pkFit(){
   const r = pk.stage.getBoundingClientRect();
   const availH = Math.max(120, r.height - 10);
   const availW = Math.max(120, r.width - 10);
-  let cell = Math.floor(Math.min(availW / PK_W, availH / PK_H));
-  cell = Math.max(cell, Math.floor(availW / PK_W));
-  pk.cell = Math.max(12, cell);
+  /* 4.55: поле вписывается и по ширине, и по высоте. Раньше здесь стоял
+     Math.max(…, availW/PK_W) — он тянул ячейку по ширине, канвас выходил
+     выше сцены и налезал на панель кнопок. Отсюда «кнопки на экране игры». */
+  const cell = Math.floor(Math.min(availW / PK_W, availH / PK_H));
+  pk.cell = Math.max(10, cell);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = pk.cell * PK_W, h = pk.cell * PK_H;
   pk.cv.style.width = w + 'px';
@@ -18845,10 +18962,11 @@ function pkBar(mini){
     mini.on(b, 'touchstart', function(){}, {passive: true});
     return b;
   };
+  /* 4.55: три кнопки вместо четырёх — второй поворот убран.
+     Влево · ПОВОРОТ · Вправо; сброс — свайпом вниз по полю. */
   bar.appendChild(mk('ВЛЕВО', '◀', function(){ pkShift(-1); }));
-  bar.appendChild(mk('ПОВОРОТ', '↺', function(){ pkRotate(-1); }, 'rot'));
+  bar.appendChild(mk('ПОВОРОТ', '⟳', function(){ pkRotate(1); }, 'rot'));
   bar.appendChild(mk('ВПРАВО', '▶', function(){ pkShift(1); }));
-  bar.appendChild(mk('ПОВОРОТ', '↻', function(){ pkRotate(1); }, 'rot'));
   return bar;
 }
 /* жесты на поле: тянешь — двигаешь, тап — поворот, свайп вниз — сброс */
@@ -18892,6 +19010,7 @@ function pkRun(){
   pk.over = false;
   pk.cur = null;
   pk.shake = 0;
+  pk.lines = 0; pk.packed = 0; pk.bonus = 0; pk.sparks = []; pk.flash = 0;
   if(!pk.deck.length) pk.deck = pkDeck();
   if(pk.bar) pk.bar.style.display = 'flex';
   pkFit();
@@ -18907,7 +19026,7 @@ function pkFinish(topped){
   pk.over = true;
   if(pk.raf){ cancelAnimationFrame(pk.raf); pk.raf = 0; }
   if(pk.bar) pk.bar.style.display = 'none';
-  const pct = Math.round(pk.filled / (PK_W * PK_H) * 100);
+  const pct = pkPct();
   if(pct > (state.packBest | 0)) state.packBest = pct;
   const dust = Math.min(PK_DUST_MAX, Math.round(pct * PK_DUST_MAX / PK_S));
   if(dust > 0){ try{ addDust(dust); }catch(e){} }
@@ -18917,14 +19036,16 @@ function pkFinish(topped){
   const mini = pk.mini;
   if(!mini) return;
   const grade = pct >= PK_S ? 'S' : pct >= PK_A ? 'A' : pct >= PK_B ? 'B' : pct >= PK_C ? 'C' : 'D';
+  const lines = pk.lines | 0;
   const sc = mini.scene();
   sc.classList.add('on');
   sc.innerHTML = '<div class="sr-mini-gr" data-g="' + grade + '">' + grade + '</div>' +
     '<div class="sr-mini-h pk-grad">' + (topped ? 'КОНТЕЙНЕР ПОЛОН' : 'ВРЕМЯ ВЫШЛО') + '</div>' +
-    '<div class="sr-mini-tx">' + (topped ? 'Дропы не влезли — укладывай плотнее, без дыр.' : 'Уложено ' + pct + ' % контейнера.') + '</div>' +
+    '<div class="sr-mini-tx">' + (topped ? 'Дропы не влезли — укладывай плотнее, без дыр.' :
+      'Собрано рядов: ' + lines + '. Плотность ' + pct + ' %' + (lines ? ' — ряд исчезает, освобождая место.' : '.')) + '</div>' +
     '<div class="sr-mini-r">' +
-      '<div><span>Заполнено</span><b>' + pct + ' %</b></div>' +
-      '<div><span>Рекорд</span><b>' + (state.packBest | 0) + ' %</b></div>' +
+      '<div><span>Ряды</span><b>' + lines + '</b></div>' +
+      '<div><span>Плотность</span><b>' + pct + ' %</b></div>' +
       '<div><span>Пыль</span><b>+' + dust + '</b></div>' +
     '</div>' +
     (pkLeft() > 0
@@ -18971,8 +19092,16 @@ function openPack(){
   const sc = mini.scene();
   sc.classList.add('on');
   sc.innerHTML = '<div class="sr-mini-h pk-grad">УПАКУЙ ДРОПЫ</div>' +
-    '<div class="sr-mini-tx">Контейнер ' + PK_W + '×' + PK_H + '. Дропы падают сверху — двигай их и поворачивай, ' +
-    'чтобы между ними не оставалось дыр. ' + PK_TIME + ' секунд, чем плотнее уложишь — тем больше пыли.</div>' +
+    '<div class="sr-mini-tx">Контейнер ' + PK_W + '×' + PK_H + '. Заполнил ряд целиком — он исчезает, ' +
+    'сверху освобождается место. ' + PK_TIME + ' секунд: чем больше рядов и плотнее укладка, тем больше пыли.</div>' +
+    '<div class="pk-howto">' +
+      '<div class="pk-howto-g">' +
+        '<i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i>' +
+        '<i></i><i class="f"></i><i class="f"></i><i></i><i></i>' +
+        '<i class="f"></i><i></i><i></i><i class="f"></i><i class="f"></i>' +
+      '</div>' +
+      '<div class="pk-howto-t"><b>Ряд собран</b><span>ряд исчезает →</span><span>место сверху</span></div>' +
+    '</div>' +
     '<div class="sr-mini-tx pk-tip">Тянешь по полю — двигаешь · тап — поворот · свайп вниз — сброс</div>' +
     '<div class="sr-mini-tx pk-grad" style="font-weight:900">Сессий сегодня: ' + pkLeft() + ' из ' + PK_DAY + '</div>' +
     '<button class="sr-mini-b" id="pkGo" type="button">Играть</button>' +
@@ -19815,8 +19944,9 @@ function knRender(){
   const ap = knAppleSprite();
   kn.apples.forEach(function(a){
     if(a.hit) return;
-    /* на самом краю: центр яблока чуть внутри кромки, чтобы не свисало */
-    const ax = Math.cos(a.ang) * R * 0.88, ay = Math.sin(a.ang) * R * 0.88;
+    /* 4.55: яблоко сидит НА кромке — центр на самом радиусе мишени,
+       половина свисает наружу, как в оригинале. */
+    const ax = Math.cos(a.ang) * R * 1.0, ay = Math.sin(a.ang) * R * 1.0;
     ctx.save();
     ctx.translate(ax, ay);
     /* яблоко не должно крутиться вместе с мишенью — крутим обратно */
@@ -19843,7 +19973,7 @@ function knRender(){
   /* половинки яблока разлетаются */
   kn.split.forEach(function(s){
     const t = s.t / 640;
-    const d = R * 0.88 + t * R * 1.0;
+    const d = R * 1.0 + t * R * 1.0;
     const ax = X + Math.cos(s.ang + kn.rot) * d;
     const ay = Y + Math.sin(s.ang + kn.rot) * d + t * t * 120;
     ctx.globalAlpha = Math.max(0, 1 - t);
@@ -20006,7 +20136,7 @@ function knClose(){
    ========================================================= */
 const SRSET = (function(){
   const KEY = 'sr.mini.set';
-  const DEF = {sfx:true, music:true, haptic:true, shake:true, cb:false, quality:'auto', fps:false};
+  const DEF = {sfx:true, music:true, haptic:true, shake:true, cb:false, quality:'auto', fps:false, bigpad:false};
   let v = {};
   try{
     const raw = localStorage.getItem(KEY);
@@ -20022,6 +20152,7 @@ const SRSET = (function(){
     try{ if(typeof musIsOn === 'function' && musIsOn() !== v.music) musToggle(v.music); }catch(e){}
     try{ if(typeof SR_VIBRATE !== 'undefined') SR_VIBRATE.set(!!v.haptic); }catch(e){}
     document.body.classList.toggle('sr-cb', !!v.cb);
+    document.body.classList.toggle('sr-bigpad', !!v.bigpad);
     paintFps();
     paintSwitches();
   }
@@ -20061,6 +20192,7 @@ const SRSET = (function(){
     get cb(){ return v.cb; },
     get quality(){ return v.quality; },
     get fps(){ return v.fps; },
+    get bigpad(){ return v.bigpad; },
     set: set, apply: apply, paint: paintSwitches
   };
 })();
@@ -28337,16 +28469,15 @@ function pltStep(dt){
   p.crouch = !!p.onGround && stv.active && stv.y > 0.62 && Math.abs(stv.x) < 0.55;
   p.h = p.crouch ? 20 : 32;
   if(p.dash <= 0){
-    /* 4.54: по умолчанию боец бежит вперёд сам, как в Geometry Dash.
-       Крестовина только разворачивает и притормаживает: влево — назад,
-       «стоп» — на месте. Играть одной рукой без постоянного тыканья «вправо». */
-    let dir = 1;
+    /* 4.55: автобега нет. Боец идёт туда, куда ведёт крестовина, и стоит,
+       если палец отпущен. Так управление предсказуемо: не убегает под
+       обстрел, пока игрок читает экран. */
+    let dir = 0;
     const st = plt.stick || {x:0, y:0};
-    if(st.active && Math.abs(st.x) > 0.30) dir = st.x > 0 ? 1 : -1;
-    else if(plt.left) dir = -1; else if(plt.right) dir = 1;
+    if(st.active && Math.abs(st.x) > 0.22) dir = st.x > 0 ? 1 : -1;
+    if(!dir){ if(plt.left) dir = -1; else if(plt.right) dir = 1; }
     if(plt.mode === 'stop') dir = 0;
     else if(plt.mode === 'left') dir = -1;
-    else if(plt.mode === 'auto') dir = 1;
     if(dir) p.face = dir;
     const sprintK = (plt.sprint && dir !== 0) ? 1.35 : 1;
     const crouchK = p.crouch ? 0.35 : 1;
@@ -29013,7 +29144,7 @@ function pltRender(){
     ctx.globalAlpha = Math.max(0, 1 - plt.t / 3.2) * 0.6;
     ctx.fillStyle = '#9fb0c8'; ctx.font = '800 10px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('боец идёт сам · кнопки внизу', 12, H - 104);
+    ctx.fillText('крестовина — влево/вправо · ⬆ прыжок', 12, H - 14);
     ctx.textAlign = 'center';
     ctx.globalAlpha = 1;
   }
@@ -29177,7 +29308,7 @@ function pltRender443(){
     ctx.globalAlpha = Math.max(0, 1 - plt.t / 3.2) * 0.6;
     ctx.fillStyle = '#9fb0c8'; ctx.font = '800 10px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('боец идёт сам · кнопки внизу', 12, H - 104);
+    ctx.fillText('крестовина — влево/вправо · ⬆ прыжок', 12, H - 14);
     ctx.textAlign = 'center';
     ctx.globalAlpha = 1;
   }
@@ -31133,348 +31264,32 @@ function obsFinish(win){
     window.addEventListener('resize', function(){ if(plt.active){ pltResize(); pltRender(); } });
   }
 
-  /* ---------- 4.41.0: кнопки управления ----------
-     Боец идёт вперёд сам. Внизу слева — кнопка направления: первое нажатие
-     останавливает, второе разворачивает назад, третье возвращает авто-бег.
-     Внизу справа — рывок и прыжок. Ничего не надо тащить пальцем. */
+  /* ---------- 4.55: ПАНЕЛЬ УПРАВЛЕНИЯ ЗАБЕГА ----------
+     Раньше здесь жили три комплекта кнопок подряд, и каждый стилизовал
+     ОДНИ И ТЕ ЖЕ id (#obsZone, #obsStick, #obsKnob). Каскад решал, чей
+     размер победит, и панель уезжала на кадр то вверх, то влево.
+     Теперь разметка одна и статичная, классы свои (.obp-*), а стили
+     лежат в основном CSS — наложиться нечему.
+     Крестовина слева, прыжок и ускорение справа, всё внутри полосы. */
   (function(){
-    const sheet = document.getElementById('obsSheet');
-    if(!sheet || document.getElementById('obsPad')) return;
-    const st = document.createElement('style');
-    st.textContent = [
-      '#obsPad{position:absolute;left:0;right:0;bottom:0;z-index:5;display:none;',
-      '  align-items:flex-end;justify-content:space-between;gap:10px;padding:0 12px calc(12px + env(safe-area-inset-bottom));',
-      '  pointer-events:none}',
-      '#obsModal.kn-play #obsPad{display:flex}',
-      '#obsPad .pad-col{display:flex;flex-direction:column;gap:8px;pointer-events:none}',
-      '#obsPad button{pointer-events:auto;font:inherit;font-weight:900;letter-spacing:.04em;cursor:pointer;',
-      '  border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(12,17,24,.66);color:#e8eefc;',
-      '  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 22px -12px #000;',
-      '  transition:transform .08s ease,background .15s ease,border-color .15s ease;user-select:none;-webkit-user-select:none;',
-      '  touch-action:none}',
-      '#obsPad button:active{transform:scale(.95)}',
-      '#obsPad .pad-big{width:104px;height:76px;font-size:13px;display:flex;flex-direction:column;',
-      '  align-items:center;justify-content:center;gap:3px}',
-      '#obsPad .pad-big .ic{font-size:20px;line-height:1}',
-      '#obsPad .pad-big .lb{font-size:10.5px;letter-spacing:.06em;opacity:.85}',
-      '#obsPad .pad-sq{width:74px;height:58px;font-size:16px;display:flex;flex-direction:column;',
-      '  align-items:center;justify-content:center;gap:2px}',
-      '#obsPad .pad-sq .lb{font-size:9.5px;letter-spacing:.05em;opacity:.8;font-weight:800}',
-      '#obsPad #obsBtnLeft[data-mode="stop"]{border-color:rgba(255,176,46,.75);background:rgba(255,176,46,.22);color:#ffdf9c}',
-      '#obsPad #obsBtnLeft[data-mode="left"]{border-color:rgba(34,230,255,.7);background:rgba(34,230,255,.16);color:#b6f4ff}',
-      '#obsPad #obsBtnRight.on{border-color:rgba(34,230,255,.8);background:rgba(34,230,255,.24);color:#d6fbff}',
-      '#obsPad .pad-aim{width:62px;height:46px}',
-      '#obsPad .pad-aim[data-mode="upd"],#obsPad .pad-aim[data-mode="up"]{border-color:rgba(255,209,102,.8);',
-      '  background:rgba(255,176,46,.2);color:#ffe1a8}',
-      '#obsPad .pad-right{display:flex;align-items:flex-end;gap:8px}',
-      '@media(max-width:340px){#obsPad .pad-big{width:88px;height:66px}',
-      '  #obsPad .pad-sq{width:62px;height:52px}}'
-    ].join('');
-    document.head.appendChild(st);
-    const pad = document.createElement('div');
-    pad.id = 'obsPad';
-    pad.innerHTML =
-      '<div class="pad-col">' +
-        '<button id="obsBtnLeft" data-mode="auto" type="button">' +
-          '<span class="ic">▶</span><span class="lb">ВПЕРЁД</span></button>' +
-      '</div>' +
-      '<div class="pad-right">' +
-        '<div class="pad-col">' +
-          '<button id="obsBtnAim" class="pad-sq pad-aim" type="button">' +
-            '<span class="ic">↗</span><span class="lb">АВТО</span></button>' +
-          '<button id="obsBtnJump" class="pad-sq" type="button">' +
-            '<span class="ic">⤒</span><span class="lb">ПРЫЖОК</span></button>' +
+    const host = document.getElementById('obsBar3');
+    if(!host) return;
+    host.innerHTML =
+      '<div class="obp-zone" id="obsZone">' +
+        '<div class="obp-stick" id="obsStick">' +
+          '<span class="obp-arw up">&#9650;</span><span class="obp-arw dn">&#9660;</span>' +
+          '<span class="obp-arw lf">&#9664;</span><span class="obp-arw rt">&#9654;</span>' +
+          '<div class="obp-knob" id="obsKnob"></div>' +
         '</div>' +
-        '<button id="obsBtnRight" class="pad-big" type="button">' +
-          '<span class="ic">▶▶</span><span class="lb">РЫВОК</span></button>' +
-      '</div>';
-    sheet.appendChild(pad);
-
-    const bl = document.getElementById('obsBtnLeft');
-    const br = document.getElementById('obsBtnRight');
-    const bj = document.getElementById('obsBtnJump');
-    const paintLeft = function(){
-      const md = plt.mode || 'auto';
-      bl.dataset.mode = md;
-      bl.innerHTML = md === 'stop'
-        ? '<span class="ic">⏸</span><span class="lb">СТОП</span>'
-        : md === 'left'
-          ? '<span class="ic">◀</span><span class="lb">ВЛЕВО</span>'
-          : '<span class="ic">▶</span><span class="lb">ВПЕРЁД</span>';
-    };
-    plt.paintPad = paintLeft;
-
-    /* 4.43: прицел. Кнопка перебирает: авто → вверх-вперёд → вверх.
-       В воздухе «вверх» становится «вниз-вперёд» — стрелять под себя. */
-    const ba = document.getElementById('obsBtnAim');
-    const paintAim = function(){
-      const m = plt.aimMode || 'auto';
-      ba.dataset.mode = m;
-      ba.innerHTML = m === 'up'
-        ? '<span class="ic">↑</span><span class="lb">ВВЕРХ</span>'
-        : m === 'upd'
-          ? '<span class="ic">↗</span><span class="lb">ВВЕРХ-ВП</span>'
-          : '<span class="ic">↗</span><span class="lb">АВТО</span>';
-    };
-    plt.paintAim = paintAim;
-    ba.addEventListener('click', function(e){
-      e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      const m = plt.aimMode || 'auto';
-      plt.aimMode = m === 'auto' ? 'upd' : m === 'upd' ? 'up' : 'auto';
-      paintAim();
-      try{ if(SRSET.sfx) SFX.click(); }catch(err){}
-    });
-
-    bl.addEventListener('click', function(e){
-      e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      const cur = plt.mode || 'auto';
-      plt.mode = cur === 'auto' ? 'stop' : cur === 'stop' ? 'left' : 'auto';
-      paintLeft();
-      try{ if(SRSET.sfx) SFX.click(); }catch(err){}
-      pltFloat(plt.p ? plt.p.x : 0, (plt.p ? plt.p.y : 0) - 44,
-               plt.mode === 'stop' ? 'стоп' : plt.mode === 'left' ? 'назад' : 'вперёд',
-               plt.mode === 'auto' ? '#8df0b4' : '#ffd166');
-    });
-
-    /* правая кнопка: удержание — спринт, короткий тап — рывок вперёд */
-    let rDown = 0, rHeld = false, rTimer = null;
-    br.addEventListener('pointerdown', function(e){
-      e.preventDefault(); e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      rDown = performance.now(); rHeld = false;
-      try{ br.setPointerCapture(e.pointerId); }catch(err){}
-      rTimer = setTimeout(function(){
-        rHeld = true; plt.sprint = true; br.classList.add('on');
-        if(plt.mode === 'stop' || plt.mode === 'left'){ plt.mode = 'auto'; paintLeft(); }
-      }, 140);
-    });
-    const brUp = function(e){
-      if(e) e.stopPropagation();
-      clearTimeout(rTimer);
-      plt.sprint = false; br.classList.remove('on');
-      if(!rHeld && performance.now() - rDown < 400){
-        /* короткий тап — рывок вперёд, даже если стоял */
-        if(plt.mode !== 'auto'){ plt.mode = 'auto'; paintLeft(); }
-        pltTryDash();
-      }
-      rHeld = false;
-    };
-    br.addEventListener('pointerup', brUp);
-    br.addEventListener('pointercancel', brUp);
-    br.addEventListener('pointerleave', function(){ plt.sprint = false; br.classList.remove('on'); clearTimeout(rTimer); });
-
-    /* прыжок: тап — прыжок, удержание в воздухе — планирование */
-    bj.addEventListener('pointerdown', function(e){
-      e.preventDefault(); e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      plt.holding = true; plt.holdT = 0;
-      try{ bj.setPointerCapture(e.pointerId); }catch(err){}
-      pltTryJump();
-    });
-    const bjUp = function(e){ if(e) e.stopPropagation(); plt.holding = false; };
-    bj.addEventListener('pointerup', bjUp);
-    bj.addEventListener('pointercancel', bjUp);
-    bj.addEventListener('pointerleave', bjUp);
-
-    /* на паузе и в стартовом экране кнопки не показываем */
-    plt.syncPad = function(on){ document.getElementById('obsModal').classList.toggle('kn-play', !!on); };
-  })();
-
-  /* ---------- 4.44.0: управление как в Contra ----------
-     Слева — крестовина: идёшь куда ведёшь, туда же летят пули (8 сторон),
-     вниз — боец ложится. Справа — прыжок и ускорение. Старая панель
-     с автобегом скрыта: боец больше не бежит сам. */
-  (function(){
-    const sheet = document.getElementById('obsSheet');
-    if(!sheet || document.getElementById('obsPad2')) return;
-    const old = document.getElementById('obsPad');
-    if(old) old.style.display = 'none';
-    const st = document.createElement('style');
-    st.textContent = [
-      '#obsPad2{position:absolute;inset:0;z-index:5;display:none;pointer-events:none}',
-      '#obsModal.kn-play #obsPad2{display:block}',
-      '#obsZone{position:absolute;left:0;bottom:0;width:58%;height:64%;pointer-events:auto;touch-action:none}',
-      '#obsStick{position:absolute;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:132px;height:132px;',
-      '  border-radius:16px;background:rgba(21,23,28,.86);border:1px solid #43474c;opacity:.92}',
-      '#obsStick.on{border-color:#ffd740;opacity:1}',
-      '#obsStick .arw{position:absolute;color:#5f666f;font-size:13px;line-height:1;font-weight:900}',
-      '#obsStick .a-up{left:50%;top:7px;transform:translateX(-50%)}',
-      '#obsStick .a-dn{left:50%;bottom:7px;transform:translateX(-50%)}',
-      '#obsStick .a-lf{left:8px;top:50%;transform:translateY(-50%)}',
-      '#obsStick .a-rt{right:8px;top:50%;transform:translateY(-50%)}',
-      '#obsKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;',
-      '  background:#23262c;border:1px solid #5a626b;will-change:transform}',
-      '#obsStick.on #obsKnob{border-color:#ffd740;background:#2b2f36}',
-      '#obsPad2 .pad-acts{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));',
-      '  display:flex;align-items:flex-end;gap:10px;pointer-events:none}',
-      '#obsPad2 button{pointer-events:auto;font:inherit;font-weight:900;letter-spacing:.03em;cursor:pointer;',
-      '  color:#e6eaef;border-radius:12px;border:1px solid #43474c;background:#1a1d23;',
-      '  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;',
-      '  user-select:none;-webkit-user-select:none;touch-action:none}',
-      '#obsPad2 button.on{border-color:#ffd740;background:#23262c;color:#ffd740}',
-      '#obsPad2 .ic{font-size:24px;line-height:1}',
-      '#obsPad2 .lb{font-size:8.5px;opacity:.8;letter-spacing:.06em}',
-      '#obsPad2 #obsBtnJump{width:96px;height:96px}',
-      '#obsPad2 #obsBtnJump .ic{font-size:30px}',
-      '#obsPad2 #obsBtnDash{width:72px;height:72px;margin-bottom:10px}',
-      '@media(max-width:360px){#obsStick{width:114px;height:114px}#obsKnob{width:48px;height:48px;margin:-24px 0 0 -24px}',
-      '  #obsPad2 #obsBtnJump{width:84px;height:84px}#obsPad2 #obsBtnDash{width:62px;height:62px}}'
-    ].join('');
-    document.head.appendChild(st);
-
-    const pad = document.createElement('div');
-    pad.id = 'obsPad2';
-    pad.innerHTML =
-      '<div id="obsZone"><div id="obsStick">' +
-        '<span class="arw a-up">&#9650;</span><span class="arw a-dn">&#9660;</span>' +
-        '<span class="arw a-lf">&#9664;</span><span class="arw a-rt">&#9654;</span>' +
-        '<div id="obsKnob"></div></div></div>' +
-      '<div class="pad-acts">' +
+      '</div>' +
+      '<div class="obp-acts">' +
         '<button id="obsBtnDash" type="button"><span class="ic">&#9889;</span><span class="lb">УСКОРЕНИЕ</span></button>' +
         '<button id="obsBtnJump" type="button"><span class="ic">&#10514;</span><span class="lb">ПРЫЖОК</span></button>' +
       '</div>';
-    sheet.appendChild(pad);
 
-    const zone = pad.querySelector('#obsZone');
-    const stick = pad.querySelector('#obsStick');
-    const knob = pad.querySelector('#obsKnob');
-    plt.stick = {x:0, y:0, active:false};
-    let sid = null;
-    const apply = function(ev){
-      const r = stick.getBoundingClientRect();
-      const cx = r.left + r.width/2, cy = r.top + r.height/2;
-      let dx = ev.clientX - cx, dy = ev.clientY - cy;
-      const lim = Math.max(20, r.width/2 - 12);
-      const d = Math.hypot(dx, dy);
-      if(d > lim){ dx = dx / d * lim; dy = dy / d * lim; }
-      knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-      let nx = dx / lim, ny = dy / lim;
-      if(Math.hypot(nx, ny) < 0.18){ nx = 0; ny = 0; }
-      plt.stick.x = nx; plt.stick.y = ny; plt.stick.active = true;
-    };
-    const release = function(){
-      sid = null; plt.stick.x = 0; plt.stick.y = 0; plt.stick.active = false;
-      knob.style.transform = 'translate(0,0)';
-      stick.classList.remove('on');
-    };
-    zone.addEventListener('pointerdown', function(e){
-      e.preventDefault(); e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      sid = e.pointerId; stick.classList.add('on');
-      try{ zone.setPointerCapture(e.pointerId); }catch(err){}
-      apply(e);
-    });
-    zone.addEventListener('pointermove', function(e){
-      if(e.pointerId !== sid) return;
-      e.preventDefault(); apply(e);
-    });
-    zone.addEventListener('pointerup', function(e){ if(e.pointerId === sid) release(); });
-    zone.addEventListener('pointercancel', function(e){ if(e.pointerId === sid) release(); });
-    plt.stickReset = release;
-
-    const bj = document.getElementById('obsBtnJump');
-    bj.addEventListener('pointerdown', function(e){
-      e.preventDefault(); e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      plt.holding = true; bj.classList.add('on');
-      pltTryJump();
-      try{ bj.setPointerCapture(e.pointerId); }catch(err){}
-    });
-    const bjUp = function(e){ if(e) e.stopPropagation(); plt.holding = false; bj.classList.remove('on'); };
-    bj.addEventListener('pointerup', bjUp);
-    bj.addEventListener('pointercancel', bjUp);
-    bj.addEventListener('pointerleave', bjUp);
-
-    const bd = document.getElementById('obsBtnDash');
-    bd.addEventListener('pointerdown', function(e){
-      e.preventDefault(); e.stopPropagation();
-      if(!plt.running || plt.paused) return;
-      bd.classList.add('on'); plt.sprint = true;
-      pltTryDash();
-      try{ bd.setPointerCapture(e.pointerId); }catch(err){}
-    });
-    const bdUp = function(e){ if(e) e.stopPropagation(); plt.sprint = false; bd.classList.remove('on'); };
-    bd.addEventListener('pointerup', bdUp);
-    bd.addEventListener('pointercancel', bdUp);
-    bd.addEventListener('pointerleave', bdUp);
-
-    plt.paintPad = function(){};
-    plt.paintAim = function(){};
-    plt.syncPad = function(on){
-      const m = document.getElementById('obsModal');
-      if(m) m.classList.toggle('kn-play', !!on);
-      if(!on && typeof plt.stickReset === 'function') plt.stickReset();
-    };
-  })();
-
-  /* ---------- 4.45.0: управление ниже и мельче ----------
-     На телефоне пальцы живут внизу экрана, а кнопки 4.44 занимали полкадра
-     и закрывали бой. Здесь то же управление, но компактнее и в плоском
-     стиле CS: клавиши с рамкой, без градиентов и «пузырей». */
-  (function(){
-    const sheet = document.getElementById('obsSheet');
-    if(!sheet) return;
-    /* прежние панели убираем совсем: два комплекта кнопок давали двойные
-       нажатия и путаницу */
-    ['obsPad', 'obsPad2'].forEach(function(id){
-      const e = document.getElementById(id);
-      if(e && e.parentNode) e.parentNode.removeChild(e);
-    });
-    const st = document.createElement('style');
-    st.textContent = [
-      '#obsPad3{position:absolute;inset:0;z-index:5;display:none;pointer-events:none}',
-      '#obsModal.kn-play #obsPad3{display:block}',
-      '#obsZone{position:absolute;left:0;top:0;bottom:0;width:50%;pointer-events:auto;touch-action:none}',
-      '#obsStick{position:absolute;left:12px;bottom:calc(7px + env(safe-area-inset-bottom));width:96px;height:96px;',
-      '  border-radius:12px;background:rgba(21,23,28,.84);border:1px solid #43474c;opacity:.9}',
-      '#obsStick.on{border-color:#ffd740;opacity:1}',
-      '#obsStick .arw{position:absolute;color:#5f666f;font-size:11px;line-height:1;font-weight:900}',
-      '#obsStick .a-up{left:50%;top:5px;transform:translateX(-50%)}',
-      '#obsStick .a-dn{left:50%;bottom:5px;transform:translateX(-50%)}',
-      '#obsStick .a-lf{left:6px;top:50%;transform:translateY(-50%)}',
-      '#obsStick .a-rt{right:6px;top:50%;transform:translateY(-50%)}',
-      '#obsKnob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;',
-      '  background:#23262c;border:1px solid #5a626b;will-change:transform}',
-      '#obsStick.on #obsKnob{border-color:#ffd740;background:#2b2f36}',
-      '#obsPad3 .pad-acts{position:absolute;right:10px;top:0;bottom:calc(7px + env(safe-area-inset-bottom));',
-      '  display:flex;align-items:flex-end;gap:8px;pointer-events:none}',
-      '#obsPad3 button{pointer-events:auto;font:inherit;font-weight:800;letter-spacing:.03em;cursor:pointer;',
-      '  color:#dfe4ea;border-radius:10px;border:1px solid #43474c;background:rgba(26,29,35,.94);',
-      '  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
-      '  user-select:none;-webkit-user-select:none;touch-action:none;padding:0}',
-      '#obsPad3 button.on{border-color:#ffd740;background:#23262c;color:#ffd740}',
-      '#obsPad3 .ic{font-size:20px;line-height:1}',
-      '#obsPad3 .lb{font-size:7.5px;opacity:.8;letter-spacing:.04em}',
-      '#obsPad3 #obsBtnJump{width:74px;height:74px}',
-      '#obsPad3 #obsBtnJump .ic{font-size:24px}',
-      '#obsPad3 #obsBtnDash{width:56px;height:56px;margin-bottom:8px}',
-      '@media(max-width:360px){#obsStick{width:92px;height:92px}#obsKnob{width:38px;height:38px;margin:-19px 0 0 -19px}',
-      '  #obsPad3 #obsBtnJump{width:66px;height:66px}#obsPad3 #obsBtnDash{width:50px;height:50px}}',
-      '@media(orientation:landscape) and (max-height:460px){',
-      '  #obsStick{width:88px;height:88px;bottom:6px}#obsKnob{width:36px;height:36px;margin:-18px 0 0 -18px}',
-      '  #obsPad3 #obsBtnJump{width:62px;height:62px}#obsPad3 #obsBtnDash{width:48px;height:48px;margin-bottom:6px}}'
-    ].join('');
-    document.head.appendChild(st);
-
-    const pad = document.createElement('div');
-    pad.id = 'obsPad3';
-    pad.innerHTML =
-      '<div id="obsZone"><div id="obsStick">' +
-        '<span class="arw a-up">&#9650;</span><span class="arw a-dn">&#9660;</span>' +
-        '<span class="arw a-lf">&#9664;</span><span class="arw a-rt">&#9654;</span>' +
-        '<div id="obsKnob"></div></div></div>' +
-      '<div class="pad-acts">' +
-        '<button id="obsBtnDash" type="button"><span class="ic">&#9889;</span><span class="lb">УСКОРЕНИЕ</span></button>' +
-        '<button id="obsBtnJump" type="button"><span class="ic">&#10514;</span><span class="lb">ПРЫЖОК</span></button>' +
-      '</div>';
-    const barHost = document.getElementById('obsBar3') || sheet;
-    barHost.appendChild(pad);
-
-    const zone = pad.querySelector('#obsZone');
-    const stick = pad.querySelector('#obsStick');
-    const knob = pad.querySelector('#obsKnob');
+    const zone = host.querySelector('#obsZone');
+    const stick = host.querySelector('#obsStick');
+    const knob = host.querySelector('#obsKnob');
     plt.stick = {x:0, y:0, active:false};
     let sid = null;
     const apply = function(ev){
@@ -31509,9 +31324,10 @@ function obsFinish(win){
     zone.addEventListener('pointercancel', function(e){ if(e.pointerId === sid) release(); });
     plt.stickReset = release;
 
-    /* прыжок: ловим и pointerdown, и click — на части телефонов касание
-       по кнопке приходит только как click, и прыжок «не срабатывал» */
-    const bj = document.getElementById('obsBtnJump');
+    /* прыжок: и pointerdown, и click — на части телефонов касание
+       по кнопке приходит только кликом */
+    const bj = host.querySelector('#obsBtnJump');
+    let jumpCk = 0;
     const jumpNow = function(){
       if(!plt.running || plt.paused) return;
       plt.holding = true;
@@ -31520,21 +31336,21 @@ function obsFinish(win){
     };
     bj.addEventListener('pointerdown', function(e){
       e.preventDefault(); e.stopPropagation();
-      bj.classList.add('on');
-      jumpNow();
+      jumpCk = Date.now(); bj.classList.add('on'); jumpNow();
     });
     bj.addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation();
+      if(Date.now() - jumpCk < 400) return;
       bj.classList.add('on');
       setTimeout(function(){ bj.classList.remove('on'); }, 120);
       jumpNow();
     });
-    const pl_holdOff = function(){ plt.holding = false; };
-    const bjUp = function(e){ if(e) e.stopPropagation(); pl_holdOff(); bj.classList.remove('on'); };
+    const bjUp = function(e){ if(e) e.stopPropagation(); plt.holding = false; bj.classList.remove('on'); };
     bj.addEventListener('pointerup', bjUp);
     bj.addEventListener('pointercancel', bjUp);
+    bj.addEventListener('pointerleave', bjUp);
 
-    const bd = document.getElementById('obsBtnDash');
+    const bd = host.querySelector('#obsBtnDash');
     bd.addEventListener('pointerdown', function(e){
       e.preventDefault(); e.stopPropagation();
       if(!plt.running || plt.paused) return;
@@ -31545,6 +31361,7 @@ function obsFinish(win){
     const bdUp = function(e){ if(e) e.stopPropagation(); plt.sprint = false; bd.classList.remove('on'); };
     bd.addEventListener('pointerup', bdUp);
     bd.addEventListener('pointercancel', bdUp);
+    bd.addEventListener('pointerleave', bdUp);
 
     plt.paintPad = function(){};
     plt.paintAim = function(){};
@@ -31554,6 +31371,8 @@ function obsFinish(win){
       if(!on && typeof plt.stickReset === 'function') plt.stickReset();
     };
   })();
+
+
 
   const on = function(id, fn){ const e = obsEl(id); if(e) e.addEventListener('click', function(ev){ ev.stopPropagation(); try{ if(SRSET.sfx) SFX.click(); }catch(err){} fn(); }); };
   on('obsGo', obsStart);
@@ -35845,7 +35664,7 @@ window.__sr = {
 .sr-mini{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;
   background:rgba(5,7,10,.88);padding:8px;touch-action:none}
 .sr-mini.on{display:flex}
-.sr-mini-card{position:relative;width:min(96vw,720px);height:min(88svh,780px);border-radius:10px;
+.sr-mini-card{position:relative;width:min(96vw,720px);height:min(96svh,880px);border-radius:10px;
   background:#0a0c11;border:1px solid #43474c;overflow:hidden;display:flex;flex-direction:column}
 .sr-mini-hd{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #23262c;flex:0 0 auto}
 .sr-mini-tt{flex:1;font-size:12px;font-weight:900;letter-spacing:.06em;color:#e6eaef}
@@ -35875,7 +35694,7 @@ window.__sr = {
 .sr-pb .ic{font-size:19px;line-height:1}
 .sr-pb .lb{font-size:7.5px;letter-spacing:.04em;opacity:.8}
 .pk-hud{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;
-  padding:9px 14px 7px;font-size:10px;font-weight:900;letter-spacing:.16em;color:#8b98b0;
+  padding:6px 14px 4px;font-size:10px;font-weight:900;letter-spacing:.16em;color:#8b98b0;
   background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0))}
 .pk-hud .pk-hl{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
 .pk-hud b{font-size:15px;letter-spacing:.02em;
@@ -35898,17 +35717,27 @@ window.__sr = {
 .sr-mini-bd.pk-body::before{content:'';position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(62% 42% at 50% 0,rgba(34,120,255,.18),rgba(34,120,255,0) 72%)}
 .pk-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
-  padding:2px 8px 6px}
+  padding:0 6px 8px}
+/* схема «как собирать» на старте */
+.pk-howto{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);max-width:330px}
+.pk-howto-g{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;flex:0 0 auto}
+.pk-howto-g i{width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.06)}
+.pk-howto-g i.f{background:linear-gradient(180deg,#7fb3ff,#2f6fd0);border-color:rgba(150,195,255,.6);
+  box-shadow:0 0 6px rgba(90,150,255,.5)}
+.pk-howto-t{display:flex;flex-direction:column;gap:2px;font-size:10.5px;line-height:1.3;color:#93a3bd;text-align:left}
+.pk-howto-t b{color:#ffd76a;font-size:11px;letter-spacing:.04em}
 .pk-field{position:relative;border-radius:18px;padding:5px;
   background:linear-gradient(160deg,rgba(90,150,255,.24),rgba(255,138,61,.13) 52%,rgba(255,45,155,.20));
   box-shadow:0 0 0 1px rgba(170,205,255,.16) inset,0 18px 46px -22px rgba(34,120,255,.95),
     0 0 36px -16px rgba(255,45,155,.85)}
 .pk-field::after{content:'';position:absolute;inset:0;border-radius:18px;pointer-events:none;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-.pk-bar{flex:0 0 auto;display:flex;gap:7px;padding:9px 9px calc(9px + env(safe-area-inset-bottom));
+.pk-bar{flex:0 0 auto;display:flex;gap:10px;padding:9px 10px calc(11px + env(safe-area-inset-bottom));
   border-top:1px solid rgba(255,255,255,.06);
   background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(5,8,14,.55))}
-.pk-k{position:relative;flex:1 1 0;min-width:0;height:60px;border-radius:14px;
+.pk-k{position:relative;flex:1 1 0;min-width:0;height:64px;border-radius:14px;
   border:1px solid rgba(160,200,255,.22);
   background:linear-gradient(180deg,rgba(120,170,255,.18),rgba(14,20,34,.92) 58%);
   color:#dfe8f5;font:inherit;font-weight:800;display:flex;flex-direction:column;align-items:center;
@@ -35938,7 +35767,7 @@ window.__sr = {
 /* ===== 4.34.0: ЗАБЕГ 3D ===== */
 #obsSheet{display:flex;flex-direction:column}
 #obsStage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
-#obsBar3{position:relative;flex:0 0 auto;height:calc(112px + env(safe-area-inset-bottom));
+#obsBar3{position:relative;flex:0 0 auto;height:calc(132px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,rgba(12,16,24,.96),rgba(6,8,12,.99));
   border-top:1px solid rgba(255,255,255,.07)}
 #obsModal .sheet{position:relative;padding:0;overflow:hidden;background:#0a0c11;
