@@ -8892,7 +8892,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.62.0';
+const VERSION = '4.63.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12000,6 +12000,8 @@ function updateOpenBtn(){
   const freeFirst = (state.freeCase|0) > 0 && selCase.id === 'start' && qty === 1;
   const can = (freeFirst || state.coins >= totalCost) && !spinning;
   btn.disabled = !can;
+  /* 4.63: переход «не хватает → хватает» кнопка показывает нагревом */
+  try{ if(window.__fx263OpenBtn) window.__fx263OpenBtn(btn, can); }catch(e){}
   const lbl = btn.querySelector('b'), pr = $('#openPrice');
   /* 4.9.3: кнопка узкая (одна из шести равных ячеек) — сумму показываем коротко */
   const shortSum = totalCost >= 10000 ? fmtMoneyShort(totalCost) : totalCost.toLocaleString('ru-RU');
@@ -12055,6 +12057,8 @@ function renderLuck(){
   const cur = Math.min(LUCK_MAX, state.luck||0);
   const full = cur >= LUCK_MAX;
   bar.classList.toggle('full', full);
+  /* 4.63: шкала гаранта дышит, к порогу — чаще */
+  try{ if(window.__fx263Luck) window.__fx263Luck(cur / LUCK_MAX, full); }catch(e){}
   const fill = document.getElementById('luckFill');
   const num = document.getElementById('luckNum');
   if(fill) fill.style.width = Math.round(cur / LUCK_MAX * 100) + '%';
@@ -12322,6 +12326,8 @@ function processCaseQueue(){
 
   const res = caseQueue.shift();
   const winSkin = res.skin, winItem = res.item;
+  /* 4.63: «вдох кейса» и щелчок крышки — лента уже едет, но у старта есть причина */
+  try{ if(window.__fx263Ritual) window.__fx263Ritual(winSkin.r, isBatchOpening); }catch(e){}
   batchResults.push(res);
   /* 4.6.0: во время прокрутки звучит сцена «рулетка» */
   if(!isBatchOpening) musSet('spin');
@@ -12618,6 +12624,8 @@ function showWin(skin, item, alreadyOwned, _skipGlass){
   wm.classList.remove('wash-epic','wash-legend','wash-myth');
   if(['epic','legend','myth'].indexOf(skin.r) >= 0){ void wm.offsetWidth; wm.classList.add('wash-' + skin.r); }
   wm.classList.add('on');
+  /* 4.63: монеты летят в кошелёк, рекорд получает плашку */
+  try{ if(window.__fx263OnWin) window.__fx263OnWin({val: val, rarity: skin.r, item: item}); }catch(e){}
   try{
     /* копия в сцене стоит ровно на месте карточки и содержит то же самое,
        поэтому «переход» это один кадр: гасим копию, карточка уже под ней. */
@@ -12740,10 +12748,13 @@ $('#winKeep').addEventListener('click', ()=>{
   const v = itemVal(pendingWin.item);
   if(v > (state.bestDrop||0)) state.bestDrop = v;
   const wasOwned = pendingWin.owned;
+  const winRarCode = pendingWin.skin ? pendingWin.skin.r : '';   /* 4.63: цвет перелёта */
   pendingWin = null;
   save();
   toast(wasOwned ? 'Оставлено в инвентаре' : 'Скин добавлен в инвентарь');
   renderInv(); renderSlots();
+  /* 4.63: карточка доезжает до иконки «Коллекция» — дроп заканчивается не окном */
+  try{ if(window.__fx263ToInventory) window.__fx263ToInventory(winRarCode); }catch(e){}
   try{ tutEvent('win_close'); }catch(e){}
 });
 /* R2: «Ещё раз» — забрать дроп и сразу крутить тот же кейс.
@@ -12811,6 +12822,7 @@ $('#winSell').addEventListener('click', async ()=>{
   renderBalance(true); save();
   achCheck();
   $('#winModal').classList.remove('on');
+  try{ if(window.__fx263ToWallet) window.__fx263ToWallet(); }catch(e){}
   toast(`Продано за ${v.toLocaleString('ru-RU')}`);
   pendingWin = null;
   renderInv(); renderMissions();
@@ -14545,6 +14557,11 @@ function pityMul(){
   return 1 + Math.min(PITY_MAX, PITY_STEP * (state.fails || 0));
 }
 function stakeValue(){
+  /* 4.63: сумму ставки отдаём наружу — по ней эффект решает, просить удержание */
+  try{ window.__fx263StakeVal = upStake.reduce((sum, uid) => {
+    const it = state.inv.find(x => x.uid === uid);
+    return sum + (it ? itemVal(it) : 0);
+  }, 0); }catch(e){}
   return upStake.reduce((sum, uid) => {
     const it = state.inv.find(x => x.uid === uid);
     return sum + (it ? itemVal(it) : 0);
@@ -14855,7 +14872,12 @@ function renderSlots(){
     /* 4.22.1: процент на колесе — целым числом. Было «63.47 %»: две цифры после
        запятой игрок не проверяет, зато они дёргаются на каждом пикселе и мешают
        читать. Округляем один раз здесь — остальные места берут уже это число. */
-    pct.textContent = Math.round(ch*100) + '%';
+    /* 4.63: число набирается как одометр с перелётом, попутно греется рамка цели */
+    if(window.__fx263Pct){
+      try{ window.__fx263Pct(pct, ch); }catch(e){ pct.textContent = Math.round(ch*100) + '%'; }
+    } else {
+      pct.textContent = Math.round(ch*100) + '%';
+    }
     pct.style.color = ch > .5 ? '#6ee7a0' : ch > .25 ? '#ffd166' : '#ff8f9f';
     /* 4.23.0: полоса идёт от верхнего нуля в две стороны, по половине шанса на каждую.
        4.23.1: длина не переписывается мгновенно — угол ведёт rAF (см. animateWheelTo). */
@@ -15339,6 +15361,8 @@ function resolveUpgrade(win, fee, shield, lucky, isReroll){
   try{ tutEvent(win ? 'up_win' : 'up_fail'); }catch(e){}
 
   if(win){
+    /* 4.63: контур цели, стоп-кадр 90 мс и печать владельца */
+    try{ if(window.__fx263Merge) window.__fx263Merge(true); }catch(e){}
     upFreeShield = false;          /* 4.3.2: гасим только на успехе */
     const isCash = target.id === 'MRKT' || rmul < 1;
     let newItem = null, wonVal = 0;
@@ -15383,6 +15407,8 @@ function resolveUpgrade(win, fee, shield, lucky, isReroll){
     addCharge(DRUM_CHARGE.up);
     toast(isCash ? ('Рынок выкупил ставку (+' + gain.toLocaleString('ru-RU') + ' кредитов)') : ('Апгрейд удался: ' + target.n));
   } else {
+    /* 4.63: ставка рассыпается в пыль — по направлению к счётчику пыли */
+    try{ if(window.__fx263Merge) window.__fx263Merge(false); }catch(e){}
     state.upFail = (state.upFail||0) + 1;
     state.fails = Math.min(99, (state.fails||0) + 1);   /* потолок: дальше шанс не растёт */
     state.winStreak = 0;
@@ -17537,6 +17563,8 @@ function dustExDo(want){
   state.dustEx.c += n;
   save();
   renderDust(); renderBalance(true); renderDustShop();
+  /* 4.63: от пыли к балансу тянется лента точек */
+  try{ if(window.__fx263DustRibbon) window.__fx263DustRibbon(); }catch(e){}
   SFX.bonus && SFX.bonus();
   toast(`Обменяно: ${n.toLocaleString('ru-RU')} кредитов за ${(n * DUST_PER_COIN).toLocaleString('ru-RU')} пыли`);
 }
@@ -23146,6 +23174,25 @@ function renderAbout(){
     <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:11px;line-height:1.5;color:#8b98b0">
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
+    </div>
+        <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(120,255,214,.16),rgba(255,215,64,.12));border:1px solid rgba(120,255,214,.42)">
+      <b style="color:#bdffe6">Что нового в 4.63.0 · Девятнадцать приёмов: игра стала кино</b><br>
+      <b>Кейсы.</b> Перед прокруткой выбранный кейс «вдыхает»: приподнимается, из щели бьёт
+      полоса света цветом редкости, кадр ленты коротко вспыхивает. По выбранной карточке
+      бежит световой блик. Когда денег не хватает, кнопка «Открыть» холодная и серая,
+      а при появлении суммы «нагревается» волной слева направо.<br>
+      <b>Дроп.</b> Забираете награду — карточка едет в «Коллекцию», а монеты летят в кошелёк
+      и счётчик подпрыгивает. Побили личный рекорд — сверху въезжает гравированная плашка.<br>
+      <b>Лента.</b> Когда под маркой идёт редкая карточка, соседние на миг теряют цвет —
+      редкое отделяется. Шкала гаранта дышит и учащается к порогу.<br>
+      <b>Апгрейд.</b> Процент набирается как механический счётчик — с перелётом и возвратом.
+      Чаши весов проседают тем глубже, чем ниже шанс, а рамка цели греется от синего к
+      оранжевому по уровню риска. Модификаторы влетают в свои гнёзда с отскоком.
+      На успехе карточка замирает на 90 мс, получает контур и печать; на провале ставка
+      рассыпается в пыль и улетает в счётчик. Смена цели приходит сверху, а не появляется
+      рывком. Дорогая ставка (от 1 000) просит удержания — кольцо заполняется 0,6 с,
+      отпустили раньше — ничего не случилось.<br>
+      <b>Всё выключается.</b> Настройки → «✨ Сила эффектов», и системное «уменьшить движение».
     </div>
         <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.18),rgba(255,45,155,.10));border:1px solid rgba(255,215,64,.45)">
       <b style="color:#ffe49a">Что нового в 4.62.0 · Рамки вернулись, касание стало сильным</b><br>
@@ -39534,6 +39581,8 @@ body{background-color:#0a0d12}
     try{
       if(item && item.getAttribute) rar = item.getAttribute('data-rarity') || 'common';
     }catch(e){}
+    /* 4.63: редкая карточка «отделяется» — соседи на миг теряют насыщенность */
+    try{ if(item && window.__fx263Isolate) window.__fx263Isolate(item, item.getAttribute('data-rarity') || ''); }catch(e){}
     /* звук зовёт сам код рулетки (там доступен tone); здесь — только риска */
     try{
       var mark = document.querySelector('#rlFrame .rl-mark, .roulette .rl-mark');
@@ -39909,5 +39958,553 @@ body{background-color:#0a0d12}
   .inv-nav-label, .prof-nav-item > span:not(.prof-nav-icon){ font-size:9px; }
 }
 </style>
+<style id="fx263css">
+/* =========================================================
+   4.63 · КИНО В ИГРЕ И В АПГРЕЙДЕ
+   Каждый блок — один приём из плана. Всё на transform/opacity.
+   ========================================================= */
+
+/* ---------- общий слой перелётов ---------- */
+.fx263-fly{position:fixed;pointer-events:none;z-index:120;transform:translate(-50%,-50%);
+  will-change:transform,opacity}
+.fx263-coin{width:11px;height:11px;border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,#fff8d8,#ffd740 45%,#c98b0d 100%);
+  box-shadow:0 0 10px rgba(255,208,80,.85)}
+.fx263-dust{width:6px;height:6px;border-radius:50%;
+  background:radial-gradient(circle,#e6d6ff,#a97bff 70%,#5a2ea6);
+  box-shadow:0 0 8px rgba(170,120,255,.85)}
+.fx263-card{width:26px;height:34px;border-radius:6px;border:1px solid rgba(255,215,64,.85);
+  background:linear-gradient(160deg,rgba(255,215,64,.35),rgba(255,138,61,.18));
+  box-shadow:0 0 18px -4px rgba(255,200,80,.9)}
+
+/* ---------- 2. плашка «личный рекорд» ---------- */
+.fx263-plate{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top,0px));
+  z-index:130;pointer-events:none;display:flex;align-items:center;gap:8px;
+  padding:7px 16px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(26,20,8,.96),rgba(12,10,6,.98));
+  border:1px solid rgba(255,215,64,.55);
+  box-shadow:0 14px 34px -18px #000, inset 0 1px 0 rgba(255,255,255,.14);
+  font:900 12px/1 inherit;letter-spacing:.16em;text-transform:uppercase;color:#ffe9a8}
+.fx263-plate b{font-weight:900}
+.fx263-plate span{font-size:14px;letter-spacing:.04em;
+  background:linear-gradient(92deg,#ffd76a,#ff8a3d 60%,#ff2d9b);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- 1+6. «вдох кейса» и полоса света ---------- */
+.case.sel::after{content:'';position:absolute;top:0;left:0;width:42%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,215,64,.30),transparent);
+  transform:translateX(-130%);pointer-events:none;z-index:3;
+  animation:fx263Sweep 3.4s ease-in-out infinite}
+@keyframes fx263Sweep{
+  0%,55%{transform:translateX(-130%)}
+  85%,100%{transform:translateX(260%)}
+}
+.case.fx263-inhale{animation:fx263Inhale .62s cubic-bezier(.2,1.3,.3,1) 1 both}
+@keyframes fx263Inhale{
+  0%{transform:translateY(0) scale(1)}
+  34%{transform:translateY(-6px) scale(1.028)}
+  60%{transform:translateY(-3px) scale(1.014)}
+  100%{transform:translateY(0) scale(1)}
+}
+.fx263-beam{position:absolute;left:8%;right:8%;top:calc(50% - 1px);height:2px;z-index:4;
+  filter:blur(.4px);opacity:0;transform:scaleX(.4);pointer-events:none;
+  animation:fx263Beam .66s cubic-bezier(.2,.9,.3,1) 1 both}
+@keyframes fx263Beam{
+  0%{opacity:0;transform:scaleX(.35)}
+  26%{opacity:1;transform:scaleX(1.02)}
+  100%{opacity:0;transform:scaleX(1.22)}
+}
+/* сам кадр рулетки коротко подсвечивается — «крышка открылась» */
+#rlFrame.fx263-lid::before{content:'';position:absolute;inset:-2px;border-radius:14px;z-index:2;
+  pointer-events:none;box-shadow:0 0 40px -6px rgba(255,215,64,.85) inset;
+  animation:fx263Lid .56s ease-out 1 both}
+@keyframes fx263Lid{0%{opacity:.9}100%{opacity:0}}
+
+/* ---------- 8. изоляция редкой карточки в ленте ---------- */
+.rl-item.fx263-dim{opacity:.55;transition:opacity .12s ease}
+.rl-item.fx263-bright{transform:scale(1.05);transition:transform .1s ease}
+.rl-item{transition:transform .16s ease, opacity .16s ease}
+
+/* ---------- 3. «термометр удачи» ---------- */
+#luckBar .track{position:relative;overflow:hidden}
+#luckBar .fill{transform-origin:left center;transition:width .35s ease}
+#luckBar.fx263-near .fill{animation:fx263Heart .55s ease-in-out infinite alternate}
+@keyframes fx263Heart{from{opacity:.72}to{opacity:1}}
+#luckBar.fx263-near .track{box-shadow:0 0 0 1px rgba(255,215,64,.35), 0 0 18px -6px rgba(255,200,80,.8)}
+#luckBar.fx263-pop{animation:fx263Pop .68s cubic-bezier(.2,1.4,.3,1) 1 both}
+@keyframes fx263Pop{0%{transform:scale(1)}38%{transform:scale(1.035)}100%{transform:scale(1)}}
+
+/* ---------- 7. «холодная кнопка»/«нагрелась» ---------- */
+#btnOpen:disabled{filter:grayscale(.8) brightness(.86);opacity:.72;transition:filter .2s ease,opacity .2s ease}
+#btnOpen.fx263-heat{animation:fx263Heat .42s ease-out 1 both}
+@keyframes fx263Heat{
+  0%{filter:grayscale(.8) brightness(.86);opacity:.72}
+  55%{filter:grayscale(0) brightness(1.14);opacity:1}
+  100%{filter:none;opacity:1}
+}
+#btnOpen.fx263-heat::after{content:'';position:absolute;inset:0;border-radius:inherit;
+  pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
+  animation:fx263Shine2 .42s ease-out 1 both}
+@keyframes fx263Shine2{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+
+/* ---------- 4. «полка инвентаря» ---------- */
+#bottomNav .bn-item.fx263-bump svg, .hud-cell.fx263-bump{animation:fx263Bump .5s cubic-bezier(.2,1.4,.3,1) 1 both}
+@keyframes fx263Bump{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+
+/* ---------- АПГРЕЙД 2. «весы предметов» ---------- */
+.up .slot{transition:transform .34s cubic-bezier(.2,1.1,.3,1), box-shadow .3s ease, border-color .3s ease}
+.up.fx263-weigh #slotSrc{transform:translateY(calc(var(--fx-weigh,3px) * -.6)) rotate(-1.4deg)}
+.up.fx263-weigh #slotDst{transform:translateY(var(--fx-weigh,3px)) rotate(1.4deg)}
+
+/* ---------- АПГРЕЙД 4. «нагрев карточки риска» ---------- */
+/* слоты должны держать внутри себя печать и подсветку риска */
+#slotSrc, #slotDst{position:relative}
+#slotDst[data-empty="1"]{--fx-risk:rgba(74,163,255,.35)}
+#slotDst:not([data-empty="1"]){box-shadow:inset 0 0 0 1px var(--fx-risk,rgba(74,163,255,.35)),
+  0 0 26px -10px var(--fx-risk,rgba(74,163,255,.35))}
+/* чем выше риск, тем заметнее горит рамка цели */
+#slotDst.fx263-hot{border-color:var(--fx-risk,rgba(255,138,61,.7)) !important;
+  box-shadow:inset 0 0 0 1.5px var(--fx-risk,rgba(255,138,61,.7)),
+    0 0 30px -8px var(--fx-risk,rgba(255,138,61,.75)) !important}
+#slotDst.fx263-hot::after{content:'';position:absolute;right:7px;top:6px;width:6px;height:6px;border-radius:50%;
+  background:#ff8a3d;box-shadow:0 0 10px 2px rgba(255,138,61,.75);opacity:.9;
+  animation:fx263Ember .9s ease-in-out infinite alternate}
+@keyframes fx263Ember{from{opacity:.45}to{opacity:1}}
+
+/* ---------- АПГРЕЙД 1/3. одометр процента ---------- */
+#pctTxt.fx263-roll{letter-spacing:.01em}
+
+/* ---------- АПГРЕЙД 5. «заряды модулей» ---------- */
+.mod-btn.fx263-charge{animation:fx263Charge .42s cubic-bezier(.2,1.5,.3,1) 1 both}
+@keyframes fx263Charge{
+  0%{transform:scale(.94)}
+  46%{transform:scale(1.1)}
+  72%{transform:scale(.985)}
+  100%{transform:scale(1)}
+}
+.mcnt.fx263-count{animation:fx263Pop .34s ease-out 1 both}
+
+/* ---------- АПГРЕЙД 6. слияние карт ---------- */
+.up.fx263-hit .slot{transform:none !important;opacity:.92}
+#slotDst.fx263-contour{animation:fx263Contour .6s ease-out 1 both}
+@keyframes fx263Contour{
+  0%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),0 0 40px -6px rgba(255,240,190,.9)}
+  100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 0 0 rgba(255,240,190,0)}
+}
+#slotSrc.fx263-crumble{animation:fx263Crumble .68s cubic-bezier(.4,0,.7,1) 1 both}
+@keyframes fx263Crumble{
+  0%{transform:scale(1);opacity:1}
+  40%{transform:scale(.93) rotate(-1.5deg);opacity:.75}
+  100%{transform:scale(.82) rotate(-3deg);opacity:.18}
+}
+
+/* ---------- АПГРЕЙД 7. «печать владельца» ---------- */
+.fx263-stamp{position:absolute;right:6px;bottom:6px;z-index:5;pointer-events:none;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;border:2px solid rgba(255,232,160,.9);color:#ffe9a8;
+  font:900 18px/1 inherit;
+  background:rgba(20,14,4,.35);
+  box-shadow:0 0 22px -4px rgba(255,205,90,.95);
+  animation:fx263StampK .5s cubic-bezier(.2,1.6,.3,1) 1 both}
+@keyframes fx263StampK{
+  0%{transform:scale(1.9) rotate(-14deg);opacity:0}
+  46%{transform:scale(.9) rotate(-6deg);opacity:1}
+  72%{transform:scale(1.06) rotate(-6deg)}
+  100%{transform:scale(1) rotate(-6deg);opacity:1}
+}
+
+/* ---------- АПГРЕЙД 9. смена цели ---------- */
+#slotDst.fx263-swap{animation:fx263Swap .5s cubic-bezier(.2,1.2,.3,1) 1 both}
+@keyframes fx263Swap{
+  0%{transform:translateY(-16px) scale(.96);opacity:.35}
+  58%{transform:translateY(3px) scale(1.015);opacity:1}
+  100%{transform:translateY(0) scale(1)}
+}
+
+/* ---------- АПГРЕЙД 10. «держи, чтобы повысить» ---------- */
+#btnUp{position:relative}
+#btnUp.fx263-hold{filter:brightness(1.06)}
+.fx263-ring{position:absolute;inset:2px;border-radius:inherit;pointer-events:none;z-index:3;
+  background:conic-gradient(#ffd740 calc(var(--p,0) * 360deg), rgba(255,255,255,.12) 0);
+  -webkit-mask:radial-gradient(circle at 50% 50%, transparent 58%, #000 60%);
+  mask:radial-gradient(circle at 50% 50%, transparent 58%, #000 60%)}
+
+/* ---------- уважение к настройке ---------- */
+body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
+@media (prefers-reduced-motion: reduce){
+  .case.sel::after,.case.fx263-inhale,.fx263-beam,#rlFrame.fx263-lid::before,
+  #luckBar.fx263-near .fill,#luckBar.fx263-pop,#btnOpen.fx263-heat,
+  .mod-btn.fx263-charge,#slotDst.fx263-swap,#slotDst.fx263-contour,
+  #slotSrc.fx263-crumble,.fx263-stamp{animation:none !important}
+  .fx263-fly{display:none !important}
+}
+</style>
+
+<script id="fx263js">
+/* =========================================================
+   4.63 «Кино в игре и в апгрейде»
+   Девять приёмов в основном геймплее и десять в апгрейде.
+   Все хуки — window.__fx263*, вызовы вставлены точечно в готовые функции.
+   Правила: transform/opacity, свечение статично, постоянных анимаций мало,
+   при «уменьшить движение» и SRSET.fx=off всё выключается.
+   ========================================================= */
+(function(){
+  'use strict';
+  var reduced = function(){
+    try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
+  };
+  var off = function(){
+    return document.body.classList.contains('fx-off') || reduced();
+  };
+  var soft = function(){ return document.body.classList.contains('fx-soft'); };
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* ---------- общий перелёт: от прямоугольника к элементу ---------- */
+  function fly(opts){
+    if(off() || !opts || !opts.to) return;
+    var to = opts.to.getBoundingClientRect();
+    if(!to.width && !to.height) return;
+    var from = opts.from;
+    var n = opts.count || 6;
+    var cls = opts.cls || 'fx263-dot';
+    for(var i = 0; i < n; i++){
+      (function(i){
+        var d = document.createElement('i');
+        d.className = 'fx263-fly ' + cls;
+        if(opts.color) d.style.background = opts.color;
+        var sx = from.left + from.width * (0.28 + Math.random() * 0.44);
+        var sy = from.top + from.height * (0.28 + Math.random() * 0.44);
+        d.style.left = sx + 'px';
+        d.style.top = sy + 'px';
+        document.body.appendChild(d);
+        var tx = to.left + to.width / 2 - sx;
+        var ty = to.top + to.height / 2 - sy;
+        var mx = tx * (0.3 + Math.random() * 0.4);
+        var my = ty * 0.3 - 34 - Math.random() * 46;
+        var dur = (opts.dur || 470) + i * (opts.lag || 34);
+        var a = d.animate([
+          { transform:'translate(-50%,-50%) scale(.35)', opacity:0 },
+          { transform:'translate(calc(-50% + ' + mx.toFixed(1) + 'px), calc(-50% + ' + my.toFixed(1) + 'px)) scale(1)', opacity:1, offset:.55 },
+          { transform:'translate(calc(-50% + ' + tx.toFixed(1) + 'px), calc(-50% + ' + ty.toFixed(1) + 'px)) scale(.45)', opacity:.15 }
+        ], { duration: dur, delay: i * (opts.lag || 34), easing:'cubic-bezier(.33,.06,.52,1)', fill:'both' });
+        a.onfinish = function(){ if(d.parentNode) d.parentNode.removeChild(d); };
+        /* страховка: если кадр не дошёл (вкладка спала), узел всё равно уберём */
+        setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, dur + i * (opts.lag || 34) + 500);
+      })(i);
+    }
+  }
+  window.__fx263Fly = fly;
+
+  /* =========================================================
+     ГЕЙМПЛЕЙ
+     ========================================================= */
+
+  /* 1. «Вдох кейса» + 6. «Ритуал крышки» ---------------------
+     В момент старта прокрутки над лентой на 520 мс появляется полоса света,
+     а выбранная карточка кейса приподнимается и щёлкает. Блокировки нет —
+     лента уже едет, поэтому темп не страдает. */
+  window.__fx263Ritual = function(rarity, batch){
+    if(off() || batch) return;
+    var R = { common:'#c9d3e3', uncommon:'#7ee0a8', rare:'#4aa3ff', epic:'#a86eff', legend:'#ff8a3d', myth:'#ff2d9b' }[rarity] || '#ffd740';
+    var card = document.querySelector('.case.sel');
+    if(card){
+      card.classList.remove('fx263-inhale'); void card.offsetWidth; card.classList.add('fx263-inhale');
+      setTimeout(function(){ card.classList.remove('fx263-inhale'); }, 620);
+      /* полоса света из «щели» карточки */
+      var beam = document.createElement('i');
+      beam.className = 'fx263-beam';
+      beam.style.background = 'linear-gradient(90deg, transparent, ' + R + ', transparent)';
+      card.appendChild(beam);
+      setTimeout(function(){ if(beam.parentNode) beam.parentNode.removeChild(beam); }, 700);
+    }
+    var frame = document.getElementById('rlFrame');
+    if(frame){
+      frame.classList.remove('fx263-lid'); void frame.offsetWidth; frame.classList.add('fx263-lid');
+      setTimeout(function(){ frame.classList.remove('fx263-lid'); }, 560);
+    }
+    /* три такта защёлок — короткий щелчок уже есть у ленты, добавим «крышку» */
+    try{ if(typeof SFX !== 'undefined' && SFX.tick){ SFX.tick(.05); } }catch(e){}
+  };
+
+  /* 2. «Монеты сами летят в кошелёк» + 10. «Личный рекорд» ---- */
+  var prevBest = 0;
+  window.__fx263OnWin = function(info){
+    var wallet = document.getElementById('balance');
+    var card = document.getElementById('winCard');
+    if(!info || !wallet) return;
+    /* Монеты летят НЕ здесь: окно награды занимает весь экран, HUD за ним,
+       и перелёт был бы невидим. Монеты уходят в кошелёк в момент «Забрать»,
+       когда окно уже закрылось и баланс на виду. */
+    /* личный рекорд: плашка сверху, ровно один раз */
+    if(info.val > prevBest){
+      prevBest = info.val;
+      if(off()) return;
+      var p = document.createElement('div');
+      p.className = 'fx263-plate';
+      p.innerHTML = '<b>РЕКОРД</b><span>' + info.val.toLocaleString('ru-RU') + '</span>';
+      document.body.appendChild(p);
+      var a = p.animate([
+        { transform:'translate(-50%,-140%) rotate(-3deg)', opacity:0 },
+        { transform:'translate(-50%,0) rotate(-2deg)', opacity:1, offset:.28 },
+        { transform:'translate(-50%,0) rotate(-2deg)', opacity:1, offset:.78 },
+        { transform:'translate(-50%,-140%) rotate(-1deg)', opacity:0 }
+      ], { duration: 2100, easing:'cubic-bezier(.2,1.2,.3,1)', fill:'both' });
+      a.onfinish = function(){ if(p.parentNode) p.parentNode.removeChild(p); };
+    }
+  };
+  /* стартовое значение рекорда берём из игры один раз */
+  try{ prevBest = (window.__sr && window.__sr.state && window.__sr.state.bestDrop) | 0; }catch(e){}
+
+  /* 4. «Полка инвентаря» — карточка улетает в иконку «Коллекция» */
+  window.__fx263ToInventory = function(rarity){
+    if(off()) return;
+    var icon = document.querySelector('#bottomNav .bn-item[data-sec-go="coll"]');
+    if(!icon) return;
+    var src = document.getElementById('winCard');
+    var from = src ? src.getBoundingClientRect() : {left:innerWidth/2, top:innerHeight/2, width:0, height:0};
+    fly({ from: from, to: icon, count: 1, cls: 'fx263-card', dur: 520, lag: 0 });
+    /* монеты — в кошелёк, тем же жестом */
+    var wallet = document.getElementById('balance');
+    if(wallet){
+      fly({ from: from, to: wallet, count: soft() ? 4 : 7, cls: 'fx263-coin',
+            color: rarity === 'myth' ? '#ff2d9b' : rarity === 'legend' ? '#ff8a3d' : '#ffd740',
+            dur: 430, lag: 36 });
+      wallet.classList.remove('fx263-bump'); void wallet.offsetWidth; wallet.classList.add('fx263-bump');
+      setTimeout(function(){ wallet.classList.remove('fx263-bump'); }, 520);
+    }
+    icon.classList.remove('fx263-bump'); void icon.offsetWidth; icon.classList.add('fx263-bump');
+    setTimeout(function(){ icon.classList.remove('fx263-bump'); }, 520);
+  };
+
+  /* 3. «Термометр удачи» — дыхание шкалы гаранта */
+  window.__fx263Luck = function(ratio, full){
+    var bar = document.getElementById('luckBar');
+    if(!bar) return;
+    bar.classList.toggle('fx263-near', ratio >= 0.8 && !full);
+    if(full && !bar.classList.contains('fx263-pop')){
+      bar.classList.remove('fx263-pop'); void bar.offsetWidth; bar.classList.add('fx263-pop');
+      setTimeout(function(){ bar.classList.remove('fx263-pop'); }, 700);
+    }
+  };
+
+  /* 7. «Холодная кнопка» — недоступна/нагрелась */
+  window.__fx263OpenBtn = function(btn, can){
+    if(!btn) return;
+    var was = btn.__fx263Can;
+    btn.__fx263Can = !!can;
+    if(was === false && can === true && !off()){
+      btn.classList.remove('fx263-heat'); void btn.offsetWidth; btn.classList.add('fx263-heat');
+      setTimeout(function(){ btn.classList.remove('fx263-heat'); }, 420);
+    }
+  };
+
+  /* 8. «Вспышка соседей» — изоляция редкой карточки в ленте */
+  window.__fx263Isolate = function(el, rarity){
+    if(off() || !el || !el.parentNode) return;
+    if(['rare','epic','legend','myth'].indexOf(rarity) < 0) return;
+    var box = el.parentNode;
+    var kids = box.children;
+    for(var i = 0; i < kids.length; i++){
+      var k = kids[i];
+      if(k === el) continue;
+      var d = Math.abs(i - [].indexOf.call(kids, el));
+      if(d > 2) continue;
+      k.classList.add('fx263-dim');
+      (function(k){ setTimeout(function(){ k.classList.remove('fx263-dim'); }, 170); })(k);
+    }
+    el.classList.add('fx263-bright');
+    setTimeout(function(){ el.classList.remove('fx263-bright'); }, 200);
+  };
+
+  /* монеты от продажи — от того места, где была карточка, к балансу */
+  window.__fx263ToWallet = function(){
+    if(off()) return;
+    var wallet = document.getElementById('balance');
+    var src = document.getElementById('winCard');
+    if(!wallet) return;
+    var from = src ? src.getBoundingClientRect() : {left:innerWidth/2, top:innerHeight/2, width:0, height:0};
+    fly({ from: from, to: wallet, count: soft() ? 4 : 8, cls: 'fx263-coin', dur: 430, lag: 34 });
+    wallet.classList.remove('fx263-bump'); void wallet.offsetWidth; wallet.classList.add('fx263-bump');
+    setTimeout(function(){ wallet.classList.remove('fx263-bump'); }, 520);
+  };
+
+  /* =========================================================
+     АПГРЕЙД
+     ========================================================= */
+
+  /* 1+3+2+4. Процент: одометр с перелётом, весы, нагрев рамки риска */
+  var lastPct = null, weighT = 0;
+  function heatFor(ch){
+    var dst = document.getElementById('slotDst');
+    if(!dst) return;
+    /* риск 0 — спокойно синий, риск 1 — горячо оранжевый */
+    var risk = Math.max(0, Math.min(1, 1 - ch / 0.9));
+    var r = Math.round(74 + (255 - 74) * risk);
+    var g = Math.round(163 + (138 - 163) * risk);
+    var b = Math.round(255 + (61 - 255) * risk);
+    dst.style.setProperty('--fx-risk', 'rgba(' + r + ',' + g + ',' + b + ',' + (0.35 + 0.45 * risk) + ')');
+    dst.classList.toggle('fx263-hot', risk > 0.55);
+  }
+  window.__fx263Pct = function(el, ch){
+    var v = Math.round(ch * 100);
+    heatFor(ch);
+    if(el.__fxp === v) return;
+    var from = el.__fxp == null ? 0 : el.__fxp;
+    el.__fxp = v;
+    if(off() || from === v){ el.textContent = v + '%'; return; }
+    var t0 = performance.now(), dur = 340;
+    var over = 3;
+    var peak = v + over;
+    el.classList.add('fx263-roll');
+    function step(now){
+      var p = Math.min(1, (now - t0) / dur);
+      var val;
+      if(p < 0.6) val = from + (peak - from) * (p / 0.6);
+      else val = peak + (v - peak) * ((p - 0.6) / 0.4);
+      el.textContent = Math.round(val) + '%';
+      if(p < 1) requestAnimationFrame(step);
+      else { el.textContent = v + '%'; el.classList.remove('fx263-roll'); }
+    }
+    requestAnimationFrame(step);
+    /* весы: чаша цели проседает тем глубже, чем ниже шанс */
+    var up = document.querySelector('.up');
+    if(up && now() - weighT > 60){
+      weighT = now();
+      up.style.setProperty('--fx-weigh', (Math.max(0.25, 1 - ch) * 6).toFixed(2) + 'px');
+      up.classList.remove('fx263-weigh'); void up.offsetWidth; up.classList.add('fx263-weigh');
+      setTimeout(function(){ up.classList.remove('fx263-weigh'); }, 560);
+    }
+  };
+  function now(){ return performance.now(); }
+
+  /* 5. «Заряды модулей» — бросок в гнездо */
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('#upMods .mod-btn') : null;
+    if(!b || b.classList.contains('disabled') || off()) return;
+    b.classList.remove('fx263-charge'); void b.offsetWidth; b.classList.add('fx263-charge');
+    setTimeout(function(){ b.classList.remove('fx263-charge'); }, 420);
+    var cnt = b.querySelector('.mcnt');
+    if(cnt && !cnt.hidden){
+      cnt.classList.remove('fx263-count'); void cnt.offsetWidth; cnt.classList.add('fx263-count');
+    }
+  }, true);
+
+  /* 6+7. Слияние карт и печать на успехе */
+  window.__fx263Merge = function(win){
+    if(off()) return;
+    var up = document.querySelector('.up');
+    var src = document.getElementById('slotSrc');
+    var dst = document.getElementById('slotDst');
+    if(win){
+      if(dst){
+        dst.classList.remove('fx263-contour'); void dst.offsetWidth; dst.classList.add('fx263-contour');
+        setTimeout(function(){ dst.classList.remove('fx263-contour'); }, 620);
+        /* 90 мс стоп-кадра: обе карточки «стоят» */
+        if(up){
+          up.classList.add('fx263-hit');
+          setTimeout(function(){ up.classList.remove('fx263-hit'); }, 100);
+        }
+        /* печать владельца */
+        setTimeout(function(){
+          if(!dst) return;
+          var st = document.createElement('b');
+          st.className = 'fx263-stamp';
+          st.textContent = '✓';
+          dst.appendChild(st);
+          setTimeout(function(){ if(st.parentNode) st.parentNode.removeChild(st); }, 1400);
+        }, 120);
+      }
+    } else {
+      /* провал: ставка рассыпается в пыль по направлению к счётчику пыли */
+      var chip = document.getElementById('dustChip');
+      if(src && chip){
+        src.classList.add('fx263-crumble');
+        fly({ from: src.getBoundingClientRect(), to: chip, count: soft() ? 6 : 12,
+              cls: 'fx263-dust', color:'#c8a6ff', dur: 520, lag: 26 });
+        setTimeout(function(){ src.classList.remove('fx263-crumble'); }, 700);
+      }
+    }
+  };
+
+  /* 8. «Лента пыли» — обмен пыли на кредиты */
+  window.__fx263DustRibbon = function(){
+    if(off()) return;
+    var chip = document.getElementById('dustChip');
+    var wallet = document.getElementById('balance');
+    if(!chip || !wallet) return;
+    fly({ from: chip.getBoundingClientRect(), to: wallet, count: soft() ? 8 : 16,
+          cls: 'fx263-dust', color:'#c8a6ff', dur: 460, lag: 22 });
+    wallet.classList.remove('fx263-bump'); void wallet.offsetWidth; wallet.classList.add('fx263-bump');
+    setTimeout(function(){ wallet.classList.remove('fx263-bump'); }, 520);
+  };
+
+  /* 9. «Смена цели без скачка» — следим за слотом цели */
+  (function(){
+    var dst = document.getElementById('slotDst');
+    if(!dst || !window.MutationObserver) return;
+    var first = true, lastHtml = dst.innerHTML;
+    var mo = new MutationObserver(function(){
+      var html = dst.innerHTML;
+      if(html === lastHtml) return;
+      lastHtml = html;
+      if(first){ first = false; return; }
+      if(off()) return;
+      dst.classList.remove('fx263-swap'); void dst.offsetWidth; dst.classList.add('fx263-swap');
+      setTimeout(function(){ dst.classList.remove('fx263-swap'); }, 520);
+    });
+    mo.observe(dst, { childList: true, subtree: true, characterData: true });
+  })();
+
+  /* 10. «Держи, чтобы повысить» — дорогая ставка просит удержания */
+  var hold = { el: null, t: 0, raf: 0, ok: false };
+  function holdStop(cancel){
+    if(hold.raf) cancelAnimationFrame(hold.raf);
+    hold.raf = 0;
+    if(hold.el) hold.el.classList.remove('fx263-hold');
+    var ring = document.querySelector('.fx263-ring');
+    if(ring && ring.parentNode) ring.parentNode.removeChild(ring);
+    hold.el = null;
+    if(cancel) hold.ok = false;
+  }
+  function holdStart(btn){
+    hold.el = btn;
+    btn.classList.add('fx263-hold');
+    var ring = document.createElement('span');
+    ring.className = 'fx263-ring';
+    btn.appendChild(ring);
+    var t0 = performance.now(), dur = 600;
+    function step(n){
+      var p = Math.min(1, (n - t0) / dur);
+      ring.style.setProperty('--p', p.toFixed(3));
+      if(p < 1){ hold.raf = requestAnimationFrame(step); }
+      else {
+        hold.ok = true;
+        holdStop(false);
+        btn.click();
+      }
+    }
+    hold.raf = requestAnimationFrame(step);
+  }
+  document.addEventListener('click', function(e){
+    var btn = e.target && e.target.closest ? e.target.closest('#btnUp') : null;
+    if(!btn) return;
+    if(hold.ok){ hold.ok = false; return; }          /* это наш же клик — пропускаем */
+    if(btn.disabled) return;
+    var stake = 0;
+    try{ stake = (window.__fx263StakeVal | 0); }catch(e){}
+    if(stake < 1000) return;                          /* дешёвая ставка — как раньше */
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(hold.el === btn) return;
+    holdStart(btn);
+  }, true);
+  document.addEventListener('pointerup', function(){ if(hold.el) holdStop(true); }, true);
+  document.addEventListener('pointercancel', function(){ if(hold.el) holdStop(true); }, true);
+
+  /* наружу — только для проверки в тестах */
+  window.__fx263 = { fly: fly, isolate: window.__fx263Isolate };
+})();
+</script>
+
 </body>
 </html>
