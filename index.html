@@ -5364,6 +5364,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
   <i></i><span>Нет сети — играем локально</span>
 </div>
 <canvas id="bgfx"></canvas>
+<canvas id="orbFx" class="fx-live" aria-hidden="true"></canvas>
 <div id="mapBg" aria-hidden="true">
   <div class="mp-pan"><div class="mp-img"></div></div>
   <div class="mp-scrim"></div>
@@ -6703,6 +6704,11 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
       </div>
       <div class="set-row">📊 Показывать FPS<button class="sw" data-set="fps"></button></div>
       <div class="set-row">🔘 Крупные кнопки управления<button class="sw" data-set="bigpad"></button></div>
+      <div class="set-row">✨ Сила эффектов
+        <div class="seg" data-seg="fx">
+          <button data-v="full">ПОЛНЫЕ</button><button data-v="soft">МЯГКИЕ</button><button data-v="off">ВЫКЛ</button>
+        </div>
+      </div>
       <button class="rr-btn rr-ghost" data-close="setModal" style="margin-top:16px">НАЗАД</button>
     </div>
   </div>
@@ -8889,7 +8895,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.55.0';
+const VERSION = '4.60.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -11177,6 +11183,7 @@ function fmtFly(n){
 /* разницу считаем здесь: renderBalance зовут после любого изменения кредитов */
 let srLastCoins = null, srLastDust = null;
 
+let srLastCash = null, srSpendTmr = 0;
 function renderBalance(bump){
   const el = $('#coins');
   /* R1: начисление видно цифрой на месте касания */
@@ -11184,6 +11191,19 @@ function renderBalance(bump){
     const nowC = state.coins | 0;
     if(srLastCoins != null && nowC > srLastCoins) flyNum('+' + fmtFly(nowC - srLastCoins));
     srLastCoins = nowC;
+  }catch(e){}
+  /* 4.60: трата больше не «молчит» — баланс коротко проседает и краснеет */
+  try{
+    const curCoins = state.coins | 0;
+    if(srLastCash != null && curCoins < srLastCash){
+      const bb = $('#balance');
+      if(bb && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+        bb.classList.remove('spend'); void bb.offsetWidth; bb.classList.add('spend');
+        clearTimeout(srSpendTmr);
+        srSpendTmr = setTimeout(function(){ bb.classList.remove('spend'); }, 340);
+      }
+    }
+    srLastCash = curCoins;
   }catch(e){}
   el.textContent = fmtMoneyShort(state.coins);
   el.title = state.coins.toLocaleString('ru-RU') + ' кредитов';
@@ -12400,17 +12420,31 @@ function processCaseQueue(){
      На двух setTimeout они разъезжались: под нагрузкой сцена появлялась
      за 70 мс до финиша вместо 800, и «нарастания» не получалось. */
   const tSpin = performance.now();
-  let lastPos = 0, raf = 0, finished = false;
+  let lastPos = 0, raf = 0, finished = false, blindDone = false;
   const tick = () => {
     if(finished) return;
     const el = performance.now() - tSpin;
     if(glassNext && !sceneStarted && el >= dur - lead) startScene();
     if(el >= dur + 150){ finishSpin(); return; }
+    /* 4.60: за 300 мс до остановки мир на миг гаснет — «вдох» перед дропом */
+    if(!blindDone && el >= dur - 300){
+      blindDone = true;
+      try{ if(window.__fxBlind) window.__fxBlind(); }catch(e){}
+    }
     const m = new WebKitCSSMatrix(getComputedStyle(track).transform);
     const pos = Math.abs(m.m41);
     if(Math.floor(pos/itemW) !== Math.floor(lastPos/itemW)){
       lastPos = pos;
-      SFX.tick(isBatchOpening ? .022 : style.tick);
+      /* 4.60: тик звучит по редкости пролетающей карточки, а не одинаково */
+      const passEl = track.children[Math.floor(pos/itemW)];
+      let freq = 1250, extra = 0;
+      try{ if(window.__fxTickTone) freq = window.__fxTickTone(passEl); }catch(e){}
+      if(freq >= 1320) extra = 1;
+      try{
+        tone(freq, .022, {type:'square', gain: (isBatchOpening ? .022 : style.tick)});
+        if(extra) tone(freq * 1.5, .028, {type:'sine', gain: .011});
+      }catch(e){ SFX.tick(isBatchOpening ? .022 : style.tick); }
+      try{ window.__fxTickR && window.__fxTickR(passEl, style.tick); }catch(e){}
     }
     if(spinning) raf = requestAnimationFrame(tick);
   };
@@ -12427,6 +12461,10 @@ function processCaseQueue(){
     hideSkipButton();
     track.style.transition = 'none';
     track.style.transform = `translateX(${target.toFixed(1)}px)`;
+    try{
+      track.classList.remove('spin-fast'); void track.offsetWidth; track.classList.add('spin-fast');
+      setTimeout(function(){ track.classList.remove('spin-fast'); }, 520);
+    }catch(e){}
 
     const items = track.children;
     for(const el of items) el.classList.remove('hit');
@@ -12591,7 +12629,9 @@ function showWin(skin, item, alreadyOwned, _skipGlass){
   const tier = RAR_ORDER.indexOf(skin.r);
   /* 4.6.0: триумф синтезом — короткий подъём, поверх сцены «меню» */
   if(tier >= RAR_ORDER.indexOf('legend')) try{ musStinger(); }catch(e){}
-  FX.flash(R.color);
+  /* 4.60: вспышка экрана — только от rare и выше. Раньше мигало на каждый
+     дроп, и «вспышка» перестала что-либо значить. */
+  if(tier >= RAR_ORDER.indexOf('rare')) FX.flash(R.color);
   /* R1: пинок камеры — тот самый «вдох» в момент, когда карточка встала.
      Только для самостоятельного дропа: при приходе из сцены карточка
      уже стоит на месте копии, двигать нечего. */
@@ -18550,7 +18590,8 @@ const pk = {
   board: null, cur: null, cell: 30, filled: 0, timer: PK_TIME, acc: 0,
   lastT: 0, raf: 0, hud: null, bar: null, deck: [], imgs: {}, lastDown: 0,
   shake: 0, flashT: 0,
-  lines: 0, packed: 0, bonus: 0, sparks: [], flash: 0
+  lines: 0, packed: 0, bonus: 0, sparks: [], flash: 0,
+  freeze: 0, combo: 0, comboAt: 0, danger: false
 };
 /* сколько «уложено» в процентах: занятые клетки + премия за собранные ряды.
    Ряды исчезают, поэтому считать только текущее заполнение нельзя — счёт
@@ -18723,6 +18764,15 @@ function pkLock(){
     pk.bonus += Math.round(PK_W * 1.6) * full.length;
     pk.flash = 1;
     pk.shake = 1.4;
+    /* 4.60: стоп-кадр на линии — 90 мс поле стоит, ряд вспыхивает и рассыпается.
+       Это ощущение удара, которого не давал мгновенный распад. */
+    pk.freeze = 0.09;
+    /* комбо: ряды подряд (в пределах 2.6 с) множат только ОЧКИ, не пыль */
+    const nowMs = Date.now();
+    if(pk.comboAt && nowMs - pk.comboAt < 2600) pk.combo = Math.min(5, pk.combo + 1);
+    else pk.combo = 1;
+    pk.comboAt = nowMs;
+    if(pk.combo >= 2) pkComboShow(pk.combo);
     try{ obsSnd('bonus'); }catch(e){}
     let left = 0;
     for(let r = 0; r < PK_H; r++){
@@ -18863,13 +18913,73 @@ function pkDraw(){
     }
     p.cells.forEach(function(q){ pkTile(ctx, (p.x + q[0]) * k, (p.y + q[1]) * k, k, p.skin, false); });
   }
+  /* 4.60: пустые клетки почти собранных рядов мягко пульсируют */
+  try{
+    const al = pkAlmost();
+    if(al.length){
+      const ph = 0.35 + 0.45 * Math.abs(Math.sin(performance.now() / 320));
+      ctx.save();
+      ctx.globalAlpha = ph;
+      ctx.strokeStyle = '#ffd76a';
+      ctx.lineWidth = Math.max(1.5, k * 0.05);
+      ctx.setLineDash([4, 3]);
+      al.forEach(function(h){
+        const m = Math.max(1, k * 0.07);
+        pkRound(ctx, h.c * k + m, h.r * k + m, k - m * 2, k - m * 2, Math.max(2, k * 0.2));
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }catch(e){}
   ctx.strokeStyle = 'rgba(160,200,255,.20)';
   ctx.lineWidth = 1;
   ctx.strokeRect(.5, .5, W - 1, H - 1);
 }
+/* плашка «×2», «×3» по центру поля: только надпись, экономику не трогает */
+function pkComboShow(n){
+  try{
+    const mini = pk.mini;
+    if(!mini) return;
+    const body = mini.body;
+    let el = body.querySelector('.pk-combo');
+    if(!el){
+      el = document.createElement('div');
+      el.className = 'pk-combo';
+      if(getComputedStyle(body).position === 'static') body.style.position = 'relative';
+      body.appendChild(el);
+    }
+    el.textContent = '×' + n + (n >= 4 ? ' ЖАРА' : n >= 3 ? ' СЕРИЯ' : '');
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  }catch(e){}
+}
+/* «почти собрал»: в ряду не хватает 1–2 клеток — подсветить их */
+function pkAlmost(){
+  const out = [];
+  if(!pk.board) return out;
+  for(let r = 0; r < PK_H; r++){
+    let cnt = 0, holes = [];
+    for(let c = 0; c < PK_W; c++){
+      if(pk.board[r][c]) cnt++; else holes.push(c);
+    }
+    if(cnt >= PK_W - 2 && holes.length && holes.length <= 2){
+      holes.forEach(function(c){ out.push({r: r, c: c}); });
+    }
+  }
+  return out;
+}
 function pkHudUpdate(){
   if(!pk.hud) return;
   const s = Math.max(0, Math.ceil(pk.timer));
+  try{
+    if(pk.mini && pk.mini.body){
+      const dead = s <= 10;
+      if(dead !== pk.danger){
+        pk.danger = dead;
+        pk.mini.body.classList.toggle('danger', dead);
+      }
+    }
+  }catch(e){}
   pk.hud.innerHTML =
     '<span class="pk-hl">ВРЕМЯ <b' + (s <= 10 ? ' class="hot"' : '') + '>' + s + '</b></span>' +
     '<span class="pk-hl">РЯДЫ <b>' + (pk.lines | 0) + '</b></span>' +
@@ -18887,6 +18997,15 @@ function pkLoop(t){
   pk.lastT = t;
   if(dt > 0.12) dt = 0.12;
   if(dt < 0) dt = 0;
+  /* 4.60: стоп-кадр на линии. Поле стоит, время вниз не идёт — иначе
+     «пауза» наказывала бы игрока. */
+  if(pk.freeze > 0){
+    pk.freeze = Math.max(0, pk.freeze - dt);
+    pkHudUpdate();
+    pkDraw();
+    pk.raf = requestAnimationFrame(pkLoop);
+    return;
+  }
   pk.timer -= dt;
   pk.acc += dt;
   const step = pkStep();
@@ -19011,6 +19130,7 @@ function pkRun(){
   pk.cur = null;
   pk.shake = 0;
   pk.lines = 0; pk.packed = 0; pk.bonus = 0; pk.sparks = []; pk.flash = 0;
+  pk.freeze = 0; pk.combo = 0; pk.comboAt = 0; pk.danger = false;
   if(!pk.deck.length) pk.deck = pkDeck();
   if(pk.bar) pk.bar.style.display = 'flex';
   pkFit();
@@ -19525,9 +19645,16 @@ function knLand(){
       kn.shake = 1; kn.flash = 1;
       kn.running = false;
       knSnd('fail');
+      /* 4.60: провал — самый обидный момент в игре, он должен выглядеть как драма:
+         искры из точки столкновения, обесцвечивание и удлинённая пауза */
+      try{
+        if(FX && FX.burst) FX.burst({count: 46, colors:['#ffd166','#ff8a3d','#ffffff']});
+        const km = document.getElementById('knifeModal');
+        if(km){ km.classList.remove('slowmo'); void km.offsetWidth; km.classList.add('slowmo'); }
+      }catch(e){}
       try{ if(SRSET.haptic) SR_VIBRATE.play([40, 30, 60]); }catch(e){}
       knPaint();
-      setTimeout(function(){ knFinish('Клинок в клинок — все ножи выпали'); }, 620);
+      setTimeout(function(){ knFinish('Клинок в клинок — все ножи выпали'); }, 980);
       return;
     }
   }
@@ -20136,7 +20263,7 @@ function knClose(){
    ========================================================= */
 const SRSET = (function(){
   const KEY = 'sr.mini.set';
-  const DEF = {sfx:true, music:true, haptic:true, shake:true, cb:false, quality:'auto', fps:false, bigpad:false};
+  const DEF = {sfx:true, music:true, haptic:true, shake:true, cb:false, quality:'auto', fps:false, bigpad:false, fx:'full'};
   let v = {};
   try{
     const raw = localStorage.getItem(KEY);
@@ -20153,6 +20280,10 @@ const SRSET = (function(){
     try{ if(typeof SR_VIBRATE !== 'undefined') SR_VIBRATE.set(!!v.haptic); }catch(e){}
     document.body.classList.toggle('sr-cb', !!v.cb);
     document.body.classList.toggle('sr-bigpad', !!v.bigpad);
+    try{
+      document.body.classList.toggle('fx-soft', v.fx === 'soft');
+      document.body.classList.toggle('fx-off', v.fx === 'off');
+    }catch(e){}
     paintFps();
     paintSwitches();
   }
@@ -20162,6 +20293,9 @@ const SRSET = (function(){
     });
     document.querySelectorAll('[data-seg="quality"] button').forEach(function(b){
       b.classList.toggle('on', b.dataset.v === v.quality);
+    });
+    document.querySelectorAll('[data-seg="fx"] button').forEach(function(b){
+      b.classList.toggle('on', b.dataset.v === v.fx);
     });
   }
   function set(k, val){
@@ -20193,6 +20327,7 @@ const SRSET = (function(){
     get quality(){ return v.quality; },
     get fps(){ return v.fps; },
     get bigpad(){ return v.bigpad; },
+    get fx(){ return v.fx; },
     set: set, apply: apply, paint: paintSwitches
   };
 })();
@@ -20205,6 +20340,8 @@ const SRSET = (function(){
     if(sw){ SRSET.set(sw.dataset.set, !SRSET[sw.dataset.set]); try{ if(SRSET.sfx) SFX.click(); }catch(err){} return; }
     const seg = e.target.closest ? e.target.closest('[data-seg="quality"] button') : null;
     if(seg){ SRSET.set('quality', seg.dataset.v); try{ if(SRSET.sfx) SFX.click(); }catch(err){} return; }
+    const segFx = e.target.closest ? e.target.closest('[data-seg="fx"] button') : null;
+    if(segFx){ SRSET.set('fx', segFx.dataset.v); try{ if(SRSET.sfx) SFX.click(); }catch(err){} return; }
   });
   SRSET.apply();
 })();
@@ -28144,6 +28281,10 @@ function pltBombSpawn(){
 function pltBombBoom(b){
   if(b.dead) return;
   b.dead = true;
+  try{
+    if(!plt.rings) plt.rings = [];
+    plt.rings.push({x: b.x, y: b.y, t: 0});
+  }catch(e){}
   obsBurst(b.x, b.y, '#ffb02e', 20);
   obsBurst(b.x, b.y, '#ff5a3c', 12);
   plt.shake = Math.max(plt.shake, 0.75);
@@ -28221,6 +28362,7 @@ function pltResetRun(){
   plt.kills = 0; plt.picked = 0; plt.runT = 0;
   plt.freeze = 0; plt.lights = [];
   plt.bombs = []; plt.bombT = 3.2;
+  plt.ghosts = []; plt.rings = [];
   pltLoadLevel(0);
 }
 function pltLoadLevel(li){
@@ -28286,6 +28428,14 @@ function pltTryJump(){
 function pltTryDash(){
   const p = plt.p; if(!p) return;
   if(p.dashCd > 0) return;
+  /* 4.60: след рывка — четыре призрака силуэта, гаснут за 160 мс */
+  try{
+    if(!plt.ghosts) plt.ghosts = [];
+    for(let g = 0; g < 4; g++){
+      plt.ghosts.push({x: p.x - p.face * g * 9, y: p.y, face: p.face, k: g, life: 0.16 - g * 0.02, max: 0.16});
+    }
+    if(plt.ghosts.length > 12) plt.ghosts.splice(0, plt.ghosts.length - 12);
+  }catch(e){}
   const melee = plt.gun && plt.gun.noShoot;
   p.dash = melee ? 0.20 : 0.16;
   p.dashCd = melee ? 0.55 : 0.75;
@@ -28694,6 +28844,20 @@ function pltStep(dt){
       }
     }
   });
+
+  /* 4.60: призраки рывка и кольца ударной волны живут коротко */
+  if(plt.ghosts && plt.ghosts.length){
+    for(let gi = plt.ghosts.length - 1; gi >= 0; gi--){
+      plt.ghosts[gi].life -= dt;
+      if(plt.ghosts[gi].life <= 0) plt.ghosts.splice(gi, 1);
+    }
+  }
+  if(plt.rings && plt.rings.length){
+    for(let ri = plt.rings.length - 1; ri >= 0; ri--){
+      plt.rings[ri].t += dt;
+      if(plt.rings[ri].t > 0.45) plt.rings.splice(ri, 1);
+    }
+  }
 
   /* бомбы сверху */
   pltBombUpdate(dt);
@@ -29118,7 +29282,9 @@ function pltRender(){
   });
 
   /* игрок */
+  pltDrawGhosts(ctx);
   if(plt.p) pltDrawPlayer(ctx, plt.p);
+  pltDrawRings(ctx);
 
   /* частицы */
   for(let i = 0; i < plt.parts.length; i++){
@@ -29282,7 +29448,9 @@ function pltRender443(){
   });
 
   /* игрок */
+  pltDrawGhosts(ctx);
   if(plt.p) pltDrawPlayer(ctx, plt.p);
+  pltDrawRings(ctx);
 
   /* частицы */
   for(let i = 0; i < plt.parts.length; i++){
@@ -29553,6 +29721,58 @@ function pltDrawLights(ctx){
   }
 }
 
+/* =========================================================
+   4.60: след рывка и ударная волна бомбы — два дешёвых рисовальщика.
+   Призрак — силуэт из трёх фигур, без арта и без спрайтов.
+   ========================================================= */
+function pltDrawGhosts(ctx){
+  if(!plt.ghosts || !plt.ghosts.length) return;
+  const k = plt.s;
+  for(let i = 0; i < plt.ghosts.length; i++){
+    const g = plt.ghosts[i];
+    const x = pltX(g.x), y = pltY(g.y);
+    const a = Math.max(0, g.life / g.max) * 0.45;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(x, y);
+    if(g.face < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = '#22e6ff';
+    /* корпус */
+    ctx.beginPath();
+    ctx.roundRect ? (ctx.beginPath(), ctx.roundRect(-5 * k, -30 * k, 10 * k, 16 * k, 3 * k), ctx.fill())
+                  : ctx.fillRect(-5 * k, -30 * k, 10 * k, 16 * k);
+    /* голова */
+    ctx.beginPath(); ctx.arc(0, -34 * k, 4.6 * k, 0, Math.PI * 2); ctx.fill();
+    /* ноги */
+    ctx.fillRect(-4.4 * k, -15 * k, 3.4 * k, 13 * k);
+    ctx.fillRect(1 * k, -15 * k, 3.4 * k, 13 * k);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function pltDrawRings(ctx){
+  if(!plt.rings || !plt.rings.length) return;
+  const k = plt.s;
+  for(let i = 0; i < plt.rings.length; i++){
+    const r = plt.rings[i];
+    const p = Math.min(1, r.t / 0.45);
+    const rad = (10 + p * 46) * k;
+    ctx.save();
+    ctx.globalAlpha = (1 - p) * 0.7;
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = Math.max(1.5, (1 - p) * 4 * k);
+    ctx.beginPath();
+    ctx.arc(pltX(r.x), pltY(r.y), rad, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = (1 - p) * 0.35;
+    ctx.strokeStyle = '#ff5a3c';
+    ctx.beginPath();
+    ctx.arc(pltX(r.x), pltY(r.y), rad * 0.66, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
 function pltDrawPlayer(ctx, p){
   const x = pltX(p.x), y = pltY(p.y), k = plt.s;
   const loc = OBS_LOCS[plt.lvl] || OBS_LOCS[0];
@@ -31561,6 +31781,8 @@ window.__sr = {
   SR_NOTIFY, rewMark, rewLeft, REW_MS, SR_VIBRATE, FX,
   openCraft, craftDo, renderCraft, renderMiniModes,
   openKnife, knLeft, knStartSession, knFinish, knStartLevel, tirBegin, openSettings, SRSET, kn,
+  /* 4.60: отладочные хуки эффектов (без экономики) — проверить плашку комбо и подсветку */
+  pkFx: {combo: pkComboShow, almost: pkAlmost},
   rr, rrPauseGame,
   /* 4.29.0: Ритм-Штурм вместо старого забега */
   openRun, runBegin, runStep, runPick, runFinish, runEntry, runLeft, runUsed,
@@ -38488,6 +38710,119 @@ header.hud{
 }
 </style>
 
+
+<style id="fxLive">
+/* =========================================================
+   4.60 «ЖИВАЯ ИГРА». 01.12.2026
+   Все приёмы списка, привязанные к событиям игры, + летающая
+   световая сфера. Правило одно: анимируем transform и opacity,
+   свечение статичное — пульсирует его прозрачность.
+   ========================================================= */
+
+/* ---------- 0. выключатель силы эффектов ---------- */
+body.fx-soft .fx-hard{display:none !important}
+body.fx-off #orbFx,
+body.fx-off .fx-live{display:none !important}
+
+/* ---------- 1. КАСАНИЕ: вдавливание + волна ---------- */
+.btn-primary,.kn-btn,.rr-btn,.obs-btn,.pk-k,.obp-acts button,
+.set-row .sw,.tab,.cp-btn,#openBtn{
+  transition:transform .12s cubic-bezier(.2,.9,.25,1),filter .12s ease}
+.btn-primary:active,.kn-btn:active,.rr-btn:active,.obs-btn:active,
+.pk-k:active,.obp-acts button:active,#openBtn:active{
+  transform:translateY(2px) scale(.985);filter:brightness(1.06)}
+/* волна от точки касания: цвет берётся из --rip, его ставит JS по редкости */
+.rip-host{position:relative;overflow:hidden;isolation:isolate}
+.rip-host::after{content:'';position:absolute;left:var(--mx,50%);top:var(--my,50%);
+  width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
+  background:var(--rip,rgba(255,255,255,.55));transform:scale(0);opacity:0;pointer-events:none;z-index:0}
+.rip-host.rip::after{animation:srRip .5s ease-out 1}
+@keyframes srRip{0%{transform:scale(0);opacity:.6}100%{transform:scale(22);opacity:0}}
+/* однократный блик по кнопке-действию (по нажатию, не по ховеру) */
+.go-shine::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.5) 50%,transparent 64%);
+  transform:translateX(-130%)}
+.go-shine.shine::before{animation:srShine .72s ease-out 1}
+@keyframes srShine{to{transform:translateX(130%)}}
+
+/* ---------- 2. ОТКАЗ на конкретной кнопке ---------- */
+.deny{animation:srDeny .3s cubic-bezier(.36,.07,.19,.97)}
+@keyframes srDeny{0%,100%{transform:translateX(0)}28%{transform:translateX(-5px)}72%{transform:translateX(5px)}}
+
+/* ---------- 3. БАЛАНС: трата видна ---------- */
+#balance.spend{animation:srSpend .3s ease-out}
+#balance.spend #coins{color:#ff8f9f}
+@keyframes srSpend{0%,100%{transform:scale(1)}45%{transform:scale(.965)}}
+
+/* ---------- 4. ТОСТ: лёгкий поворот ---------- */
+#toast.on{transform:translate(-50%,0) rotate(0)}
+#toast:not(.on){transform:translate(-50%,20px) rotate(-1.2deg)}
+
+/* ---------- 5. РУЛЕТКА: тик риски и смаш победителя ---------- */
+.rl-mark.tick{animation:srMarkTick .11s ease-out 1}
+@keyframes srMarkTick{50%{transform:translateX(-1px) scaleX(2.4);filter:brightness(1.9)}}
+.rl-track.spin-fast{animation:srSquash .5s ease-out 1}
+@keyframes srSquash{0%{transform:scaleY(1.05)}100%{transform:scaleY(1)}}
+.rl-item.hit{animation:srSmash .44s cubic-bezier(.2,1.4,.3,1) .05s both}
+@keyframes srSmash{0%{transform:scale(1)}42%{transform:scale(1.14)}100%{transform:scale(1)}}
+/* слепой кадр: за 300 мс до остановки гаснет всё вокруг ленты */
+#rlFrame.blind{--blind:1}
+#rlFrame.blind::after{content:'';position:absolute;inset:-4px;border-radius:12px;pointer-events:none;
+  box-shadow:0 0 0 60vmax rgba(4,6,10,.55) inset;opacity:0;animation:srBlind .5s ease-out .1s 1 both}
+@keyframes srBlind{from{opacity:0}35%{opacity:1}to{opacity:0}}
+
+/* ---------- 6. ЛИСТ: пружина входа ---------- */
+.sr-mini-card,.modal .sheet{will-change:transform,opacity}
+.sr-mini-card.in,.modal .sheet.in{animation:srSheetIn .34s cubic-bezier(.2,1.15,.3,1) both}
+@keyframes srSheetIn{from{opacity:0;transform:translateY(26px) scale(.97)}}
+
+/* ---------- 7. ТЕТРИС: комбо, стоп-кадр, тревога ---------- */
+.pk-combo{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);
+  font-weight:900;font-size:26px;letter-spacing:.04em;pointer-events:none;opacity:0;
+  background:linear-gradient(92deg,#ffe9a3,#ffb02e 50%,#ff2d9b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(255,176,46,.6))}
+.pk-combo.on{animation:srCombo .72s cubic-bezier(.2,1.5,.35,1) 1 both}
+@keyframes srCombo{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+  38%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+  70%{opacity:1;transform:translate(-50%,-52%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-64%) scale(1)}}
+.pk-body.danger .pk-hud b{background:linear-gradient(92deg,#ffb27a,#ff2d55);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:srDanger 1s ease-in-out infinite}
+@keyframes srDanger{50%{opacity:.55}}
+.pk-hold{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
+.pk-hold.on{animation:srHold .12s ease-out 1 both}
+@keyframes srHold{0%{opacity:.34}100%{opacity:0}}
+/* подсветка «почти собрал»: пустые клетки пульсируют */
+.pk-py{position:absolute;border:2px dashed rgba(255,215,106,.9);border-radius:6px;pointer-events:none;
+  animation:srPy .6s ease-in-out 3 both}
+@keyframes srPy{50%{opacity:.25;transform:scale(.92)}}
+
+/* ---------- 8. НОЖ: след, слоу-мо на провале ---------- */
+#knifeModal.slowmo .kn-wrap{animation:srSlow 1s ease-out 1 both}
+@keyframes srSlow{0%{filter:saturate(1)}12%{filter:saturate(.35) brightness(1.25)}100%{filter:saturate(1)}}
+
+/* ---------- 9. ЗАБЕГ: рывок, кольцо ---------- */
+.obp-acts button.dash-on{border-color:#22e6ff;color:#bff6ff;
+  box-shadow:0 0 22px -6px rgba(34,230,255,.95),inset 0 1px 0 rgba(255,255,255,.2)}
+#obsBanner.shake{animation:srDeny .3s}
+
+/* ---------- 10. СВЕТОВАЯ СФЕРА ---------- */
+#orbFx{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.9;
+  mix-blend-mode:screen;transition:opacity .4s ease}
+body.fx-soft #orbFx{opacity:.55}
+
+/* ---------- 11. уважение к «уменьшить движение» ---------- */
+@media (prefers-reduced-motion: reduce){
+  .rip-host::after,.go-shine::before,.rl-mark.tick,.rl-track.spin-fast,
+  .rl-item.hit,.pk-combo.on,.pk-hold.on,.pk-py,
+  .sr-mini-card.in,.modal .sheet.in{animation:none !important}
+  #orbFx{display:none !important}
+  .btn-primary:active,.kn-btn:active,.rr-btn:active,.pk-k:active{transform:none}
+}
+</style>
+
 <style id="a11yFocus">
 /* ===== 4.38.0: видимый фокус для клавиатуры и ТВ-пульта =====
    Раньше правило :focus-visible было ровно одно — на сцену тира.
@@ -39003,5 +39338,221 @@ body{background-color:#0a0d12}
   }, 4000);
 })();
 </script>
+
+<script id="fxLiveJS">
+/* =========================================================
+   4.60 «ЖИВАЯ ИГРА» — сквозные эффекты. 01.12.2026
+   Всё в одном IIFE: волна от касания, блик, отказ, световая сфера,
+   тик рулетки по редкости, слепой кадр, «трата видна».
+   ========================================================= */
+(function(){
+  'use strict';
+  var soft = function(){ return document.body.classList.contains('fx-soft'); };
+  var off  = function(){ return document.body.classList.contains('fx-off'); };
+  var reduce = function(){
+    try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
+  };
+
+  /* ---------- 1. ВОЛНА ОТ ТОЧКИ КАСАНИЯ ---------- */
+  var HOSTS = '.btn-primary,.kn-btn,.rr-btn,.obs-btn,.pk-k,.obp-acts button,#openBtn,.cp-btn';
+  var RIP_COLORS = {
+    epic:'rgba(168,110,255,.55)', legend:'rgba(255,138,61,.55)',
+    myth:'rgba(255,45,155,.55)', rare:'rgba(74,163,255,.5)'
+  };
+  function hostOf(el){
+    if(!el || !el.closest) return null;
+    return el.closest(HOSTS);
+  }
+  function ripple(el, ev){
+    if(!el || off() || reduce()) return;
+    try{
+      if(!el.classList.contains('rip-host')) el.classList.add('rip-host','go-shine');
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', Math.round(ev.clientX - r.left) + 'px');
+      el.style.setProperty('--my', Math.round(ev.clientY - r.top) + 'px');
+      /* цвет волны — по редкости того, что кнопка делает */
+      var R = el.getAttribute('data-rarity') || '';
+      el.style.setProperty('--rip', RIP_COLORS[R] || 'rgba(255,255,255,.5)');
+      el.classList.remove('rip');
+      void el.offsetWidth;
+      el.classList.add('rip');
+      el.classList.remove('shine');
+      void el.offsetWidth;
+      el.classList.add('shine');
+      setTimeout(function(){ el.classList.remove('rip'); el.classList.remove('shine'); }, 780);
+    }catch(e){}
+  }
+  document.addEventListener('pointerdown', function(e){
+    var el = hostOf(e.target);
+    if(el) ripple(el, e);
+  }, {passive: true, capture: true});
+
+  /* ---------- 2. ОТКАЗ на элементе ---------- */
+  window.srDeny = function(el){
+    if(!el || reduce()) return;
+    try{
+      el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny');
+      setTimeout(function(){ el.classList.remove('deny'); }, 340);
+    }catch(e){}
+  };
+
+  /* ---------- 3. ТИК РУЛЕТКИ ПО РЕДКОСТИ ---------- */
+  var RAR_TONE = { common: 900, uncommon: 1080, rare: 1320, epic: 1560, legend: 1840, myth: 2100 };
+  var lastTickAt = 0;
+  window.__fxTickTone = function(item){
+    var rar = 'common';
+    try{ if(item && item.getAttribute) rar = item.getAttribute('data-rarity') || 'common'; }catch(e){}
+    return RAR_TONE[rar] || 900;
+  };
+  window.__fxTickR = function(item, gain){
+    var now = performance.now();
+    if(now - lastTickAt < 55) return;
+    lastTickAt = now;
+    var rar = 'common';
+    try{
+      if(item && item.getAttribute) rar = item.getAttribute('data-rarity') || 'common';
+    }catch(e){}
+    /* звук зовёт сам код рулетки (там доступен tone); здесь — только риска */
+    try{
+      var mark = document.querySelector('#rlFrame .rl-mark, .roulette .rl-mark');
+      if(mark && !off() && !reduce()){
+        mark.classList.remove('tick'); void mark.offsetWidth; mark.classList.add('tick');
+        setTimeout(function(){ mark.classList.remove('tick'); }, 120);
+      }
+    }catch(e){}
+  };
+
+  /* ---------- 4. СЛЕПОЙ КАДР перед остановкой ленты ---------- */
+  window.__fxBlind = function(){
+    if(off() || reduce() || soft()) return;
+    try{
+      var f = document.getElementById('rlFrame');
+      if(!f) return;
+      f.classList.remove('blind'); void f.offsetWidth; f.classList.add('blind');
+      setTimeout(function(){ f.classList.remove('blind'); }, 620);
+      /* звук уходит вниз на полтона — «мир замер» */
+      try{ if(window.musDuck) window.musDuck(.5); }catch(e){}
+    }catch(e){}
+  };
+
+  /* ---------- 5. СВЕТОВАЯ СФЕРА, КОТОРАЯ БЕГАЕТ САМА ----------
+     Рисуем заранее в offscreen-канвас один раз, потом только drawImage:
+     ни одного createRadialGradient в кадре. Хвост — 18 точек, лучи — 3 шт.
+     по расписанию. Всё в transform экрана, слой под контентом. */
+  (function(){
+    var cv = document.getElementById('orbFx');
+    if(!cv) return;
+    /* Сфера должна лежать ПОВЕРХ фото двора (#mapBg), но ПОД интерфейсом
+       (#app, z-index:1). Оба слоя с z-index:0, поэтому решает порядок в DOM:
+       ставим канвас сразу за #mapBg — так его не съедает тёмная подложка. */
+    try{
+      var mb = document.getElementById('mapBg');
+      if(mb && mb.parentNode) mb.parentNode.insertBefore(cv, mb.nextSibling);
+    }catch(e){}
+    var ctx = cv.getContext('2d');
+    var DPR = Math.min(2, window.devicePixelRatio || 1);
+    var W = 0, H = 0, raf = 0, t = 0, last = 0;
+    var trail = [], rays = [], lx = 0.5, ly = 0.5;
+
+    /* спрайт сферы: ядро + гало + тонкое кольцо */
+    var sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 256;
+    (function(){
+      var g = sprite.getContext('2d');
+      var rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      rg.addColorStop(0, 'rgba(255,255,255,1)');
+      rg.addColorStop(.14, 'rgba(215,240,255,1)');
+      rg.addColorStop(.30, 'rgba(110,185,255,.78)');
+      rg.addColorStop(.58, 'rgba(80,120,255,.30)');
+      rg.addColorStop(1, 'rgba(40,60,160,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, 256, 256);
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = 'rgba(140,200,255,.35)';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(128, 128, 74, 0, Math.PI * 2); g.stroke();
+    })();
+
+    function size(){
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * DPR);
+      cv.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    size();
+    window.addEventListener('resize', size);
+
+    function spawnRay(x, y){
+      if(rays.length > 2) return;
+      var a = Math.random() * Math.PI * 2;
+      rays.push({x:x, y:y, a:a, len: 90 + Math.random()*160, life: .5, max: .5});
+    }
+
+    function frame(now){
+      raf = requestAnimationFrame(frame);
+      if(!last) last = now;
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if(document.hidden) return;
+      if(off()){ ctx.clearRect(0, 0, W, H); return; }
+      /* при открытой мини-игре сфера не мешает: гасим в ноль */
+      var busy = document.body.classList.contains('kn-play') ||
+                 document.querySelector('.sr-mini.on');
+      ctx.clearRect(0, 0, W, H);
+      if(busy) return;
+
+      t += dt;
+      var sp = soft() ? 0.55 : 1;
+      /* фигура Лиссажу: сфера ходит по всему экрану, но не по прямой */
+      var px = W * (0.5 + 0.34 * Math.sin(t * 0.31 * sp) + 0.08 * Math.sin(t * 0.83));
+      var py = H * (0.42 + 0.26 * Math.sin(t * 0.47 * sp + 1.2) + 0.06 * Math.cos(t * 1.1));
+      lx += (px - lx) * Math.min(1, dt * 9);
+      ly += (py - ly) * Math.min(1, dt * 9);
+
+      trail.push({x:lx, y:ly});
+      if(trail.length > 20) trail.shift();
+
+      /* хвост: от крупного к мелкому */
+      for(var i = 0; i < trail.length - 1; i++){
+        var p = trail[i];
+        var k = i / trail.length;
+        var s = (10 + 26 * k) * (soft() ? .7 : 1);
+        ctx.globalAlpha = 0.05 + 0.30 * k;
+        ctx.drawImage(sprite, p.x - s, p.y - s, s * 2, s * 2);
+      }
+      ctx.globalAlpha = 1;
+
+      /* ядро */
+      var core = 62 * (soft() ? .75 : 1);
+      var pulse = 1 + Math.sin(t * 2.4) * 0.05;
+      ctx.globalAlpha = 0.95;
+      ctx.drawImage(sprite, lx - core * pulse, ly - core * pulse, core * 2 * pulse, core * 2 * pulse);
+      ctx.globalAlpha = 1;
+
+      /* лучи: изредка, по одному */
+      if(Math.random() < dt * 0.55) spawnRay(lx, ly);
+      for(var j = rays.length - 1; j >= 0; j--){
+        var r = rays[j];
+        r.life -= dt;
+        if(r.life <= 0){ rays.splice(j, 1); continue; }
+        var al = Math.max(0, r.life / r.max);
+        ctx.globalAlpha = al * 0.55;
+        ctx.strokeStyle = 'rgba(150,205,255,.9)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x + Math.cos(r.a) * r.len * (1.2 - al * 0.5),
+                   r.y + Math.sin(r.a) * r.len * (1.2 - al * 0.5));
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if(!reduce()) raf = requestAnimationFrame(frame);
+    window.__fxOrb = {stop: function(){ cancelAnimationFrame(raf); raf = 0; }};
+  })();
+
+})();
+</script>
+
 </body>
 </html>
