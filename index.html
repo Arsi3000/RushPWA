@@ -8895,7 +8895,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.60.0';
+const VERSION = '4.61.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -23137,6 +23137,17 @@ function renderAbout(){
     <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:11px;line-height:1.5;color:#8b98b0">
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
+    </div>
+        <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(34,230,255,.16),rgba(255,215,64,.10));border:1px solid rgba(34,230,255,.42)">
+      <b style="color:#a9f0ff">Что нового в 4.61.0 · Только иконки, свет ярче</b><br>
+      <b>Нижняя полоса без рамок.</b> «Играть · Коллекция · Награды · Рейтинг» — теперь
+      просто четыре иконки на прозрачном фоне, без капсулы, заливки и обводки.
+      Активный раздел выдаёт себя цветом и свечением, бейджи остались.<br>
+      <b>То же внутри разделов.</b> Переключатели «Инвентарь / Коллекции»,
+      «Таймеры / Миссии / Босс», подразделы шапки — тоже без рамок и без подписей.<br>
+      <b>Свет везде.</b> Живая сфера больше не гаснет в мини-играх и на модалках:
+      в игре она просто тише, чтобы не спорить с полем. Ядро крупнее, ореол шире,
+      хвост длиннее, лучи чаще; на слабом устройстве хвост сам укорачивается.
     </div>
         <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.18),rgba(255,45,155,.10));border:1px solid rgba(255,215,64,.45)">
       <b style="color:#ffe49a">Что нового в 4.60.0 · Живая игра</b><br>
@@ -38825,7 +38836,7 @@ body.fx-off .fx-live{display:none !important}
 #obsBanner.shake{animation:srDeny .3s}
 
 /* ---------- 10. СВЕТОВАЯ СФЕРА ---------- */
-#orbFx{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.9;
+#orbFx{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:1;
   mix-blend-mode:screen;transition:opacity .4s ease}
 body.fx-soft #orbFx{opacity:.55}
 
@@ -39467,7 +39478,7 @@ body{background-color:#0a0d12}
     }catch(e){}
     var ctx = cv.getContext('2d');
     var DPR = Math.min(2, window.devicePixelRatio || 1);
-    var W = 0, H = 0, raf = 0, t = 0, last = 0;
+    var W = 0, H = 0, raf = 0, t = 0, last = 0, trailLen = 30;
     var trail = [], rays = [], lx = 0.5, ly = 0.5;
 
     /* спрайт сферы: ядро + гало + тонкое кольцо */
@@ -39484,8 +39495,8 @@ body{background-color:#0a0d12}
       g.fillStyle = rg;
       g.fillRect(0, 0, 256, 256);
       g.globalCompositeOperation = 'lighter';
-      g.strokeStyle = 'rgba(140,200,255,.35)';
-      g.lineWidth = 1.6;
+      g.strokeStyle = 'rgba(150,205,255,.16)';
+      g.lineWidth = 1.2;
       g.beginPath(); g.arc(128, 128, 74, 0, Math.PI * 2); g.stroke();
     })();
 
@@ -39499,9 +39510,9 @@ body{background-color:#0a0d12}
     window.addEventListener('resize', size);
 
     function spawnRay(x, y){
-      if(rays.length > 2) return;
+      if(rays.length > 4) return;
       var a = Math.random() * Math.PI * 2;
-      rays.push({x:x, y:y, a:a, len: 90 + Math.random()*160, life: .5, max: .5});
+      rays.push({x:x, y:y, a:a, len: 70 + Math.random()*130, life: .45, max: .45});
     }
 
     function frame(now){
@@ -39511,13 +39522,18 @@ body{background-color:#0a0d12}
       last = now;
       if(document.hidden) return;
       if(off()){ ctx.clearRect(0, 0, W, H); return; }
-      /* при открытой мини-игре сфера не мешает: гасим в ноль */
+      /* 4.61: сфера больше не гаснет в мини-играх и модалках — она есть везде,
+         только в игре чуть тише, чтобы не спорить с полем. */
       var busy = document.body.classList.contains('kn-play') ||
                  document.querySelector('.sr-mini.on');
       ctx.clearRect(0, 0, W, H);
-      if(busy) return;
+      var dimK = busy ? 0.42 : 1;
 
       t += dt;
+      /* адаптив: если кадр тяжёлый, хвост короче — картинка та же, цена ниже */
+      var budget = soft() ? 14 : 30;
+      if(dt > 0.028) trailLen = Math.max(8, trailLen - 1);
+      else if(dt < 0.020) trailLen = Math.min(budget, trailLen + 1);
       var sp = soft() ? 0.55 : 1;
       /* фигура Лиссажу: сфера ходит по всему экрану, но не по прямой */
       var px = W * (0.5 + 0.34 * Math.sin(t * 0.31 * sp) + 0.08 * Math.sin(t * 0.83));
@@ -39526,35 +39542,38 @@ body{background-color:#0a0d12}
       ly += (py - ly) * Math.min(1, dt * 9);
 
       trail.push({x:lx, y:ly});
-      if(trail.length > 20) trail.shift();
+      while(trail.length > trailLen) trail.shift();
 
-      /* хвост: от крупного к мелкому */
+      /* хвост: от мелкого к крупному, с яркой кромкой */
       for(var i = 0; i < trail.length - 1; i++){
         var p = trail[i];
         var k = i / trail.length;
-        var s = (10 + 26 * k) * (soft() ? .7 : 1);
-        ctx.globalAlpha = 0.05 + 0.30 * k;
+        var s = (8 + 30 * k * k) * (soft() ? .7 : 1);
+        ctx.globalAlpha = (0.05 + 0.42 * k) * dimK;
         ctx.drawImage(sprite, p.x - s, p.y - s, s * 2, s * 2);
       }
       ctx.globalAlpha = 1;
 
-      /* ядро */
-      var core = 62 * (soft() ? .75 : 1);
-      var pulse = 1 + Math.sin(t * 2.4) * 0.05;
-      ctx.globalAlpha = 0.95;
+      /* ядро: большое дыхание света + широкий ореол под ним */
+      var core = 112 * (soft() ? .7 : 1);
+      var pulse = 1 + Math.sin(t * 2.1) * 0.09;
+      var halo = core * (2.1 + Math.sin(t * 0.9) * 0.12);
+      ctx.globalAlpha = 0.30 * dimK;
+      ctx.drawImage(sprite, lx - halo, ly - halo, halo * 2, halo * 2);
+      ctx.globalAlpha = 0.96 * dimK;
       ctx.drawImage(sprite, lx - core * pulse, ly - core * pulse, core * 2 * pulse, core * 2 * pulse);
       ctx.globalAlpha = 1;
 
-      /* лучи: изредка, по одному */
-      if(Math.random() < dt * 0.55) spawnRay(lx, ly);
+      /* лучи: чаще и длиннее */
+      if(Math.random() < dt * 1.15) spawnRay(lx, ly);
       for(var j = rays.length - 1; j >= 0; j--){
         var r = rays[j];
         r.life -= dt;
         if(r.life <= 0){ rays.splice(j, 1); continue; }
         var al = Math.max(0, r.life / r.max);
-        ctx.globalAlpha = al * 0.55;
-        ctx.strokeStyle = 'rgba(150,205,255,.9)';
-        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = al * 0.42 * dimK;
+        ctx.strokeStyle = 'rgba(185,225,255,1)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(r.x, r.y);
         ctx.lineTo(r.x + Math.cos(r.a) * r.len * (1.2 - al * 0.5),
@@ -39570,5 +39589,130 @@ body{background-color:#0a0d12}
 })();
 </script>
 
+<style id="navClean">
+/* =========================================================
+   4.61 · НАВИГАЦИЯ БЕЗ РАМОК — ТОЛЬКО ИКОНКИ
+   По просьбе: «убери рамку, оставь только иконки, как на втором фото».
+   Капсула, заливка сегмента, обводка и тень убраны полностью: полоса
+   висит на прозрачном фоне, активный раздел выдаёт себя цветом и свечением
+   иконки. Бейджи остались — они несут смысл (есть награда / есть предмет).
+   ========================================================= */
+#bottomNav{
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  padding:0 4px !important;
+  gap:2px !important;
+  width:min(400px, calc(100% - 20px));
+  bottom:calc(9px + var(--sab, 0px));
+}
+#bottomNav .bn-item{
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:9px 2px 8px !important;
+  color:#a3b0c4;
+  gap:0;
+}
+#bottomNav .bn-item span{ display:none !important; }
+#bottomNav .bn-item svg{
+  width:28px; height:28px;
+  stroke-width:1.9;
+  filter:drop-shadow(0 3px 8px rgba(0,0,0,.75));
+  transition:transform .18s ease, filter .2s ease;
+}
+#bottomNav .bn-item.active{ color:#ffd740; }
+#bottomNav .bn-item.active svg{
+  transform:translateY(-1px) scale(1.12);
+  filter:drop-shadow(0 0 14px rgba(255,215,64,.75)) drop-shadow(0 3px 8px rgba(0,0,0,.7));
+}
+#bottomNav .bn-item:active svg{ transform:scale(.92); }
+/* точка-бейдж садится в угол иконки, а не подписи */
+#bottomNav .bn-dot{
+  top:4px; right:calc(50% - 22px);
+  min-width:15px; height:15px; font-size:10px; line-height:15px;
+}
+
+/* подраздел-капсула (#mainNav): та же логика — ни рамки, ни сегмента */
+.tab-bar{
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  padding:0 2px !important;
+  gap:6px !important;
+  border-radius:0 !important;
+}
+.tab-item{
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:8px 2px !important;
+  color:#8492a8;
+}
+.tab-item:hover{ background:none !important; color:#c3d0e2; }
+.tab-item.active{
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  color:#ffd740;
+}
+#mainNav .tab-item .tab-label{ display:none !important; }
+#mainNav .tab-icon{ width:24px; height:24px; }
+#mainNav .tab-icon svg{ filter:drop-shadow(0 1px 3px rgba(0,0,0,.95)) drop-shadow(0 0 8px rgba(0,0,0,.55)); }
+#mainNav .tab-item.active .tab-icon svg{
+  transform:scale(1.12);
+  filter:drop-shadow(0 0 12px rgba(255,215,64,.7)) drop-shadow(0 3px 8px rgba(0,0,0,.7));
+}
+#mainNav .tab-badge{
+  top:2px; right:calc(50% - 18px);
+  border:0;
+}
+
+/* Внутренние переключатели разделов (Инвентарь/Альбом, Таймеры/Миссии/Босс,
+   Профиль) — тоже без рамки и без подписей: только иконки, как в нижней полосе.
+   Активный — цвет и тонкая черта под иконкой. */
+.inv-nav-bar, .prof-nav-capsule{
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  padding:0 !important;
+  gap:2px !important;
+  border-radius:0 !important;
+}
+.inv-nav-item, .prof-nav-item{
+  background:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  color:#a7b4c7 !important;
+  position:relative;
+}
+.inv-nav-item.active, .prof-nav-item.active{
+  background:none !important;
+  border:0 !important;
+  color:#ffd740 !important;
+  box-shadow:none !important;
+}
+.inv-nav-item.active::after, .prof-nav-item.active::after{
+  content:'';
+  position:absolute; left:50%; bottom:0;
+  width:22px; height:2px; margin-left:-11px; border-radius:2px;
+  background:linear-gradient(90deg,#ffd76a,#ff8a3d);
+  box-shadow:0 0 10px rgba(255,190,80,.7);
+}
+.inv-nav-item svg, .prof-nav-item svg{ filter:drop-shadow(0 1px 3px rgba(0,0,0,.95)) drop-shadow(0 0 8px rgba(0,0,0,.55)); }
+.inv-nav-label{ display:none !important; }
+.prof-nav-item > span:not(.prof-nav-icon){ display:none !important; }
+.inv-nav-icon, .prof-nav-icon{ width:24px !important; height:24px !important; }
+.inv-nav-item, .prof-nav-item{ padding:9px 2px 8px !important; gap:0 !important; }
+.inv-nav-item.active svg, .prof-nav-item.active svg{ filter:drop-shadow(0 0 10px rgba(255,215,64,.6)); }
+
+/* место под полосу: подписи ушли, полоса стала ниже */
+@media (max-width:768px){
+  main{ padding-bottom:calc(74px + var(--sab, 0px)) !important; }
+}
+</style>
 </body>
 </html>
