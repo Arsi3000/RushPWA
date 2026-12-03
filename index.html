@@ -5641,6 +5641,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         <div class="rl-spin-cap" id="rlSpinCap"></div>
       </div>
       <!-- R2: история последних 20 прокруток (CSGORoll) -->
+      <div class="rl-hist-cap" id="rollHistCap" hidden><span>Последние</span><i>прокрутки</i></div>
       <div class="rl-hist" id="rollHist" hidden></div>
       <div class="sec-cap" id="casesCap"><span>Кейсы</span><i>цена за открытие</i></div>
       <div class="cases" id="casesList"></div>
@@ -8892,8 +8893,8 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.65.1';
-const BUILD   = '2026-11-28';
+const VERSION = '4.66.1';
+const BUILD   = '2026-12-02';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
    или localStorage.srDev='1'. Без него window.__sr отдаёт копию состояния
@@ -15339,6 +15340,14 @@ function spinWheel(win, ch){
    выигрыш — стрелка встаёт в зелёную дугу, проигрыш — мимо неё. */
 /* upPhase объявлена выше, рядом с spinningWheel — см. 4.28.1 */
 
+/* 4.66.1: ранний отклик кнопки ставится до проверок щита и жетона —
+   если проверка не прошла, возвращаем кнопку в исходное состояние. */
+function spinAbort(){
+  upPhase = 'idle';
+  const b0 = $('#btnUp');
+  if(b0){ b0.disabled = !(upgradeChance() > 0); b0.textContent = 'Апгрейд'; }
+}
+
 /* 4.0.0: isReroll — это второй шанс: перезапуск после провала.
    При нём шанс и цель режутся вдвое (MOD_REROLL_K), а ставка остаётся целой.
    Деньги за модификаторы берём только на первом запуске, иначе щит
@@ -15349,6 +15358,12 @@ function spinUpgrade(isReroll){
   const chFull = upgradeChance();
   if(!(chFull > 0)) return;
   if(!stakeItems().length || !upTarget()) return;
+
+  /* 4.66.1: состояние «крутится» ставим первым делом — до инициализации звука,
+     записи сейва и перерисовки чипов. Иначе на медленном телефоне кнопка
+     успевала «подумать» сотню миллисекунд, прежде чем погаснуть. */
+  upPhase = 'spin';
+  { const b0 = $('#btnUp'); if(b0){ b0.disabled = true; b0.textContent = isReroll ? 'Второй шанс…' : 'Крутится…'; } }
 
   upRerollMul = isReroll ? MOD_REROLL_K : 1;
   const ch = upgradeChance();
@@ -15362,12 +15377,12 @@ function spinUpgrade(isReroll){
     if(shieldMoney > 0 && (state.coins|0) < shieldMoney){
       toast(`На щит нужно ${shieldMoney.toLocaleString('ru-RU')} кредитов`);
       upRoundShield = upRoundLucky = false;
-      return;
+      spinAbort(); return;
     }
     if(upRoundLucky && (state.tokens|0) < 1){
       toast('Нет жетонов на второй шанс');
       upRoundShield = upRoundLucky = false;
-      return;
+      spinAbort(); return;
     }
     if(shieldMoney > 0) state.coins -= shieldMoney;
     if(upRoundLucky){ state.tokens -= 1; renderTokens(); }
@@ -15387,7 +15402,6 @@ function spinUpgrade(isReroll){
   const btn = $('#btnUp');
   const tip = $('#aimTip');
 
-  upPhase = 'spin';
   btn.disabled = true;
   /* 4.28.1: чипы множителей/процентов и модификаторы перерисовываем сразу —
      иначе они остаются включёнными с момента прошлой отрисовки и клик по «75 %»
@@ -15541,6 +15555,22 @@ function resolveUpgrade(win, fee, shield, lucky, isReroll){
     }
   }
 
+  /* 4.66: ставка рассыпалась — сразу показываем пустой слот, без «возврата» карточки.
+     720 мс = конец рассыпи (680 мс) + кадр, дальше слот проявляется из её состояния. */
+  if(!win){
+    setTimeout(()=>{
+      try{
+        const sA = $('#slotSrc');
+        if(sA && !stakeItems().length){
+          sA.className = 'slot fx266-refill';
+          delete sA.dataset.rarity;
+          sA.style.removeProperty('--c');
+          sA.innerHTML = '<div class="plus">+</div><div class="cap">Ваши скины</div>';
+          setTimeout(()=>{ if(sA.classList.contains('fx266-refill')) sA.classList.remove('fx266-refill'); }, 300);
+        }
+      }catch(e){}
+    }, 720);
+  }
   renderInv();
   renderBalance(false);
   renderStats();
@@ -15558,8 +15588,8 @@ function resolveUpgrade(win, fee, shield, lucky, isReroll){
 
   /* 3.12.0: при провале — дым из колеса */
   if(!win){
-    const up = document.querySelector('.up');
-    if(up){ up.classList.add('shake'); setTimeout(()=>up.classList.remove('shake'), 380); }
+    /* 4.66: второй тряски (класс shake на всей строке) больше нет — она накладывалась
+       на fx264-fail и вместе с рассыпью дёргала карточку ставки. Трясётся колесо. */
     const smoke = $('#smokeFx');
     if(smoke){
       smoke.innerHTML = '<i></i>'.repeat(8);
@@ -16963,12 +16993,15 @@ function renderRollHist(){
   if(!box) return;
   /* 4.62: «Здесь появятся последние прокрутки» убрано — пустая строка висела
      над сеткой кейсов и читалась как обрубок. Нет истории — нет блока вовсе. */
+  const cap = document.getElementById('rollHistCap');
   if(!SROLLS.length){
     box.innerHTML = '';
     box.hidden = true;
+    if(cap) cap.hidden = true;
     return;
   }
   box.hidden = false;
+  if(cap) cap.hidden = false;
   box.innerHTML = SROLLS.map(x => {
     const R = RAR[x.r] || RAR.common;
     return '<div class="hi' + (x.mine ? ' mine' : '') + '" style="--c:' + R.color + '">'
@@ -23289,6 +23322,23 @@ function renderAbout(){
     <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:11px;line-height:1.5;color:#8b98b0">
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
+    </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,138,61,.20),rgba(255,45,155,.12));border:1px solid rgba(255,138,61,.45)">
+      <b style="color:#ffd2a8">Что нового в 4.66.1 · Кнопка «Апгрейд» слушается с первого касания</b><br>
+      <b>Тап срабатывает сразу.</b> В апгрейде был приём «держи, чтобы повысить»: если
+      ставка дороже 1000 кредитов, первый клик отменялся и ждал удержания — со стороны
+      это выглядело как «кнопка не нажимается». Приём убран, обычное нажатие запускает
+      раунд немедленно.<br>
+      <b>Отклик виден в тот же кадр.</b> Кнопка проседает и подсвечивается на касании,
+      ещё до расчёта раунда, а подпись «Крутится…» появляется раньше любых вычислений —
+      больше не бывает паузы между нажатием и реакцией.<br>
+      <b>Анимации прежние.</b> Скорость колеса и всех эффектов апгрейда возвращена
+      к прежней: 3,6 секунды на круг.<br>
+      <b>Провал без рывка.</b> Сгоревшая карточка ставки больше не съезжает в сторону:
+      трясётся только колесо, а слот сразу показывает пустое гнездо и проявляется из
+      того места, где застыла рассыпь.<br>
+      <b>Полоса прокруток.</b> Одиночная плашка слева под лентой получила заголовок
+      «Последние прокрутки», новый результат въезжает и подсвечивается.<br>
     </div>
         <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(120,200,255,.18),rgba(120,255,214,.10));border:1px solid rgba(120,200,255,.45)">
       <b style="color:#cfe8ff">Что нового в 4.65.0 · Апгрейд без наездов и дёрганья</b><br>
@@ -39313,6 +39363,15 @@ body{background-color:#0a0d12}
 #caseActionBar #btnOpen, #caseActionBar #btnOpenTok{height:48px; min-height:48px}
 #caseActionBar .qty-btn{height:44px; min-height:44px}
 #btnUp{min-height:48px}
+/* 4.66.1: кнопка отвечает на касание сама, без ожидания расчёта раунда */
+#btnUp{-webkit-tap-highlight-color:transparent; touch-action:manipulation}
+#btnUp:active:not(:disabled){transform:scale(.965); filter:brightness(1.1)}
+#btnUp.fx266-press:not(:disabled){transform:scale(.955);
+  box-shadow:0 0 0 2px rgba(255,255,255,.22) inset, 0 10px 22px -12px rgba(50,200,120,.95);
+  filter:brightness(1.12)}
+#btnUp.fx266-press{transition:transform .06s ease-out, box-shadow .1s, filter .1s}
+@keyframes fx266Knock{0%{transform:scale(1.06)}60%{transform:scale(.98)}100%{transform:scale(1)}}
+#btnUp.fx266-knock{animation:fx266Knock .18s ease-out 1 both}
 .want-chip{min-height:44px}
 .al-near, .wi-go, .wi-skip{min-height:44px}
 
@@ -39446,8 +39505,18 @@ body{background-color:#0a0d12}
 .rl-hist .hi .n{font-size:9px; color:#8b98b0; line-height:1.2; height:2.4em;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
   overflow:hidden; word-break:normal; overflow-wrap:normal; hyphens:none}
-.rl-hist .hi.mine{border-color:rgba(255,176,46,.5); border-bottom-color:var(--c,#5b6472)}
+.rl-hist .hi.mine{border-color:rgba(255,176,46,.34); border-bottom-color:var(--c,#5b6472)}
 .rl-hist .empty{font-size:11px; color:#7c89a2; padding:4px 2px}
+/* 4.66: одиночная плашка без подписи читалась как «фильтр», случайно прилипший
+   слева под лентой. Теперь у полосы есть заголовок, а новый чип въезжает. */
+.rl-hist-cap{display:flex; align-items:baseline; gap:6px; padding:9px 2px 0;
+  font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase}
+.rl-hist-cap[hidden]{display:none !important}
+.rl-hist-cap span{color:#9aa7c0}
+.rl-hist-cap i{font-style:normal; color:#5f6c81}
+.rl-hist .hi:first-child{animation:histIn .3s cubic-bezier(.2,.9,.3,1) 1 both}
+@keyframes histIn{from{opacity:0; transform:translateX(-8px) scale(.94)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion: reduce){ .rl-hist .hi:first-child{animation:none !important} }
 
 /* =========================================================
    R2 · ПОЯВЛЕНИЕ СПИСКОВ ПО ОЧЕРЕДИ (A Dark Room)
@@ -40247,8 +40316,12 @@ body{background-color:#0a0d12}
 @keyframes fx263Crumble{
   0%{transform:scale(1);opacity:1}
   40%{transform:scale(.93) rotate(-1.5deg);opacity:.75}
-  100%{transform:scale(.82) rotate(-3deg);opacity:.18}
+  100%{transform:scale(.84) rotate(-2.6deg);opacity:.16}
 }
+/* 4.66: пустой слот проявляется из того же состояния, в котором застыла рассыпь —
+   переход без рывка и без «ожившей» карточки со сгоревшим скином */
+@keyframes fx266Refill{0%{opacity:.16; transform:scale(.84) rotate(-2.6deg)}100%{opacity:1; transform:none}}
+.slot.fx266-refill{animation:fx266Refill .24s ease-out 1 both}
 
 /* ---------- АПГРЕЙД 7. «печать владельца» ---------- */
 .fx263-stamp{position:absolute;right:6px;bottom:6px;z-index:5;pointer-events:none;
@@ -40611,7 +40684,8 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
         src.classList.add('fx263-crumble');
         fly({ from: src.getBoundingClientRect(), to: chip, count: soft() ? 10 : 22,
               cls: 'fx263-dust', color:'#c8a6ff', dur: 640, lag: 26 });
-        setTimeout(function(){ src.classList.remove('fx263-crumble'); }, 720);
+        /* 4.66: класс снимает не таймер, а перерисовка пустого слота (540 мс) —
+           иначе карточка «оживала» на полный размер и прыгала. */
       }
       /* 4.64: сухая рассыпь читалась как баг отрисовки. Теперь слот вздрагивает,
          а по карточке проходит красная волна — провал нельзя не заметить. */
@@ -40685,21 +40759,35 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     }
     hold.raf = requestAnimationFrame(step);
   }
-  document.addEventListener('click', function(e){
-    var btn = e.target && e.target.closest ? e.target.closest('#btnUp') : null;
-    if(!btn) return;
-    if(hold.ok){ hold.ok = false; return; }          /* это наш же клик — пропускаем */
-    if(btn.disabled) return;
-    var stake = 0;
-    try{ stake = (window.__fx263StakeVal | 0); }catch(e){}
-    if(stake < 1000) return;                          /* дешёвая ставка — как раньше */
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if(hold.el === btn) return;
-    holdStart(btn);
-  }, true);
-  document.addEventListener('pointerup', function(){ if(hold.el) holdStop(true); }, true);
-  document.addEventListener('pointercancel', function(){ if(hold.el) holdStop(true); }, true);
+  /* 4.66.1: «держи, чтобы повысить» УБРАНО. Приём съедал первый тап: на любой
+     ставке дороже 1000 кредитов клик отменялся (preventDefault + stopImmediate),
+     и кнопка «Апгрейд» срабатывала только после удержания — со стороны это
+     читалось как «кнопка не нажимается». Теперь тап проходит немедленно,
+     а дорогую ставку от случайного нажатия защищает обычный чек-лист ставки. */
+  window.__fx263HoldOff = true;
+
+  /* вместо удержания — мгновенный отклик на касание: кнопка проседает в тот же
+     кадр, ещё до того как обработчик клика успеет посчитать раунд */
+  (function(){
+    var pressed = 0;
+    function press(btn){
+      if(!btn || btn.disabled) return;
+      btn.classList.add('fx266-press');
+      clearTimeout(pressed);
+      pressed = setTimeout(function(){ btn.classList.remove('fx266-press'); }, 420);
+    }
+    function release(){
+      clearTimeout(pressed);
+      var b = document.getElementById('btnUp');
+      if(b) b.classList.remove('fx266-press');
+    }
+    document.addEventListener('pointerdown', function(e){
+      if(!e.target || !e.target.closest) return;
+      if(e.target.closest('#btnUp')) press(document.getElementById('btnUp'));
+    }, {passive:true, capture:true});
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
+  })();
 
   /* наружу — только для проверки в тестах */
   window.__fx263 = { fly: fly, isolate: window.__fx263Isolate };
@@ -40931,7 +41019,9 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
   18%{opacity:.95}
   100%{transform:scale(9); opacity:0}
 }
-.up.fx264-fail{animation:fx264Shake .62s cubic-bezier(.36,.07,.19,.97) 1 both}
+/* 4.66: тряслась вся строка — карточка ставки ездила влево-вправо одновременно
+   с рассыпью, и провал читался как «дёргается интерфейс». Трясём только колесо. */
+.up.fx264-fail .circle-wrap{animation:fx264Shake .62s cubic-bezier(.36,.07,.19,.97) 1 both}
 @keyframes fx264Shake{
   0%,100%{transform:translateX(0)}
   12%{transform:translateX(-7px)}
@@ -41029,8 +41119,9 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
 
 /* ---------- уважение к настройке ---------- */
 @media (prefers-reduced-motion: reduce){
-  .up.fx263-weigh .circle-wrap,.up.fx264-fail,
+  .up.fx263-weigh .circle-wrap,.up.fx264-fail .circle-wrap,
   .up.fx264-fail #slotSrc::after,.mcnt.fx264-spark::after{animation:none !important}
+  .slot.fx266-refill{animation:none !important}
   #slotDst.fx263-hot::before,#slotDst.fx263-hot::after{animation:none !important; opacity:.8}
   .fx264-shock{display:none !important}
   #btnUp.fx263-hold::after{animation:none}
