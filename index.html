@@ -8892,7 +8892,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.63.0';
+const VERSION = '4.64.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -9029,8 +9029,11 @@ if(!state.marathon) state.marathon = { day: 0, lastLogin: '', claimed: [] };
 
 let invFilter = 'all';          // Редкость (оставляем для обратной совместимости)
 let upWant = 0;              /* выбранный шанс апгрейда в процентах, 0 — свободный */
-const WANT_PCTS = [10, 33, 50, 75];
-const UP_MULTS  = [1.5, 2, 3, 5, 10];
+/* 4.64: чипы собраны в одну строку и подобраны так, чтобы читались парами
+   «во сколько раз» и «какой шанс». Набор сокращён по просьбе: ×2, ×5, ×10
+   и 60 %, 75 %, 90 % — шесть равных кнопок в ряд. */
+const WANT_PCTS = [90, 75, 60];
+const UP_MULTS  = [2, 5, 10];
 let upMult = 0;              /* выбранный множитель, 0 — не выбран */
 let upBoostCount = 0;             /* сколько разгона куплено в этой попытке */
 let upShieldOn = false;           /* щит включён */
@@ -14598,15 +14601,122 @@ function upgradeChance(){
   const mul = upRerollMul || 1;                 /* второй шанс: шанс вдвое ниже */
   return Math.min(0.90, (upBase * (a / target.val) * pityMul() + boost) * mul);
 }
+/* =========================================================
+   4.64: ПРЕДЛОЖЕНИЯ РЫНКА вместо четырёх плашек статистики
+   По просьбе: «Открыто кейсов / скинов на руках / стоимость / апгрейдов»
+   убраны вместе с подписями. Вместо них три готовых варианта:
+   лёгкий (лучший шанс), средний (около 50 %) и экстрим (×10).
+   В каждом слева — лучшее оружие вашего инвентаря, справа — цель,
+   которую под неё подставляет рынок. Нажатие сразу ставит пару в розыгрыш.
+   ========================================================= */
+/* цена цели под вид предложения; считается ОТ ЦЕНЫ СТАВКИ, а не от текущей
+   ставки в игре — иначе «предложение» считалось бы по чужой паре.
+   Ставка на цель «чуть дороже» даёт 87 % шанса и прирост в три копейки,
+   поэтому шаги выбраны по-человечески: ×1,2 (шанс ≈72 %), ×2 (≈44 %) и ×10.
+   Ниже 9 % экономика апгрейда не пускает — потолок шанса встроен в UP_BASE. */
+function upOfferAim(a, kind){
+  if(kind === 'light') return a * 1.2;
+  if(kind === 'mid')   return a * 2;
+  return a * 10;
+}
+function upOfferTarget(a, kind){
+  if(!a) return null;
+  const stakeIds = upStake.map(uid => { const it = itemByUid(uid); return it ? it.id : null; }).filter(Boolean);
+  const aim = upOfferAim(a, kind);
+  const cashOf = (val)=>({ id:'MRKT', n:'Выкуп рынка', w:'knife', r:'myth', p:'prism', pat:'marble',
+                           st:0, fl:0, cash:true, val: Math.max(a + 1, Math.round(val / 5) * 5) });
+  if(aim > maxSkinVal() * 1.02) return cashOf(aim);
+  let best = null, bd = Infinity;
+  for(const s0 of SKINS){
+    if(s0.excl || !(s0.val > a)) continue;
+    if(stakeIds.indexOf(s0.id) >= 0) continue;
+    const d = Math.abs(s0.val - aim);
+    if(d < bd){ bd = d; best = s0; }
+  }
+  return best || cashOf(aim);
+}
+/* ставка для всех трёх предложений — ОДНА И ТА ЖЕ: лучшее оружие инвентаря.
+   Берём самый дорогой скин, но не у самого потолка каталога: для «Призрака»
+   за 18 000 любая цель вырождается в выкуп рынка, и три плашки выглядели бы
+   одинаково. Поэтому потолок — 88 % от максимальной цены каталога. */
+function upOfferSource(){
+  const list = inventorySkins().slice().sort((x,y)=>y.val - x.val);
+  if(!list.length) return null;
+  const room = list.filter(x => x.val <= maxSkinVal() * 0.88);
+  return room.length ? room[0] : list[0];
+}
+function upOfferPair(kind){
+  const src = upOfferSource();
+  if(!src) return null;
+  return { src, goal: upOfferTarget(src.val, kind) };
+}
+const UP_OFFERS = [
+  { kind:'light', name:'Лёгкий',  sub:'шаг ×1,2',  tone:'#43e07a' },
+  { kind:'mid',   name:'Средний', sub:'шаг ×2',    tone:'#ffc93f' },
+  { kind:'hard',  name:'Экстрим', sub:'шаг ×10',   tone:'#ff2d9b' }
+];
 function renderStats(){
   const box = $('#upStats');
   if(!box) return;
-  const invVal = inventorySkins().reduce((a,x)=>a+x.skin.val,0);
-  box.innerHTML = `
-    <div><div class="k">Открыто кейсов</div><div class="v">${state.opened||0}</div></div>
-    <div><div class="k">Скинов на руках</div><div class="v">${state.inv.length}</div></div>
-    <div><div class="k">Стоимость инвентаря</div><div class="v" style="color:#ffd08a">${invVal.toLocaleString('ru-RU')}</div></div>
-    <div><div class="k">Апгрейдов удачно</div><div class="v">${state.upOk||0} / ${(state.upOk||0)+(state.upFail||0)}</div></div>`;
+  box.className = 'mkt';
+  const list = inventorySkins().sort((x,y)=>y.val - x.val);
+  if(!list.length){
+    box.innerHTML = '<div class="mkt-empty">Инвентарь пуст — откройте кейс. Рынок предложит три готовых варианта: '
+      + 'лёгкий, средний и экстрим.</div>';
+    return;
+  }
+  let html = '<div class="mkt-head"><b>Рынок предлагает</b><i>нажатие — и пара уже в розыгрыше</i></div>';
+  UP_OFFERS.forEach(o=>{
+    const pair = upOfferPair(o.kind);
+    if(!pair || !pair.goal) return;
+    const src = pair.src, t = pair.goal;
+    const pct = Math.max(1, Math.min(99, Math.round(chanceFor(src.val, t.val) * 100)));
+    html += '<button class="mkt-offer o-' + o.kind + '" type="button" data-kind="' + o.kind + '"'
+      + ' style="--tone:' + o.tone + '">'
+      +   '<span class="mkt-name"><b>' + o.name + '</b><em>' + o.sub + ' · ' + pct + '%</em></span>'
+      +   '<span class="mkt-duel">'
+      +     '<span class="mkt-side mine">'
+      +       '<i class="mkt-art">' + svgWeapon(src.skin, {simple:true}) + '</i>'
+      +       '<u>' + esc(src.skin.n) + '</u><s>' + src.val.toLocaleString('ru-RU') + '</s>'
+      +     '</span>'
+      +     '<span class="mkt-vs">VS</span>'
+      +     '<span class="mkt-side goal">'
+      +       '<i class="mkt-art">' + (t.cash ? svgWeapon({w:'knife',p:'prism',pat:'marble',id:'MRKT'}, {simple:true})
+                                              : svgWeapon(t, {simple:true})) + '</i>'
+      +       '<u>' + esc(t.n) + '</u><s>' + (t.val|0).toLocaleString('ru-RU') + '</s>'
+      +     '</span>'
+      +   '</span>'
+      + '</button>';
+  });
+  box.innerHTML = html;
+  box.querySelectorAll('.mkt-offer').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(upLocked()) return;
+      const o = UP_OFFERS.filter(x => x.kind === btn.dataset.kind)[0];
+      if(!o) return;
+      const pair = upOfferPair(o.kind);
+      if(!pair || !pair.goal){ toast('Инвентарь пуст — нужен хотя бы один скин'); return; }
+      const live = pair.src, t = pair.goal;
+      upStake = [live.uid];
+      upSrc = live.uid;
+      upDst = t.id;
+      if(t.cash){
+        /* рынок выкупает ставку: множитель подбираем так, чтобы цена цели
+           совпала с той, что была на плашке */
+        upWant = 0;
+        upMult = Math.max(1.01, Math.round((t.val / live.val) * 100) / 100);
+      } else if(o.kind === 'mid'){
+        upWant = 50; upMult = 0;
+      } else if(o.kind === 'light'){
+        upWant = 0; upMult = 0;
+      } else {
+        upWant = 0; upMult = 10;
+      }
+      renderSlots(); renderWant(); renderStats(); renderMods();
+      try{ SFX.click(); }catch(e){}
+      try{ document.querySelector('.circle-wrap').scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){}
+    });
+  });
 }
 /* ближайшая по цене цель, исключая те же скины, что уже в ставке */
 function pickTargetNear(aim){
@@ -14630,52 +14740,54 @@ function renderWant(){
   const box = $('#wantRow');
   if(!box) return;
   const a = stakeValue();
-  box.innerHTML = `<div class="want-lbl">Во сколько раз дороже цель</div>`;
-  UP_MULTS.forEach(m=>{
+  /* 4.64: шесть чипов в одну строку. Цвет — это риск: холодные (×2, ×5) спокойные,
+     ×10 горячий, а проценты наоборот: 90 % самый безопасный, 60 % рискованнее.
+     Поэтому цвет подписи и подсветки читается без слов. */
+  const CHIPS = [
+    { k:'m', v:2,  c:'#22e6ff', c2:'#0b7d96', label:'×2',  tip:'цель вдвое дороже ставки' },
+    { k:'m', v:5,  c:'#7c6cff', c2:'#3a2fa8', label:'×5',  tip:'цель впятеро дороже ставки' },
+    { k:'m', v:10, c:'#ff2d9b', c2:'#8c0f52', label:'×10', tip:'цель в десять раз дороже — самый большой риск' },
+    { k:'p', v:60, c:'#ff8a3d', c2:'#8a3c10', label:'60%', tip:'цель под 60 % шанса' },
+    { k:'p', v:75, c:'#ffc93f', c2:'#8a6710', label:'75%', tip:'цель под 75 % шанса' },
+    { k:'p', v:90, c:'#43e07a', c2:'#137a3f', label:'90%', tip:'цель под 90 % шанса — самый безопасный вариант' }
+  ];
+  box.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'want-line';
+  CHIPS.forEach(c=>{
     const b = document.createElement('button');
-    b.className = 'want-chip mult' + (upMult === m ? ' on' : '');
-    /* 4.26.0: честная наклейка. Если цели такой цены в каталоге нет, множитель
-       закрывается денежным выкупом — так и пишем, вместо обещания «×10», которое
-       на деле давало ×1,16. */
-    const cash = !!a && (a * m) > maxSkinVal() * 1.02;
-    b.textContent = '×' + m + (cash ? ' 💰' : '');
-    b.disabled = !a || upLocked();   /* 4.28.1: на ходу не переключаем */
-    b.title = !a ? 'сначала выберите скин'
-      : cash ? ('цель дороже ' + maxSkinVal().toLocaleString('ru-RU') + ' — рынок выкупит ставку за '
-                + Math.round(a * m).toLocaleString('ru-RU') + ' кр., шанс ' + Math.round(100 / m) + '%')
-      : ('цель примерно за ' + Math.round(a * m).toLocaleString('ru-RU'));
+    b.type = 'button';
+    b.className = 'want-chip ' + (c.k === 'm' ? 'mult' : 'pct')
+      + ((c.k === 'm' ? upMult === c.v : upWant === c.v) ? ' on' : '');
+    b.style.setProperty('--c', c.c);
+    b.style.setProperty('--c2', c.c2);
+    b.textContent = c.label;
+    const cash = c.k === 'm' && !!a && (a * c.v) > maxSkinVal() * 1.02;
+    b.disabled = !a || upLocked();
+    b.title = !a ? 'сначала выберите скин' : (c.tip + (cash ? ' — цель дороже каталога, рынок выкупит ставку' : ''));
     b.addEventListener('click', ()=>{
-      upMult = (upMult === m) ? 0 : m;
-      if(upMult && a){
-        upDst = pickTargetNear(a * upMult);
-        upWant = 0;
+      if(upLocked()) return;
+      if(c.k === 'm'){
+        upMult = (upMult === c.v) ? 0 : c.v;
+        if(upMult) { upWant = 0; if(a) upDst = pickTargetNear(a * upMult); }
+      } else {
+        upWant = (upWant === c.v) ? 0 : c.v;
+        if(upWant) { upMult = 0; if(a) upDst = pickTargetNear(targetForPct(c.v)); }
       }
       renderSlots();
-      SFX.click();
+      renderWant();
+      renderStats();
+      try{ SFX.click(); }catch(e){}
     });
-    box.appendChild(b);
+    row.appendChild(b);
+    if(c.k === 'm' && c.v === 10){
+      const dv = document.createElement('span');
+      dv.className = 'want-div';
+      dv.setAttribute('aria-hidden','true');
+      row.appendChild(dv);
+    }
   });
-  const lbl = document.createElement('div');
-  lbl.className = 'want-lbl';
-  lbl.textContent = 'Желаемый шанс';
-  box.appendChild(lbl);
-  WANT_PCTS.forEach(p=>{
-    const b = document.createElement('button');
-    b.className = 'want-chip' + (upWant === p ? ' on' : '');
-    b.textContent = p + '%';
-    b.disabled = !a || upLocked();   /* 4.28.1: на ходу не переключаем */
-    b.title = a ? 'цель примерно за ' + Math.round(targetForPct(p)).toLocaleString('ru-RU') : 'сначала выберите скин';
-    b.addEventListener('click', ()=>{
-      upWant = (upWant === p) ? 0 : p;
-      if(upWant && a){
-        upDst = pickTargetNear(targetForPct(p));
-        upMult = 0;
-      }
-      renderSlots();
-      if(upWant && ($('#pickModal').classList.contains('on'))) openPick('dst');
-    });
-    box.appendChild(b);
-  });
+  box.appendChild(row);
   const hint = document.createElement('div');
   hint.className = 'want-hint';
   if(!a) hint.textContent = 'Выберите свои скины — покажу, какие цели дают нужный шанс';
@@ -14687,7 +14799,7 @@ function renderWant(){
     hint.textContent = isCash
       ? 'Множитель ×' + upMult + ': цели такой цены в каталоге нет (' + maxSkinVal().toLocaleString('ru-RU')
         + ' — максимум). Рынок выкупит ставку за ' + Math.round(a * upMult).toLocaleString('ru-RU')
-        + ' кр. наличными, шанс ' + Math.round(100 / upMult) + '%'
+        + ' кр. наличными, шанс ' + Math.round(chanceFor(a, a * upMult) * 100) + '%'
       : 'Множитель ×' + upMult + ': цель около ' + Math.round(a * upMult).toLocaleString('ru-RU')
         + ' — нажмите на цель в списке, чтобы уточнить';
   } else {
@@ -23174,6 +23286,28 @@ function renderAbout(){
     <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:11px;line-height:1.5;color:#8b98b0">
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
+    </div>
+        <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.18),rgba(255,45,155,.12));border:1px solid rgba(255,215,64,.45)">
+      <b style="color:#ffe9a8">Что нового в 4.64.0 · Апгрейд: одна строка и рынок вместо цифр</b><br>
+      <b>Верх.</b> Множители и проценты собраны в одну строку из шести одинаковых кнопок:
+      <b>×2 ×5 ×10 | 60% 75% 90%</b>. Цвет — это риск: холодные множители спокойные,
+      ×10 горячий, а проценты наоборот — 90 % зелёный, 60 % оранжевый. Выбранная
+      кнопка залита своим цветом и светится, между группами стоит тонкая неоновая черта.<br>
+      <b>Низ.</b> Четыре плашки статистики убраны. Вместо них рынок предлагает три
+      готовых пары «ваш скин против цели»: <b>Лёгкий</b> (шаг ×1,2, шанс 70–75 %),
+      <b>Средний</b> (×2, около 45 %) и <b>Экстрим</b> (×10, 9 %). В каждой плашке —
+      арт оружия, название, цена и «VS» между сторонами. Нажатие сразу ставит пару
+      в розыгрыш — ставку и цель, — и экран подъезжает к колесу; шанс на плашке
+      совпадает с тем, что показывает колесо. Ставкой берётся самое дорогое оружие
+      инвентаря.<br>
+      <b>Эффекты стали громче.</b> В 4.63 приёмы были слишком тихими — на телефоне
+      казалось, что ничего не происходит. Теперь: процент набирается с перелётом
+      до +18 % и возвратом за 0,6 с; чаши весов проседают на 16 px и качаются
+      пружиной; карточка цели греется с риска 40 % и получает бейдж «высокий риск»;
+      на успехе от цели расходятся две ударные волны и ставится крупная печать,
+      на провале слот вздрагивает, заливается красным и рассыпается в 22 искры пыли;
+      при удержании кнопка заполняется полосой заряда и пишет «ДЕРЖИ», в конце —
+      короткая вибрация.<br>
     </div>
         <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(120,255,214,.16),rgba(255,215,64,.12));border:1px solid rgba(120,255,214,.42)">
       <b style="color:#bdffe6">Что нового в 4.63.0 · Девятнадцать приёмов: игра стала кино</b><br>
@@ -39970,7 +40104,7 @@ body{background-color:#0a0d12}
 .fx263-coin{width:11px;height:11px;border-radius:50%;
   background:radial-gradient(circle at 32% 30%,#fff8d8,#ffd740 45%,#c98b0d 100%);
   box-shadow:0 0 10px rgba(255,208,80,.85)}
-.fx263-dust{width:6px;height:6px;border-radius:50%;
+.fx263-dust{width:8px;height:8px;border-radius:50%;
   background:radial-gradient(circle,#e6d6ff,#a97bff 70%,#5a2ea6);
   box-shadow:0 0 8px rgba(170,120,255,.85)}
 .fx263-card{width:26px;height:34px;border-radius:6px;border:1px solid rgba(255,215,64,.85);
@@ -39984,7 +40118,7 @@ body{background-color:#0a0d12}
   background:linear-gradient(180deg,rgba(26,20,8,.96),rgba(12,10,6,.98));
   border:1px solid rgba(255,215,64,.55);
   box-shadow:0 14px 34px -18px #000, inset 0 1px 0 rgba(255,255,255,.14);
-  font:900 12px/1 inherit;letter-spacing:.16em;text-transform:uppercase;color:#ffe9a8}
+  font-weight:900; font-size:12px; line-height:1; font-family:inherit;letter-spacing:.16em;text-transform:uppercase;color:#ffe9a8}
 .fx263-plate b{font-weight:900}
 .fx263-plate span{font-size:14px;letter-spacing:.04em;
   background:linear-gradient(92deg,#ffd76a,#ff8a3d 60%,#ff2d9b);
@@ -40102,7 +40236,7 @@ body{background-color:#0a0d12}
 .fx263-stamp{position:absolute;right:6px;bottom:6px;z-index:5;pointer-events:none;
   width:34px;height:34px;display:flex;align-items:center;justify-content:center;
   border-radius:50%;border:2px solid rgba(255,232,160,.9);color:#ffe9a8;
-  font:900 18px/1 inherit;
+  font-weight:900; font-size:18px; line-height:1; font-family:inherit;
   background:rgba(20,14,4,.35);
   box-shadow:0 0 22px -4px rgba(255,205,90,.95);
   animation:fx263StampK .5s cubic-bezier(.2,1.6,.3,1) 1 both}
@@ -40343,7 +40477,18 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     var g = Math.round(163 + (138 - 163) * risk);
     var b = Math.round(255 + (61 - 255) * risk);
     dst.style.setProperty('--fx-risk', 'rgba(' + r + ',' + g + ',' + b + ',' + (0.35 + 0.45 * risk) + ')');
-    dst.classList.toggle('fx263-hot', risk > 0.55);
+    /* 4.64: тлеющая точка включалась только на самом дне шанса. Теперь
+       с риска 0,4 — видно на «×5» и на «60 %». */
+    var hot = risk > 0.4;
+    dst.classList.toggle('fx263-hot', hot);
+    /* 4.64: словами, а не только цветом — «высокий риск» бейджем на карточке */
+    var badge = dst.querySelector('.fx264-risk');
+    if(hot && !badge){
+      badge = document.createElement('span');
+      badge.className = 'fx264-risk';
+      badge.textContent = 'высокий риск';
+      dst.appendChild(badge);
+    } else if(!hot && badge){ badge.parentNode.removeChild(badge); }
   }
   window.__fx263Pct = function(el, ch){
     var v = Math.round(ch * 100);
@@ -40352,10 +40497,17 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     var from = el.__fxp == null ? 0 : el.__fxp;
     el.__fxp = v;
     if(off() || from === v){ el.textContent = v + '%'; return; }
-    var t0 = performance.now(), dur = 340;
-    var over = 3;
+    /* 4.64: перелёт был +3 и 340 мс — на телефоне его съедал один кадр.
+       Теперь перелёт до 18 % от величины (не меньше 4) и 620 мс: цифра
+       успевает уехать вверх и вернуться, а не мигнуть. */
+    var t0 = performance.now(), dur = 620;
+    var over = Math.max(4, Math.round(v * 0.18));
     var peak = v + over;
     el.classList.add('fx263-roll');
+    try{
+      el.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],
+                 {duration: 620, easing:'cubic-bezier(.2,1.2,.3,1)'});
+    }catch(e){}
     function step(now){
       var p = Math.min(1, (now - t0) / dur);
       var val;
@@ -40370,9 +40522,11 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     var up = document.querySelector('.up');
     if(up && now() - weighT > 60){
       weighT = now();
-      up.style.setProperty('--fx-weigh', (Math.max(0.25, 1 - ch) * 6).toFixed(2) + 'px');
+      /* 4.64: 6 px наклона читались как случайный сдвиг. Теперь до 16 px,
+         и качание длится 900 мс — видно, как чаша цели проседает и встаёт. */
+      up.style.setProperty('--fx-weigh', (3 + Math.max(0, 1 - ch) * 13).toFixed(2) + 'px');
       up.classList.remove('fx263-weigh'); void up.offsetWidth; up.classList.add('fx263-weigh');
-      setTimeout(function(){ up.classList.remove('fx263-weigh'); }, 560);
+      setTimeout(function(){ up.classList.remove('fx263-weigh'); }, 900);
     }
   };
   function now(){ return performance.now(); }
@@ -40385,9 +40539,23 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     setTimeout(function(){ b.classList.remove('fx263-charge'); }, 420);
     var cnt = b.querySelector('.mcnt');
     if(cnt && !cnt.hidden){
-      cnt.classList.remove('fx263-count'); void cnt.offsetWidth; cnt.classList.add('fx263-count');
+      cnt.classList.remove('fx263-count'); void cnt.offsetWidth;
+      cnt.classList.add('fx263-count','fx264-spark');
+      setTimeout(function(){ cnt.classList.remove('fx263-count','fx264-spark'); }, 520);
     }
   }, true);
+
+  /* 4.64: расходящееся кольцо от слота — ударная волна слияния */
+  function shock(el){
+    if(!el || off()) return;
+    var r = el.getBoundingClientRect();
+    var d = document.createElement('div');
+    d.className = 'fx264-shock';
+    d.style.left = (r.left + r.width/2) + 'px';
+    d.style.top = (r.top + r.height/2) + 'px';
+    document.body.appendChild(d);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 760);
+  }
 
   /* 6+7. Слияние карт и печать на успехе */
   window.__fx263Merge = function(win){
@@ -40398,11 +40566,14 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     if(win){
       if(dst){
         dst.classList.remove('fx263-contour'); void dst.offsetWidth; dst.classList.add('fx263-contour');
-        setTimeout(function(){ dst.classList.remove('fx263-contour'); }, 620);
+        setTimeout(function(){ dst.classList.remove('fx263-contour'); }, 900);
+        /* 4.64: две расходящиеся волны от цели — «слияние» читается как удар */
+        shock(dst);
+        setTimeout(function(){ shock(dst); }, 130);
         /* 90 мс стоп-кадра: обе карточки «стоят» */
         if(up){
           up.classList.add('fx263-hit');
-          setTimeout(function(){ up.classList.remove('fx263-hit'); }, 100);
+          setTimeout(function(){ up.classList.remove('fx263-hit'); }, 140);
         }
         /* печать владельца */
         setTimeout(function(){
@@ -40419,9 +40590,16 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
       var chip = document.getElementById('dustChip');
       if(src && chip){
         src.classList.add('fx263-crumble');
-        fly({ from: src.getBoundingClientRect(), to: chip, count: soft() ? 6 : 12,
-              cls: 'fx263-dust', color:'#c8a6ff', dur: 520, lag: 26 });
-        setTimeout(function(){ src.classList.remove('fx263-crumble'); }, 700);
+        fly({ from: src.getBoundingClientRect(), to: chip, count: soft() ? 10 : 22,
+              cls: 'fx263-dust', color:'#c8a6ff', dur: 640, lag: 26 });
+        setTimeout(function(){ src.classList.remove('fx263-crumble'); }, 720);
+      }
+      /* 4.64: сухая рассыпь читалась как баг отрисовки. Теперь слот вздрагивает,
+         а по карточке проходит красная волна — провал нельзя не заметить. */
+      var upEl = document.querySelector('.up');
+      if(upEl){
+        upEl.classList.remove('fx264-fail'); void upEl.offsetWidth; upEl.classList.add('fx264-fail');
+        setTimeout(function(){ upEl.classList.remove('fx264-fail'); }, 640);
       }
     }
   };
@@ -40432,8 +40610,8 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     var chip = document.getElementById('dustChip');
     var wallet = document.getElementById('balance');
     if(!chip || !wallet) return;
-    fly({ from: chip.getBoundingClientRect(), to: wallet, count: soft() ? 8 : 16,
-          cls: 'fx263-dust', color:'#c8a6ff', dur: 460, lag: 22 });
+    fly({ from: chip.getBoundingClientRect(), to: wallet, count: soft() ? 12 : 24,
+          cls: 'fx263-dust', color:'#c8a6ff', dur: 560, lag: 20 });
     wallet.classList.remove('fx263-bump'); void wallet.offsetWidth; wallet.classList.add('fx263-bump');
     setTimeout(function(){ wallet.classList.remove('fx263-bump'); }, 520);
   };
@@ -40480,6 +40658,9 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
       else {
         hold.ok = true;
         holdStop(false);
+        try{ if(navigator.vibrate) navigator.vibrate(20); }catch(e){}
+        btn.classList.remove('fx264-done'); void btn.offsetWidth; btn.classList.add('fx264-done');
+        setTimeout(function(){ btn.classList.remove('fx264-done'); }, 480);
         btn.click();
       }
     }
@@ -40506,5 +40687,333 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
 })();
 </script>
 
+<style id="up264css">
+/* =========================================================
+   4.64 · АПГРЕЙД: ЧИПЫ В ОДНУ СТРОКУ + ПРЕДЛОЖЕНИЯ РЫНКА
+   ========================================================= */
+
+/* ---------- 1. ШЕСТЬ РАВНЫХ ЧИПОВ В РЯД ---------- */
+#wantRow{margin-top:12px}
+.want-line{display:flex; gap:6px; width:100%; align-items:stretch}
+.want-line .want-chip{
+  flex:1 1 0; min-width:0; width:0;
+  height:46px; padding:0 2px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:13px; line-height:1; font-family:inherit;
+  letter-spacing:-.2px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(180deg, rgba(22,26,34,.92), rgba(12,15,20,.94));
+  color:var(--c,#c3ccd8);
+  cursor:pointer;
+  position:relative; overflow:hidden;
+  transition:transform .12s cubic-bezier(.2,.9,.25,1), box-shadow .18s ease,
+             border-color .18s ease, background .18s ease, color .18s ease;
+  font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent;
+}
+/* тонкий цветной блик сверху — чип «подсвечен» своим риском, но не кричит */
+.want-line .want-chip::before{
+  content:''; position:absolute; left:0; right:0; top:0; height:50%;
+  background:linear-gradient(180deg, var(--c), transparent);
+  opacity:.16; pointer-events:none;
+}
+.want-line .want-chip:hover{border-color:var(--c); color:#fff}
+.want-line .want-chip:active{transform:scale(.95)}
+.want-line .want-chip:disabled{opacity:.38; cursor:default; transform:none}
+/* выбранный — залит своим цветом, как неоновая плашка на референсе */
+.want-line .want-chip.on{
+  color:#080b10;
+  border-color:var(--c);
+  background:linear-gradient(165deg, var(--c) 0%, var(--c2) 100%);
+  box-shadow:0 0 0 1px var(--c), 0 12px 26px -14px var(--c),
+             inset 0 1px 0 rgba(255,255,255,.42);
+  transform:translateY(-1px);
+}
+.want-line .want-chip.on::before{opacity:0}
+
+/* разделитель между множителями и процентами — тонкая неоновая черта */
+.want-div{
+  flex:0 0 1px; align-self:stretch; margin:6px 1px;
+  background:linear-gradient(180deg, transparent, rgba(255,215,64,.55) 30%, rgba(255,120,60,.55) 70%, transparent);
+}
+
+/* ---------- 2. РЫНОК: ТРИ ГОТОВЫХ ВАРИАНТА ---------- */
+#upStats.mkt{display:block; margin-top:18px; padding:10px 9px 11px;
+  border-radius:18px;
+  background:linear-gradient(180deg, rgba(8,11,16,.52), rgba(8,11,16,.24));
+  border:1px solid rgba(255,255,255,.06)}
+.mkt-head{display:block; margin:0 2px 8px}
+.mkt-head b{display:block; font-weight:900; font-size:11px; line-height:1; font-family:inherit; letter-spacing:.14em; text-transform:uppercase;
+  background:linear-gradient(92deg,#ffd76a,#ff8a3d 60%,#ff2d9b);
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+.mkt-head i{display:block; margin-top:4px; font-weight:600; font-size:10px; line-height:1.25; font-family:inherit; font-style:normal; color:#9dabc2;
+  text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.want-hint{text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.mkt-empty{padding:14px 12px; border-radius:14px; border:1px dashed rgba(255,255,255,.14);
+  font-weight:600; font-size:11.5px; line-height:1.5; font-family:inherit; color:#8b98ad; text-align:center}
+
+.mkt-offer{
+  display:block; width:100%; text-align:left;
+  margin:0 0 9px; padding:9px 10px 10px;
+  border-radius:16px; cursor:pointer;
+  background:linear-gradient(170deg, rgba(18,22,30,.96), rgba(9,12,17,.98));
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 14px 30px -24px #000, inset 0 1px 0 rgba(255,255,255,.06);
+  position:relative; overflow:hidden;
+  transition:transform .14s cubic-bezier(.2,.9,.25,1), border-color .2s ease, box-shadow .2s ease;
+  font:inherit; color:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+/* полоса риска слева — цветом варианта */
+.mkt-offer::before{
+  content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+  background:linear-gradient(180deg, var(--tone), transparent 85%);
+  opacity:.9;
+}
+.mkt-offer:hover{border-color:var(--tone); box-shadow:0 16px 34px -22px #000, 0 0 0 1px var(--tone) inset}
+.mkt-offer:active{transform:scale(.985)}
+
+.mkt-name{display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  padding:0 2px 7px 4px}
+.mkt-name b{font-weight:900; font-size:11.5px; line-height:1; font-family:inherit; letter-spacing:.14em; text-transform:uppercase; color:#e9eef8}
+.mkt-name em{font-weight:900; font-size:10.5px; line-height:1; font-family:inherit; font-style:normal; color:var(--tone); letter-spacing:.02em;
+  font-variant-numeric:tabular-nums}
+
+.mkt-duel{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px}
+.mkt-side{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:7px 6px 8px; border-radius:13px; min-width:0;
+  background:linear-gradient(165deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+  border:1px solid rgba(255,255,255,.12);
+  position:relative;
+}
+.mkt-side.mine{
+  border-color:rgba(74,163,255,.55);
+  background:linear-gradient(165deg, rgba(34,86,168,.42), rgba(10,18,34,.72));
+  box-shadow:0 0 22px -12px #4aa3ff, inset 0 1px 0 rgba(160,205,255,.18);
+}
+.mkt-side.goal{
+  border-color:var(--tone);
+  background:linear-gradient(165deg, rgba(255,255,255,.07), rgba(12,10,14,.72));
+  box-shadow:0 0 22px -12px var(--tone), inset 0 1px 0 rgba(255,255,255,.16);
+}
+.mkt-art{display:flex; align-items:center; justify-content:center; width:100%; height:36px; overflow:hidden}
+.mkt-art svg{max-width:100%; max-height:36px; width:auto; height:100%; display:block}
+.mkt-side u{
+  text-decoration:none; font-weight:800; font-size:10px; line-height:1.15; font-family:inherit; color:#dbe4f2; text-align:center;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.mkt-side.mine u{color:#cfe4ff}
+.mkt-side s{text-decoration:none; font-weight:900; font-size:10px; line-height:1; font-family:inherit; color:#93a2b8; font-variant-numeric:tabular-nums}
+.mkt-side.goal s{color:var(--tone)}
+
+/* VS по центру — градиентная надпись со свечением, как на референсе */
+.mkt-vs{
+  font-weight:900; font-size:12.5px; line-height:1; font-family:inherit; font-style:italic; letter-spacing:.02em;
+  background:linear-gradient(160deg,#8fd0ff,#ffd76a 70%,#ff8a3d);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 8px rgba(255,200,120,.45));
+  padding:0 1px;
+}
+
+/* на узких экранах цена и имя остаются в одну строку — просто мельче */
+@media (max-width:340px){
+  .want-line .want-chip{height:44px; font-size:11.5px}
+  .mkt-name b{font-size:10.5px}
+  .mkt-side u{font-size:9px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .mkt-offer:active, .want-line .want-chip:active, .want-line .want-chip.on{transform:none}
+}
+</style>
+
+<style id="fx264css">
+/* =========================================================
+   4.64 · УСИЛЕНИЕ КИНО В АПГРЕЙДЕ
+   Те же восемь приёмов 4.63, но с увеличенной амплитудой и временем:
+   на телефоне 4.63 читалось как «ничего не произошло».
+   ========================================================= */
+
+/* ---------- 2. ВЕСЫ: чаша цели проседает и качается пружиной ---------- */
+.up.fx263-weigh #slotSrc{animation:fx264WeighS .9s cubic-bezier(.22,.9,.3,1) 1 both}
+.up.fx263-weigh #slotDst{animation:fx264WeighD .9s cubic-bezier(.22,.9,.3,1) 1 both}
+@keyframes fx264WeighS{
+  0%{transform:translateY(0) rotate(0)}
+  22%{transform:translateY(calc(var(--fx-weigh,6px) * -.75)) rotate(-2.6deg)}
+  52%{transform:translateY(calc(var(--fx-weigh,6px) * -.5)) rotate(-1.8deg)}
+  76%{transform:translateY(calc(var(--fx-weigh,6px) * -.62)) rotate(-2.1deg)}
+  100%{transform:translateY(0) rotate(0)}
+}
+@keyframes fx264WeighD{
+  0%{transform:translateY(0) rotate(0)}
+  22%{transform:translateY(var(--fx-weigh,6px)) rotate(2.6deg)}
+  46%{transform:translateY(calc(var(--fx-weigh,6px) * .62)) rotate(1.6deg)}
+  64%{transform:translateY(calc(var(--fx-weigh,6px) * .9)) rotate(2.1deg)}
+  84%{transform:translateY(calc(var(--fx-weigh,6px) * .74)) rotate(1.8deg)}
+  100%{transform:translateY(0) rotate(0)}
+}
+/* само «коромысло» колеса тоже откликается — чуть проседает вниз */
+.up.fx263-weigh .circle-wrap{animation:fx264Yoke .9s cubic-bezier(.22,.9,.3,1) 1 both}
+@keyframes fx264Yoke{
+  0%{transform:translateY(0)}
+  22%{transform:translateY(calc(var(--fx-weigh,6px) * .35))}
+  60%{transform:translateY(calc(var(--fx-weigh,6px) * -.18))}
+  100%{transform:translateY(0)}
+}
+
+/* ---------- 4. НАГРЕВ КАРТОЧКИ РИСКА: тлеющий ореол по всему периметру ---------- */
+#slotDst{transition:box-shadow .25s ease, border-color .25s ease}
+#slotDst.fx263-hot::before{
+  content:''; position:absolute; inset:0; border-radius:inherit; z-index:0;
+  pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 110%, var(--fx-risk,rgba(255,138,61,.7)), transparent 68%);
+  opacity:.55; animation:fx264EmberGlow 1.15s ease-in-out infinite alternate;
+}
+@keyframes fx264EmberGlow{from{opacity:.22}to{opacity:.85}}
+/* тлеющая точка — крупнее, с крестом искр */
+#slotDst.fx263-hot::after{
+  width:9px;height:9px;right:8px;top:7px;
+  background:radial-gradient(circle,#fff3d0,#ff8a3d 60%,#c93a00);
+  box-shadow:0 0 14px 4px rgba(255,138,61,.8);
+  animation:fx264Ember 1.1s ease-in-out infinite alternate;
+}
+@keyframes fx264Ember{from{opacity:.35;transform:scale(.78)}to{opacity:1;transform:scale(1.12)}}
+/* подпись риска — отдельным бейджем на карточке цели */
+.fx264-risk{
+  /* слот обрезает всё выходящее (overflow:hidden), поэтому бейдж — внутри,
+     в левом верхнем углу, поверх арта */
+  position:absolute; left:5px; top:5px; transform:none;
+  padding:2px 5px; border-radius:7px; max-width:calc(100% - 10px);
+  overflow:hidden; text-overflow:ellipsis;
+  font-weight:900; font-size:8px; line-height:1.5; font-family:inherit;
+  letter-spacing:.06em; text-transform:uppercase;
+  color:#1a0d02; white-space:nowrap; z-index:6; pointer-events:none;
+  background:linear-gradient(92deg,#ffd76a,#ff8a3d);
+  box-shadow:0 6px 16px -8px rgba(255,138,61,.95);
+  animation:fx264RiskIn .34s cubic-bezier(.2,1.5,.3,1) 1 both;
+}
+@keyframes fx264RiskIn{from{opacity:0; transform:translateY(-6px)}to{opacity:1; transform:translateY(0)}}
+
+/* ---------- 6. СЛИЯНИЕ: ударная волна, красная волна провала ---------- */
+.fx264-shock{
+  position:fixed; z-index:119; pointer-events:none;
+  width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%;
+  border:2px solid rgba(255,236,180,.9);
+  box-shadow:0 0 26px 2px rgba(255,210,110,.55);
+  animation:fx264Shock .72s cubic-bezier(.2,.7,.2,1) 1 both;
+}
+@keyframes fx264Shock{
+  0%{transform:scale(.35); opacity:0}
+  18%{opacity:.95}
+  100%{transform:scale(9); opacity:0}
+}
+.up.fx264-fail{animation:fx264Shake .62s cubic-bezier(.36,.07,.19,.97) 1 both}
+@keyframes fx264Shake{
+  0%,100%{transform:translateX(0)}
+  12%{transform:translateX(-7px)}
+  26%{transform:translateX(6px)}
+  40%{transform:translateX(-5px)}
+  56%{transform:translateX(4px)}
+  72%{transform:translateX(-2px)}
+  86%{transform:translateX(1px)}
+}
+.up.fx264-fail #slotSrc{
+  box-shadow:inset 0 0 0 2px rgba(255,70,90,.85), 0 0 32px -6px rgba(255,60,80,.9) !important;
+}
+.up.fx264-fail #slotSrc::after{
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:4;
+  background:radial-gradient(circle at 50% 50%, rgba(255,55,75,.8), rgba(255,40,60,.25) 62%, transparent 78%);
+  animation:fx264FailWave .62s ease-out 1 both;
+}
+@keyframes fx264FailWave{0%{opacity:0; transform:scale(.7)}30%{opacity:1}100%{opacity:0; transform:scale(1.12)}}
+
+/* печать владельца — крупнее и с доворотом */
+.fx263-stamp{width:38px;height:38px;font-size:19px;right:7px;bottom:7px;
+  left:auto; top:auto; margin:0;
+  border-width:2.2px; background:rgba(20,14,4,.22);
+  box-shadow:0 0 30px -2px rgba(255,205,90,.95), inset 0 0 16px -6px rgba(255,240,190,.8)}
+@keyframes fx263StampK{
+  0%{transform:scale(2.2) rotate(-24deg);opacity:0}
+  42%{transform:scale(.86) rotate(-8deg);opacity:1}
+  66%{transform:scale(1.1) rotate(-9deg)}
+  82%{transform:scale(.97) rotate(-8deg)}
+  100%{transform:scale(1) rotate(-8deg);opacity:1}
+}
+
+/* ---------- 5. ЗАРЯДЫ МОДУЛЕЙ: искра влетает в счётчик ---------- */
+.mod-btn{position:relative}
+.mcnt.fx263-count{animation:fx264Count .46s cubic-bezier(.2,1.6,.3,1) 1 both}
+@keyframes fx264Count{
+  0%{transform:scale(1)}
+  35%{transform:scale(1.42)}
+  60%{transform:scale(.92)}
+  100%{transform:scale(1)}
+}
+.mcnt{position:relative}
+.mcnt.fx264-spark::after{
+  content:''; position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px;
+  border-radius:50%; background:radial-gradient(circle,#fff6d0,#ffd740 55%,transparent 72%);
+  box-shadow:0 0 14px 3px rgba(255,215,64,.85);
+  animation:fx264Spark .5s ease-out 1 both;
+}
+@keyframes fx264Spark{
+  0%{transform:scale(.4); opacity:0}
+  30%{opacity:1}
+  100%{transform:scale(2.6); opacity:0}
+}
+
+/* ---------- 9. СМЕНА ЦЕЛИ: приходит сверху с двумя отскоками ---------- */
+@keyframes fx263Swap{
+  0%{transform:translateY(-30px) scale(.9);opacity:0}
+  46%{transform:translateY(6px) scale(1.03);opacity:1}
+  68%{transform:translateY(-4px) scale(.995)}
+  84%{transform:translateY(2px) scale(1.005)}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+#slotDst.fx263-swap{animation-duration:.62s; box-shadow:0 0 34px -8px rgba(120,190,255,.85)}
+
+/* ---------- 10. «ДЕРЖИ, ЧТОБЫ ПОВЫСИТЬ»: видно, что просят удержать ---------- */
+#btnUp.fx263-hold{
+  filter:brightness(1.10) saturate(1.15);
+  transform:scale(.985);
+  transition:transform .12s ease, filter .12s ease;
+}
+/* 4.64: круглое кольцо внутри широкой кнопки читалось плохо — заливка шла
+   кругом по центру, а надпись «ДЕРЖИ» налезала на него. Теперь это полоса,
+   которая заполняет кнопку слева направо — как заряд. */
+.fx263-ring{inset:0; border-radius:inherit; overflow:hidden;
+  background:linear-gradient(90deg,
+    rgba(255,226,140,.72) 0%, rgba(255,200,70,.55) calc(var(--p,0) * 100%),
+    rgba(255,255,255,.06) calc(var(--p,0) * 100%));
+  mix-blend-mode:screen;
+  box-shadow:inset 0 0 0 2px rgba(255,240,190,.55);
+}
+#btnUp.fx263-hold::after{
+  content:'ДЕРЖИ'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:13px; line-height:1; font-family:inherit; letter-spacing:.18em; color:#fff;
+  text-shadow:0 0 3px #000, 0 1px 2px #000, 0 0 14px rgba(255,200,80,.95);
+  pointer-events:none; z-index:5;
+  animation:fx264HoldPulse .6s ease-in-out infinite alternate;
+}
+@keyframes fx264HoldPulse{from{opacity:.55}to{opacity:1}}
+#btnUp.fx264-done{animation:fx264Done .48s cubic-bezier(.2,1.5,.3,1) 1 both}
+@keyframes fx264Done{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.06)}
+  100%{transform:scale(1)}
+}
+
+/* ---------- уважение к настройке ---------- */
+@media (prefers-reduced-motion: reduce){
+  .up.fx263-weigh .circle-wrap,.up.fx264-fail,
+  .up.fx264-fail #slotSrc::after,.mcnt.fx264-spark::after{animation:none !important}
+  #slotDst.fx263-hot::before,#slotDst.fx263-hot::after{animation:none !important; opacity:.8}
+  .fx264-shock{display:none !important}
+  #btnUp.fx263-hold::after{animation:none}
+}
+</style>
 </body>
 </html>
