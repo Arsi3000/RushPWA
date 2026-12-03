@@ -8892,7 +8892,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.64.0';
+const VERSION = '4.65.0';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -23287,7 +23287,22 @@ function renderAbout(){
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
     </div>
-        <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.18),rgba(255,45,155,.12));border:1px solid rgba(255,215,64,.45)">
+        <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(120,200,255,.18),rgba(120,255,214,.10));border:1px solid rgba(120,200,255,.45)">
+      <b style="color:#cfe8ff">Что нового в 4.65.0 · Апгрейд без наездов и дёрганья</b><br>
+      <b>Цена всегда видна.</b> У карточки скина теперь жёсткая сетка: полоса арта одной
+      высоты (54 px), имя не больше двух строк, а цена живёт в собственной полосе у нижней
+      кромки — поверх неё не ляжет ни ствол, ни нож, ни печать. Высокий риск помечен
+      оранжевым «▲ риск» там же, у цены.<br>
+      <b>Ничего не прыгает.</b> Обе карточки тянутся до высоты ряда и держат место под две
+      строки имени, поэтому пара «ставка ↔ цель» не меняет размер при смене скина. Колонки
+      апгрейда стали строго равными — длинное имя больше не сжимает колесо. Подсказка под
+      чипами, строка итога и «Очистить ставку» держат своё место, а «Серия неудач» и «Ещё
+      раз» раскрываются высотой, а не щелчком.<br>
+      <b>Мелочи.</b> На узком экране названия и редкость переносятся, а не обрезаются
+      многоточием; «Второй шанс» перестал быть «Второй ш…»; под нижними иконками появилась
+      мягкая подложка — текст страницы больше не просвечивает сквозь навигацию.<br>
+    </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.18),rgba(255,45,155,.12));border:1px solid rgba(255,215,64,.45)">
       <b style="color:#ffe9a8">Что нового в 4.64.0 · Апгрейд: одна строка и рынок вместо цифр</b><br>
       <b>Верх.</b> Множители и проценты собраны в одну строку из шести одинаковых кнопок:
       <b>×2 ×5 ×10 | 60% 75% 90%</b>. Цвет — это риск: холодные множители спокойные,
@@ -40486,7 +40501,8 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
     if(hot && !badge){
       badge = document.createElement('span');
       badge.className = 'fx264-risk';
-      badge.textContent = 'высокий риск';
+      badge.textContent = 'риск';
+      badge.title = 'высокий риск: шанс ниже 55 %';
       dst.appendChild(badge);
     } else if(!hot && badge){ badge.parentNode.removeChild(badge); }
   }
@@ -41015,6 +41031,193 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
   #slotDst.fx263-hot::before,#slotDst.fx263-hot::after{animation:none !important; opacity:.8}
   .fx264-shock{display:none !important}
   #btnUp.fx263-hold::after{animation:none}
+}
+</style>
+<style id="slot64css">
+/* =========================================================
+   4.65 · АПГРЕЙД: КАРТОЧКА СКИНА БЕЗ НАЕЗДОВ
+   Играло так: арт приходил то вектором, то png с другими пропорциями,
+   и у высокого ствола он налезал на цену — она оказывалась под картинкой.
+   Теперь у карточки жёсткая сетка: полоса арта одной высоты, имя не больше
+   двух строк, а цена живёт в собственной полосе у нижней кромки.
+   ========================================================= */
+#slotSrc, #slotDst{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:9px 7px 30px; min-height:172px;
+  /* обе карточки тянутся до высоты ряда: пара «ставка ↔ цель» не меняет
+     размер при смене скина, поэтому ничего не дёргается */
+  align-self:stretch;
+}
+/* полоса арта: всегда 54 px по высоте, ширина — по пропорциям картинки.
+   Что бы ни пришло (png или вектор), выше и ниже он не полезет. */
+#slotSrc > svg, #slotDst > svg,
+#slotSrc > .weapon-img, #slotDst > .weapon-img{
+  flex:0 0 auto; height:54px; width:auto; max-width:100%; max-height:54px;
+  object-fit:contain; display:block; margin-bottom:1px;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.7));
+}
+/* имя — максимум две строки, дальше многоточие; редкость — одна строка */
+#slotSrc .nm, #slotDst .nm{
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden; max-width:100%; line-height:1.16;
+}
+#slotSrc .slot-rt, #slotDst .slot-rt{
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+}
+/* ЦЕНА — своя полоса по нижней кромке карточки.
+   Поверх неё не может лечь арт: полоса с плотным фоном и своим слоем. */
+#slotSrc .val, #slotDst .val{
+  position:absolute; left:0; right:0; bottom:0; height:23px;
+  display:flex; align-items:center; justify-content:flex-end;
+  padding:0 9px 0 6px;
+  font-variant-numeric:tabular-nums; letter-spacing:.03em;
+  font-weight:900; color:#ffd08a;
+  background:linear-gradient(180deg, rgba(7,10,15,0), rgba(7,10,15,.88) 46%, rgba(7,10,15,.97));
+  border-top:1px solid rgba(255,255,255,.10);
+  border-radius:0 0 13px 13px;
+  z-index:3; pointer-events:none;
+}
+/* пустая карточка: цены нет и нижняя полоса не нужна */
+#slotSrc[data-empty="1"], #slotDst[data-empty="1"]{padding-bottom:10px}
+
+/* бейдж риска — тоже в нижней полосе, слева от цены: по арту больше не ездит */
+.fx264-risk{
+  position:absolute; left:8px; bottom:0; top:auto; height:23px;
+  display:flex; align-items:center; gap:3px;
+  padding:0; max-width:calc(100% - 62px);
+  background:none; box-shadow:none;
+  color:#ffa457; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-weight:900; font-size:9px; line-height:1; font-family:inherit;
+  letter-spacing:.05em; text-transform:uppercase;
+  z-index:4; pointer-events:none;
+  animation:fx264RiskIn .3s ease-out 1 both;
+}
+.fx264-risk::before{content:'▲'; font-size:7px; transform:translateY(-.5px); opacity:.9}
+@keyframes fx264RiskIn{from{opacity:0}to{opacity:1}}
+
+/* печать владельца — над полосой цены, справа */
+.fx263-stamp{right:6px; bottom:27px;}
+
+/* ---------- стабильность: ничего не дёргается при смене данных ---------- */
+/* подсказка под чипами держит три строки — блок ниже не прыгает от длины текста */
+.want-hint{
+  min-height:calc(3 * 1.4em);
+  display:flex; align-items:center; justify-content:center;
+  padding:2px 2px 0; margin:6px 0 4px;
+}
+/* «Очистить ставку» занимает своё место всегда: появление кнопки не толкает модификаторы */
+#stakeClear[hidden]{display:block !important; visibility:hidden; pointer-events:none}
+/* итоговая строка — до трёх строк места */
+.up-last{min-height:calc(3 * 1.35em)}
+/* серия неудач и блок «Ещё раз» раскрываются высотой, а не щелчком */
+#tensionBar{overflow:hidden; max-height:90px;
+  transition:max-height .3s cubic-bezier(.3,.9,.3,1), opacity .24s ease,
+             margin .3s ease, padding .3s ease}
+#tensionBar[hidden]{display:block !important; max-height:0; opacity:0;
+  margin-top:0; margin-bottom:0; padding-top:0; padding-bottom:0; border-width:0}
+#upAgainBox{overflow:hidden; transition:max-height .28s cubic-bezier(.3,.9,.3,1), opacity .22s ease}
+#upAgainBox[hidden]{display:flex !important; max-height:0; opacity:0; margin-top:0 !important;
+  overflow:hidden; pointer-events:none}
+#upAgainBox:not([hidden]){max-height:66px; opacity:1}
+
+/* на узком экране карточка ниже, но сетка та же */
+@media (max-width:360px){
+  #slotSrc, #slotDst{padding:8px 6px 28px; min-height:160px; gap:4px}
+  #slotSrc > svg, #slotDst > svg,
+  #slotSrc > .weapon-img, #slotDst > .weapon-img{height:48px; max-height:48px}
+  #slotSrc .val, #slotDst .val, .fx264-risk{height:22px}
+  .fx263-stamp{bottom:26px; width:30px; height:30px; font-size:15px}
+}
+@media (prefers-reduced-motion: reduce){
+  #tensionBar, #upAgainBox{transition:none}
+}
+</style>
+<style id="polish265">
+/* =========================================================
+   4.65 · МЕЛОЧИ, КОТОРЫЕ ЧИТАЛИСЬ КАК БАГ
+   ========================================================= */
+
+/* ---------- 0. СЕТКА АПГРЕЙДА: колонки строго равные ----------
+   Было `1fr auto 1fr`: доля `1fr` не может стать уже своего содержимого,
+   поэтому карточка с длинным именем раздувалась и сжимала колесо —
+   при смене цели всё переезжало на несколько пикселей.
+   `minmax(0,1fr)` снимает это ограничение: карточки всегда одной ширины. */
+.up{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important}
+#slotSrc, #slotDst{min-width:0}
+
+/* ---------- 1. НИЖНЯЯ ПОЛОСА: мягкая подложка ----------
+   В 4.62 у полосы убрали фон (только иконки), и текст страницы
+   просвечивал сквозь иконки — выглядело как наложение.
+   Теперь под иконками мягкая тень-градиент: она не «коробка»,
+   но текст под ней гаснет. */
+#bottomNav::before{
+  content:''; position:absolute; z-index:-1; pointer-events:none;
+  left:-60vw; right:-60vw; bottom:calc(-1 * (9px + var(--sab, 0px))) ; height:calc(100% + 30px);
+  background:linear-gradient(180deg,
+    rgba(7,9,13,0) 0%, rgba(7,9,13,.55) 34%, rgba(7,9,13,.88) 62%, rgba(7,9,13,.97) 100%);
+}
+
+/* ---------- 2. КАРТОЧКА СКИНА: текст влезает ---------- */
+#slotSrc .nm, #slotDst .nm{overflow-wrap:anywhere; hyphens:auto;
+  /* место под две строки зарезервировано: карточка не меняет высоту,
+     когда у одного скина имя короче, чем у другого */
+  min-height:calc(2 * 1.16em)}
+#slotSrc .slot-rt, #slotDst .slot-rt{
+  font-size:clamp(8.5px, 2.5vw, 11px); letter-spacing:.02em;
+  overflow-wrap:anywhere;
+}
+/* совсем узко: редкость переносится на две строки, а не рвётся многоточием */
+@media(max-width:380px){
+  #slotSrc .slot-rt, #slotDst .slot-rt{
+    white-space:normal; overflow:visible; text-overflow:clip;
+    font-size:8px; line-height:1.06; letter-spacing:0; max-height:2.15em;
+  }
+  #slotSrc .nm, #slotDst .nm{font-size:10.5px}
+}
+
+/* цена и бейдж риска уживаются и на узкой карточке */
+@media(max-width:400px){
+  #slotSrc .val, #slotDst .val{font-size:11px; padding-right:7px}
+  .fx264-risk{font-size:8.5px; left:7px; max-width:calc(100% - 54px)}
+  .fx264-risk::before{font-size:6.5px}
+}
+
+/* совсем узкая карточка (≤360): слово «риск» не влезает — остаётся только знак */
+@media(max-width:360px){
+  .fx264-risk{font-size:0; letter-spacing:0; overflow:visible}
+  .fx264-risk::before{font-size:9px; opacity:.95}
+}
+
+/* ---------- 3. МОДИФИКАТОРЫ: название без многоточия ---------- */
+.mod-btn b{
+  white-space:normal; overflow:visible; text-overflow:clip;
+  line-height:1.12; display:block;
+  font-size:clamp(10px, 3vw, 12px);
+}
+.mod-btn{align-items:center; justify-content:flex-start; gap:2px}
+.mod-btn span{line-height:1.14}
+@media(max-width:380px){
+  .mod-btn{padding:8px 4px}
+  .mod-btn span{font-size:10px}
+  .mod-btn .cost{font-size:10px}
+}
+
+/* ---------- 4. ЧИПЫ: подпись не съезжает на узком ---------- */
+@media(max-width:360px){
+  .want-line .want-chip{font-size:12px; letter-spacing:-.3px; height:44px}
+  .want-div{margin:5px 0}
+}
+
+/* ---------- 5. ПРЕДЛОЖЕНИЯ РЫНКА: имя цели в одну строку с многоточием ---------- */
+.mkt-side u{display:block; max-width:100%}
+.mkt-side s{font-variant-numeric:tabular-nums}
+
+/* ---------- 6. КОЛЕСО: подпись статуса не растягивает центр ---------- */
+#pctCap{max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+/* ---------- 7. Общий приятный ритм: цены и счётчики не дёргаются ---------- */
+#coins, #dustVal, #tokVal, .val, .mkt-side s, .cost, #pctTxt, .pct{
+  font-variant-numeric:tabular-nums;
 }
 </style>
 </body>
