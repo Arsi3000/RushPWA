@@ -8892,7 +8892,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.65.0';
+const VERSION = '4.65.1';
 const BUILD   = '2026-11-28';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12352,8 +12352,11 @@ function processCaseQueue(){
   /* характер кейса видно и по ленте: подпись стиля под рулеткой */
   const rlw = $('#rlFrame') || track.parentElement;
   if(rlw){ rlw.dataset.spin = style.key; }
+  /* 4.65.1: подпись «прокрутка: быстрая/шторм» убрана по просьбе — она
+     ничего не сообщала игроку и висела поверх кадра ленты. Характер кейса
+     остаётся в data-spin (по нему работают стили ленты). */
   const cap = $('#rlSpinCap');
-  if(cap) cap.textContent = 'прокрутка: ' + style.name;
+  if(cap){ cap.textContent = ''; cap.hidden = true; }
 
   /* 4.13.3: шаг ленты меряем в DOM. Раньше стояло жёстко 112 px, а
      [data-spin="heavy"] делает ячейку 120 — у blood/emerald/elite/obsidian
@@ -41219,6 +41222,41 @@ body.fx-soft .case.sel::after{animation-duration:5s;opacity:.5}
 #coins, #dustVal, #tokVal, .val, .mkt-side s, .cost, #pctTxt, .pct{
   font-variant-numeric:tabular-nums;
 }
+</style>
+<style id="pick65css">
+/* =========================================================
+   4.65.1 · ОКНО ВЫБОРА: ЦЕНА И ШАНС ПОВЕРХ АРТА
+   Играло так: цена стояла в углу карточки полупрозрачной плашкой без слоя,
+   а ствол рисовался позже и ложился сверху — цифру закрывал кончик дула.
+   Теперь плашки непрозрачные и лежат выше арта.
+   ========================================================= */
+.card .pr{
+  z-index:6;
+  background:linear-gradient(180deg, rgba(10,14,20,.94), rgba(6,9,13,.97)) !important;
+  border:1px solid rgba(255,208,138,.35);
+  box-shadow:0 4px 12px -6px #000, inset 0 1px 0 rgba(255,255,255,.10);
+  padding:2px 6px; line-height:1.25;
+  font-variant-numeric:tabular-nums;
+}
+.card .chance-chip{
+  z-index:6;
+  background:linear-gradient(180deg, rgba(10,20,14,.94), rgba(6,13,9,.97));
+  border:1px solid rgba(141,240,180,.38);
+  box-shadow:0 4px 12px -6px #000, inset 0 1px 0 rgba(255,255,255,.10);
+  padding:2px 6px; line-height:1.25;
+}
+/* арт — под плашками и не вылезает на них */
+.card .gwrap{position:relative; z-index:1}
+.card .shimmer{z-index:0}
+/* у самой карточки верх картинки не должен доходить до плашки:
+   оставляем под неё полосу слева и справа */
+#pickGrid .card{overflow:hidden}
+/* арт начинается НИЖЕ плашек цены и шанса: ствол больше не подлезает под цифру */
+#pickGrid .card .gwrap{padding:0 6px; margin-top:16px}
+#pickGrid .card .shimmer{top:22px}
+
+/* подпись характера прокрутки больше не показываем ни при каких условиях */
+#rlSpinCap{display:none !important}
 </style>
 </body>
 </html>
