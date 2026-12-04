@@ -5638,8 +5638,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         <div class="rl-spin-cap" id="rlSpinCap"></div>
       </div>
       <!-- R2: история последних 20 прокруток (CSGORoll) -->
-      <div class="rl-hist-cap" id="rollHistCap" hidden><span>Последние</span><i>прокрутки</i></div>
-      <div class="rl-hist" id="rollHist" hidden></div>
+      <!-- 4.68.0: блок «Последние прокрутки» снят совсем — игрок просил дважды -->
       <div class="sec-cap" id="casesCap"><span>Кейсы</span><i>цена за открытие</i></div>
       <div class="cases" id="casesList"></div>
       <button class="cases-next" id="casesNext" hidden>
@@ -5711,6 +5710,8 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
               <div class="cap" id="pctCap" hidden></div>
             </div>
           </div>
+          <!-- 4.68.0: заряды разгона и второй шанс видны у самого колеса -->
+          <div class="up-marks" id="upMarks" hidden aria-hidden="true"></div>
           <button class="btn-up" id="btnUp" disabled>Апгрейд</button>
         </div>
 
@@ -8851,7 +8852,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.67.0';
+const VERSION = '4.68.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -14916,10 +14917,20 @@ function renderSlots(){
     sA.className = 'slot filled ' + R.cls;
     sA.dataset.rarity = first.r;             /* 3.12.0 */
     sA.style.setProperty('--c', R.color);
-    sA.innerHTML = `${svgWeapon(first)}
-      <div class="nm">${stake.length > 1 ? stake.length + ' скина' : first.n}</div>
-      <div class="rt slot-rt">${stake.length > 1 ? 'суммарная ставка' : R.name}</div>
-      <div class="val">${total.toLocaleString('ru-RU')}</div>`;
+    /* 4.68.0: если в ставке 2–3 скина, в рамке видны ВСЕ миниатюры, а не
+       только последняя — игрок с одного взгляда видит, что поставил. */
+    const many = stake.length > 1;
+    const arts = many
+      ? '<div class="stake-stack">' + stake.slice(0, 3).map(it=>{
+          const Rs = RAR[it.skin.r] || RAR.common;
+          return '<i class="stake-mini" style="--c:' + Rs.color + '">' + svgWeapon(it.skin) + '</i>';
+        }).join('') + '</div>'
+      : svgWeapon(first);
+    sA.innerHTML = arts + `
+      <div class="nm">${many ? stake.length + ' скина' : first.n}</div>
+      <div class="rt slot-rt">${many ? 'суммарная ставка' : R.name}</div>
+      <div class="val">${total.toLocaleString('ru-RU')}</div>`
+      + (upShieldOn ? '<div class="slot-mod" title="Щит включён — скины вернутся">🛡</div>' : '');
   } else {
     sA.className = 'slot';
     delete sA.dataset.rarity;
@@ -14952,6 +14963,17 @@ function renderSlots(){
     sB.innerHTML = `<div class="plus">+</div><div class="cap">Цель апгрейда</div>`;
   }
 
+  /* 4.68.0: разгон — сегменты у колеса, второй шанс — значок «2×» */
+  const marks = $('#upMarks');
+  if(marks){
+    const bst = upBoostCount | 0;
+    let h = '<div class="um-boost' + (bst ? ' on' : '') + '" title="Разгон: +' + (bst * 5) + ' п.п.">';
+    for(let i = 0; i < 3; i++) h += '<i class="um-pip' + (i < bst ? ' on' : '') + '"></i>';
+    h += '</div>';
+    if(upLuckyOn) h += '<div class="um-lucky" title="Второй шанс: перезапуск при провале">2×</div>';
+    marks.innerHTML = h;
+    marks.hidden = !(bst || upLuckyOn);
+  }
   renderWant();
   renderMods();
   /* 4.5.0: кнопка очистки видна только когда в ставке что-то есть */
@@ -16974,6 +16996,9 @@ function upAgainClear(){
 /* история прокруток кейсов: последние 20, только в памяти сессии */
 const SROLLS = [];
 function rollHistPush(skin, val){
+  /* 4.68.0: блока «Последние прокрутки» больше нет. Функцию оставляем пустой:
+     на неё ссылается код открытия кейса. */
+  return;
   try{
     SROLLS.unshift({n: skin.n, v: val, r: skin.r, mine: true});
     if(SROLLS.length > 20) SROLLS.pop();
@@ -41593,5 +41618,374 @@ body.thm-toon #bottomNav::before{
 body.thm-toon .bn-item{ color:#5d5073 !important }
 body.thm-toon .bn-item.active{ color:#d8156b !important }
 </style>
+<!-- 4.68.0: правки по замечаниям игрока — отдельным слоем ПОСЛЕ themeCSS,
+     чтобы не переписывать 700 правил тем: только точечные перекрытия. -->
+<style id="themeFix">
+/* ---------- 0. ПРОКРУТКИ УБРАТЬ ВЕЗДЕ ----------
+   Полосы прокрутки в игре не нужны: контент либо влезает, либо листается
+   пальцем. Это же правило убирает и след «Последних прокруток». */
+html{ scrollbar-width:none !important; -ms-overflow-style:none !important }
+html::-webkit-scrollbar, body::-webkit-scrollbar,
+*::-webkit-scrollbar{ width:0 !important; height:0 !important; display:none !important }
+#rollHist, #rollHistCap{ display:none !important }
+
+/* ---------- 1. АПГРЕЙД ДЛЯ ВСЕХ ТЕМ ---------- */
+/* 1.1 миниатюры всей ставки: 1 скин — крупно, 2–3 — стопкой */
+.stake-stack{ display:flex; align-items:flex-end; justify-content:center; gap:5px;
+  width:100%; margin-bottom:2px }
+.stake-mini{ display:flex; align-items:center; justify-content:center;
+  flex:1 1 0; min-width:0; height:46px; border-radius:9px; position:relative;
+  background:rgba(var(--w-rgb),.05); border-bottom:3px solid var(--c,#8b93a7) }
+.stake-mini > svg, .stake-mini > .weapon-img{ max-width:100%; max-height:38px;
+  width:auto; height:auto; display:block; object-fit:contain }
+/* 1.2 щит на рамке ставки */
+.slot-mod{ position:absolute; left:6px; top:6px; z-index:4; display:flex;
+  align-items:center; justify-content:center; width:24px; height:24px; border-radius:9px;
+  font-size:13px; line-height:1; pointer-events:none;
+  background:rgba(74,163,255,.18); border:1px solid rgba(120,190,255,.7);
+  box-shadow:0 0 10px -2px rgba(120,190,255,.9) }
+/* 1.3 метки у колеса: сегменты разгона и «2×» */
+.up-marks{ display:flex; align-items:center; justify-content:center; gap:7px; min-height:0 }
+.up-marks[hidden]{ display:none !important }
+.um-boost{ display:flex; gap:3px; align-items:center }
+.um-pip{ width:14px; height:6px; border-radius:3px; display:block;
+  background:rgba(var(--w-rgb),.12); border:1px solid rgba(var(--w-rgb),.16) }
+.um-pip.on{ background:linear-gradient(90deg,#ffd166,#ff8a28); border-color:#ffb02e;
+  box-shadow:0 0 8px -1px rgba(255,176,46,.95) }
+.um-lucky{ display:flex; align-items:center; justify-content:center; height:18px; padding:0 7px;
+  border-radius:9px; font-size:11px; font-weight:900; letter-spacing:.02em;
+  color:#bff3ff; background:rgba(74,163,255,.16); border:1px solid rgba(120,190,255,.65);
+  box-shadow:0 0 10px -2px rgba(120,190,255,.85) }
+/* 1.4 вставка оружия в рамку цели с хлопком */
+@keyframes upClap{
+  0%{ transform:scale(.55); filter:brightness(2.4) saturate(1.5) }
+  55%{ transform:scale(1.18); filter:brightness(1.3) }
+  78%{ transform:scale(.97) }
+  100%{ transform:scale(1); filter:none }
+}
+.up-clap-slot{ animation:upClap .44s cubic-bezier(.2,1.3,.3,1) 1 both }
+@keyframes upRing{
+  0%{ transform:translate(-50%,-50%) scale(.3); opacity:.95; border-width:3px }
+  100%{ transform:translate(-50%,-50%) scale(1.9); opacity:0; border-width:1px }
+}
+.up-ring{ position:fixed; z-index:9998; pointer-events:none; border-radius:50%;
+  border:3px solid #fff; animation:upRing .5s cubic-bezier(.2,.9,.3,1) 1 both }
+.up-flash{ position:fixed; z-index:9997; pointer-events:none; border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,255,255,0) 70%);
+  animation:upRing .42s ease-out 1 both }
+@media (prefers-reduced-motion:reduce){
+  .up-clap-slot, .up-ring, .up-flash{ animation:none !important }
+}
+
+/* =========================================================
+   2. TOON — светлее, цветнее, всё внутри бумаги
+   ========================================================= */
+/* 2.1 лента кейсов: бумага внутри бумаги, ничего не торчит за угол */
+body.thm-toon .rl-wrap{ overflow:hidden; border-radius:18px; margin-top:16px }
+body.thm-toon .roulette{
+  background:linear-gradient(180deg,#fffef9,#fff2d8) !important;
+  border:2px solid #171021 !important; border-radius:14px !important;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.9), 0 4px 0 rgba(23,16,33,.18) !important }
+body.thm-toon .roulette::before{ background:linear-gradient(90deg,#fffaf0 10%,rgba(255,250,240,0)) !important }
+body.thm-toon .roulette::after{ background:linear-gradient(270deg,#fffaf0 10%,rgba(255,250,240,0)) !important }
+/* рамка предмета в ленте — цветом редкости: раньше TOON красил все границы
+   в чёрный одной строкой, и редкость пропадала */
+body.thm-toon .rl-item{
+  background:#fff !important; border:2px solid #171021 !important;
+  border-bottom:5px solid var(--c,#8b93a7) !important; border-radius:12px !important;
+  box-shadow:0 3px 0 rgba(23,16,33,.22) !important }
+body.thm-toon .rl-item .nm{ color:#4b3f5e !important }
+body.thm-toon .rl-item .rl-val{ color:#a8451b !important }
+body.thm-toon .rl-mark{ background:linear-gradient(180deg,#ff2e88,#ffb02e) !important;
+  box-shadow:0 0 10px 1px rgba(255,46,136,.65) !important }
+body.thm-toon .rl-spin-cap{ color:#5d5073 !important }
+/* 2.2 фильтры кейсов: переносим строки, а не режем за краем бумаги */
+body.thm-toon .case-filter{ flex-wrap:wrap !important; overflow:visible !important;
+  padding:0 0 4px !important; gap:7px !important }
+body.thm-toon .case-filter button{
+  background:#fff !important; border:2px solid #171021 !important; color:#171021 !important;
+  box-shadow:0 3px 0 rgba(23,16,33,.85) !important; border-radius:12px !important }
+body.thm-toon .case-filter button.on{
+  background:linear-gradient(180deg,#ffe066,#ffc21f) !important; border-color:#171021 !important;
+  color:#171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.85) !important }
+/* 2.3 прочие полосы-скроллеры: не выезжают за бумагу */
+body.thm-toon :is(.case-action-bar,.inv-nav-bar,.inv-tools-nav,.prof-nav-capsule,#panel-diary .d-tabs){
+  background:#fffdf6 !important; border:2px solid #171021 !important;
+  border-radius:14px !important; box-shadow:0 3px 0 rgba(23,16,33,.2) !important }
+/* 2.4 кейсы и карточки — разноцветные, «анимешные» */
+body.thm-toon .case{ background:#fff !important; border:3px solid #171021 !important;
+  border-radius:16px !important; box-shadow:0 5px 0 rgba(23,16,33,.28) !important }
+body.thm-toon .case:nth-child(4n+1){ box-shadow:0 5px 0 #ffd23f, 0 5px 0 3px #171021 !important }
+body.thm-toon .case:nth-child(4n+2){ box-shadow:0 5px 0 #ff5fa2, 0 5px 0 3px #171021 !important }
+body.thm-toon .case:nth-child(4n+3){ box-shadow:0 5px 0 #4cc9f0, 0 5px 0 3px #171021 !important }
+body.thm-toon .case:nth-child(4n+4){ box-shadow:0 5px 0 #8ce99a, 0 5px 0 3px #171021 !important }
+body.thm-toon .case .knife-tag{ background:#ffe066 !important; color:#171021 !important;
+  border:2px solid #171021 !important; border-radius:8px !important }
+body.thm-toon .sec-cap{ display:inline-block; padding:2px 10px; border-radius:10px;
+  background:#ffe066 !important; color:#171021 !important; border:2px solid #171021;
+  box-shadow:0 3px 0 rgba(23,16,33,.75) }
+/* 2.5 АПГРЕЙД: рамки белые, внутри белое, цвет — по редкости */
+body.thm-toon #slotSrc, body.thm-toon #slotDst{
+  background:#fff !important; border:3px solid #171021 !important; border-radius:16px !important;
+  box-shadow:0 4px 0 rgba(23,16,33,.25) !important }
+body.thm-toon #slotSrc[data-empty="1"], body.thm-toon #slotDst[data-empty="1"]{
+  background:#fff8e8 !important; border:3px dashed #8a7ba0 !important; box-shadow:none !important }
+body.thm-toon #slotSrc[data-empty="1"] .cap, body.thm-toon #slotDst[data-empty="1"] .cap{ color:#6b5c86 !important }
+body.thm-toon #slotSrc[data-empty="1"] .plus, body.thm-toon #slotDst[data-empty="1"] .plus{ color:#b3a4c8 !important }
+body.thm-toon #slotSrc:not([data-empty="1"]), body.thm-toon #slotDst:not([data-empty="1"]){
+  border-bottom:6px solid var(--c,#171021) !important }
+body.thm-toon #slotSrc .nm, body.thm-toon #slotDst .nm{ color:#171021 !important }
+body.thm-toon #slotSrc .slot-rt, body.thm-toon #slotDst .slot-rt{ color:#5d5073 !important }
+body.thm-toon #slotSrc .val, body.thm-toon #slotDst .val{
+  background:linear-gradient(180deg,rgba(255,255,255,0),#fffaf0 46%,#fff8e8) !important;
+  color:#a8451b !important; border-top:2px solid #171021 !important }
+body.thm-toon .stake-mini{ background:#fff !important; border:2px solid #171021 !important;
+  border-bottom:3px solid var(--c,#8b93a7) !important }
+body.thm-toon .slot-mod{ background:#e8f4ff; border:2px solid #1d6fd0; box-shadow:none }
+/* 2.6 предложения рынка в апгрейде: тоже бумага, свои цвета у сторон */
+body.thm-toon #upStats.mkt{ background:#fff8e8 !important; border:3px solid #171021 !important;
+  border-radius:18px !important; box-shadow:0 4px 0 rgba(23,16,33,.22) !important }
+body.thm-toon .mkt-head b{ background:none !important; -webkit-text-fill-color:#171021; color:#171021 !important }
+body.thm-toon .mkt-head i, body.thm-toon .mkt-empty{ color:#5d5073 !important; text-shadow:none !important }
+body.thm-toon .mkt-offer{ background:#fff !important; border:3px solid #171021 !important;
+  border-radius:14px !important; box-shadow:0 4px 0 rgba(23,16,33,.28) !important }
+body.thm-toon .mkt-offer::before{ width:5px; opacity:1 }
+body.thm-toon .mkt-name b{ color:#171021 !important }
+body.thm-toon .mkt-side{ background:#fffdf6 !important; border:2px solid #171021 !important;
+  border-radius:12px !important; box-shadow:none !important }
+body.thm-toon .mkt-side u{ color:#171021 !important }
+body.thm-toon .mkt-side s{ color:#5d5073 !important }
+body.thm-toon .mkt-side.mine{ background:#e8f4ff !important; border-color:#1d6fd0 !important }
+body.thm-toon .mkt-side.goal{ background:#fff2f8 !important }
+body.thm-toon .mkt-side.goal s{ color:#171021 !important }
+body.thm-toon .mkt-vs{ background:none !important; -webkit-text-fill-color:#d8156b;
+  color:#d8156b !important; font-style:normal; filter:none !important }
+/* 2.7 кнопки-модификаторы и чипы множителей */
+body.thm-toon .mod-btn, body.thm-toon .want-chip, body.thm-toon .stake-clear{
+  background:#fff !important; border:2px solid #171021 !important; color:#171021 !important;
+  box-shadow:0 3px 0 rgba(23,16,33,.8) !important }
+body.thm-toon .mod-btn b{ color:#171021 !important }
+body.thm-toon .want-chip.on{ background:#c9f7d2 !important; border-color:#128a3e !important;
+  color:#0f5c2c !important; box-shadow:0 3px 0 #128a3e !important }
+body.thm-toon .want-hint, body.thm-toon .mod-note, body.thm-toon .aim-tip{ color:#5d5073 !important;
+  text-shadow:none !important }
+body.thm-toon .tension-track{ background:rgba(23,16,33,.12) !important }
+/* 2.8 колесо апгрейда: белая подложка под процентом */
+body.thm-toon .circle .plate{ background:#fff !important; border:3px solid #171021 !important }
+body.thm-toon .pct{ color:#171021 !important }
+
+/* =========================================================
+   3. NEON — неоновые трубки, полные рамки, много цвета
+   ========================================================= */
+/* 3.1 срез углов отменяем: рамки снова целые */
+body.thm-neon :is(.card,.case,.sheet,.ms,.panel,.box,.inv-card,.btn-primary,.btn-up,
+                  .btn-ghost,.chip,.tab){ clip-path:none !important; border-radius:14px !important }
+/* 3.2 главный приём: рамка = стеклянная трубка — яркая сердцевина + ореол */
+body.thm-neon :is(.card,.case,.sheet,.ms,.panel,.box,.inv-card){
+  background:radial-gradient(130% 110% at 50% 0%,rgba(18,247,255,.06),rgba(5,6,10,.97) 70%) !important;
+  border:2px solid var(--tube,#12f7ff) !important;
+  box-shadow:0 0 3px var(--tube,#12f7ff), 0 0 12px -2px var(--tube,#12f7ff),
+             0 0 34px -12px var(--tube,#12f7ff),
+             inset 0 0 14px -6px var(--tube,#12f7ff) !important }
+/* цвет трубок перебирается по кругу — «неоновая вывеска», а не один циан */
+body.thm-neon .case:nth-child(5n+1){ --tube:#ff2bd6 }
+body.thm-neon .case:nth-child(5n+2){ --tube:#12f7ff }
+body.thm-neon .case:nth-child(5n+3){ --tube:#b6ff3a }
+body.thm-neon .case:nth-child(5n+4){ --tube:#ffb02e }
+body.thm-neon .case:nth-child(5n+5){ --tube:#9d6bff }
+body.thm-neon .case .crate-art{ filter:drop-shadow(0 0 10px var(--tube,#12f7ff)) saturate(1.2) !important }
+body.thm-neon .case h3{ color:#fff !important; text-shadow:0 0 6px var(--tube,#12f7ff),0 0 18px var(--tube,#12f7ff) !important }
+/* 3.3 заголовки — светящаяся трубка */
+body.thm-neon :is(h1,h2,h3,.logo){
+  color:#fff !important;
+  text-shadow:0 0 3px #fff, 0 0 9px #12f7ff, 0 0 20px #12f7ff, 0 0 44px rgba(18,247,255,.75) !important }
+body.thm-neon .sec-cap{ color:#fff !important; border-color:#ff2bd6 !important;
+  text-shadow:0 0 6px #ff2bd6, 0 0 16px #ff2bd6 !important }
+/* 3.4 лента кейсов: чёрная пластина в трубке, предметы по цвету редкости */
+body.thm-neon .roulette{
+  background:#04050b !important; border:2px solid #12f7ff !important; border-radius:16px !important;
+  box-shadow:0 0 4px #12f7ff, 0 0 16px -3px #12f7ff, 0 0 40px -14px #12f7ff,
+             inset 0 0 20px -8px #12f7ff !important }
+body.thm-neon .roulette::before{ background:linear-gradient(90deg,#04050b 10%,rgba(4,5,11,0)) !important }
+body.thm-neon .roulette::after{ background:linear-gradient(270deg,#04050b 10%,rgba(4,5,11,0)) !important }
+body.thm-neon .rl-item{
+  background:#070912 !important; border:2px solid var(--c,#12f7ff) !important;
+  border-radius:12px !important;
+  box-shadow:0 0 3px var(--c,#12f7ff), 0 0 12px -3px var(--c,#12f7ff),
+             inset 0 0 12px -5px var(--c,#12f7ff) !important }
+body.thm-neon .rl-item .nm{ color:#e2ecff !important }
+body.thm-neon .rl-item .rl-val{ color:#b6ff3a !important; text-shadow:0 0 8px rgba(182,255,58,.7) }
+body.thm-neon .rl-mark{ background:linear-gradient(180deg,#ff2bd6,#fff) !important;
+  box-shadow:0 0 12px 2px rgba(255,43,214,.9) !important }
+body.thm-neon .rl-item.hit{ box-shadow:0 0 4px #fff, 0 0 20px 2px #fff, 0 0 44px 6px #ff2bd6 !important }
+/* 3.5 кнопки — трубки */
+body.thm-neon :is(.btn-up,.btn-ghost,.chip,.tab,.snd,.profile-btn,.mod-btn,.want-chip){
+  background:rgba(18,247,255,.05) !important; border:2px solid #12f7ff !important;
+  color:#dffbff !important; border-radius:12px !important;
+  box-shadow:0 0 3px #12f7ff, 0 0 14px -4px #12f7ff, inset 0 0 12px -7px #12f7ff !important }
+body.thm-neon .btn-primary, body.thm-neon .btn-up{
+  background:rgba(255,43,214,.12) !important; border-color:#ff2bd6 !important; color:#fff !important;
+  box-shadow:0 0 4px #ff2bd6, 0 0 22px -4px #ff2bd6, inset 0 0 14px -6px #ff2bd6 !important }
+body.thm-neon .btn-primary b, body.thm-neon .btn-up b{ color:#fff !important }
+body.thm-neon .tab.on{ border-color:#ff2bd6 !important; color:#fff !important;
+  box-shadow:0 0 4px #ff2bd6, 0 0 18px -6px #ff2bd6 !important }
+/* 3.6 шапка и нижняя панель — светящиеся шины */
+body.thm-neon header{ border-bottom:2px solid #12f7ff !important;
+  box-shadow:0 0 6px #12f7ff, 0 6px 30px -14px #12f7ff !important }
+body.thm-neon #bottomNav{ border-top:2px solid #ff2bd6 !important;
+  box-shadow:0 0 6px #ff2bd6, 0 -6px 30px -14px #ff2bd6 !important }
+body.thm-neon #mainNav{ border:2px solid rgba(18,247,255,.55) !important;
+  box-shadow:0 0 5px rgba(18,247,255,.75), 0 0 26px -12px #12f7ff !important }
+body.thm-neon .tab-item.active svg, body.thm-neon .tab-item.active .tab-label{
+  color:#fff !important; filter:drop-shadow(0 0 6px #ff2bd6) drop-shadow(0 0 14px #ff2bd6) }
+/* 3.7 слоты апгрейда — трубка цветом редкости */
+body.thm-neon #slotSrc, body.thm-neon #slotDst{
+  background:#06070f !important; border:2px solid var(--c,#12f7ff) !important;
+  border-radius:14px !important;
+  box-shadow:0 0 3px var(--c,#12f7ff), 0 0 16px -4px var(--c,#12f7ff),
+             inset 0 0 16px -8px var(--c,#12f7ff) !important }
+body.thm-neon #slotSrc[data-empty="1"], body.thm-neon #slotDst[data-empty="1"]{
+  --c:#12f7ff !important; border-style:dashed !important; box-shadow:0 0 10px -6px #12f7ff !important }
+body.thm-neon #slotSrc .val, body.thm-neon #slotDst .val{
+  background:linear-gradient(180deg,rgba(6,7,15,0),rgba(6,7,15,.9) 46%,#06070f) !important;
+  color:#b6ff3a !important }
+body.thm-neon .stake-mini{ background:#080a14 !important; border:1px solid var(--c,#12f7ff) !important;
+  border-bottom:3px solid var(--c,#12f7ff) !important }
+body.thm-neon .circle .plate{ background:radial-gradient(circle,#0a0d1c,#05060a) !important;
+  border:2px solid #12f7ff !important; box-shadow:0 0 10px -2px #12f7ff, inset 0 0 18px -8px #12f7ff !important }
+body.thm-neon .pct{ color:#fff !important; text-shadow:0 0 8px #12f7ff, 0 0 22px #12f7ff }
+body.thm-neon .mod-btn{ border-width:2px !important }
+body.thm-neon .mod-btn b{ color:#fff !important; text-shadow:0 0 8px #ff2bd6 }
+/* 3.8 рынок в NEON */
+body.thm-neon #upStats.mkt{ background:rgba(6,7,15,.9) !important;
+  border:2px solid rgba(18,247,255,.5) !important; box-shadow:0 0 18px -10px #12f7ff !important }
+body.thm-neon .mkt-offer{ background:#070912 !important;
+  border:2px solid var(--tone,#12f7ff) !important;
+  box-shadow:0 0 3px var(--tone,#12f7ff), 0 0 16px -6px var(--tone,#12f7ff) !important }
+body.thm-neon .mkt-side{ background:#0a0d18 !important; border:1px solid rgba(18,247,255,.45) !important }
+body.thm-neon .mkt-side.mine{ border-color:#12f7ff !important; box-shadow:0 0 14px -5px #12f7ff !important }
+body.thm-neon .mkt-side.goal{ border-color:var(--tone,#ff2bd6) !important;
+  box-shadow:0 0 14px -5px var(--tone,#ff2bd6) !important }
+body.thm-neon .mkt-name b{ color:#fff !important }
+/* 3.9 фильтры кейсов и прочие полосы */
+body.thm-neon .case-filter button{ background:#070912 !important;
+  border:1px solid #12f7ff !important; color:#cfefff !important;
+  box-shadow:0 0 8px -4px #12f7ff !important }
+body.thm-neon .case-filter button.on{ background:rgba(255,43,214,.18) !important;
+  border-color:#ff2bd6 !important; color:#fff !important;
+  box-shadow:0 0 10px -3px #ff2bd6 !important }
+body.thm-neon :is(.case-action-bar,.inv-nav-bar,.inv-tools-nav,.prof-nav-capsule,#panel-diary .d-tabs){
+  background:#070912 !important; border:1px solid rgba(18,247,255,.45) !important;
+  box-shadow:0 0 14px -8px #12f7ff !important }
+body.thm-neon .up-marks .um-pip.on{ background:linear-gradient(90deg,#ff2bd6,#b6ff3a) !important;
+  border-color:#fff !important; box-shadow:0 0 10px -1px #ff2bd6 !important }
+body.thm-neon .um-lucky{ background:rgba(255,43,214,.14) !important; border-color:#ff2bd6 !important;
+  color:#fff !important; box-shadow:0 0 10px -2px #ff2bd6 }
+/* 3.10 сканлайны тише — они спорили с трубками */
+body.thm-neon::after{ opacity:.32 !important }
+</style>
+<script id="themeFixJS">
+/* 4.68.0: вставка оружия в рамку цели с хлопком.
+   Раньше на успехе апгрейда рамка цели просто получала контур и печать.
+   Теперь по мотивам дорогого кейса: оружие исчезает из рамки ставки,
+   летит в рамку цели и «вщёлкивается» туда с ударом — масштаб и форма
+   рамки те же, что в обычном апгрейде, ничего не увеличиваем. */
+(function(){
+  var reduce = false;
+  try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  function off(){
+    try{ return !navigator.onLine; }catch(e){ return false; }
+  }
+  function artOf(el){
+    if(!el) return null;
+    return el.querySelector('svg') || el.querySelector('.weapon-img') || el.querySelector('img');
+  }
+  function clap(dst){
+    if(!dst) return;
+    dst.classList.remove('up-clap-slot');
+    void dst.offsetWidth;
+    dst.classList.add('up-clap-slot');
+    setTimeout(function(){ dst.classList.remove('up-clap-slot'); }, 520);
+    var r = dst.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var ring = document.createElement('div');
+    ring.className = 'up-ring';
+    var d = Math.max(r.width, r.height) * 0.9;
+    ring.style.cssText = 'left:' + cx + 'px;top:' + cy + 'px;width:' + d + 'px;height:' + d + 'px';
+    document.body.appendChild(ring);
+    setTimeout(function(){ if(ring.parentNode) ring.parentNode.removeChild(ring); }, 560);
+    var fl = document.createElement('div');
+    fl.className = 'up-flash';
+    var f = Math.max(r.width, r.height) * 0.8;
+    fl.style.cssText = 'left:' + (cx - f / 2) + 'px;top:' + (cy - f / 2) + 'px;width:' + f + 'px;height:' + f + 'px';
+    document.body.appendChild(fl);
+    setTimeout(function(){ if(fl.parentNode) fl.parentNode.removeChild(fl); }, 480);
+  }
+  function insert(){
+    var src = document.getElementById('slotSrc');
+    var dst = document.getElementById('slotDst');
+    if(!src || !dst) return;
+    var from = artOf(src), to = artOf(dst);
+    if(!to){ clap(dst); return; }
+    if(reduce){
+      if(from){ from.style.opacity = '0'; }
+      to.style.opacity = '1';
+      clap(dst);
+      return;
+    }
+    var r0 = (from || src).getBoundingClientRect();
+    var r1 = to.getBoundingClientRect();
+    var w = Math.max(12, r1.width), h = Math.max(12, r1.height);
+    var c0x = r0.left + r0.width / 2, c0y = r0.top + r0.height / 2;
+    var c1x = r1.left + w / 2, c1y = r1.top + h / 2;
+
+    /* исходник исчезает из своей рамки */
+    if(from){
+      from.style.transition = 'opacity .17s ease-out, transform .17s ease-out';
+      from.style.opacity = '0';
+      from.style.transform = 'scale(.66)';
+    }
+    /* цель прячем: её оружие «прилетит» */
+    to.style.transition = 'none';
+    to.style.opacity = '0';
+
+    var ghost;
+    try{ ghost = to.cloneNode(true); }catch(e){ ghost = null; }
+    if(!ghost){ to.style.opacity = '1'; clap(dst); return; }
+    ghost.style.cssText = 'position:fixed;left:0;top:0;margin:0;pointer-events:none;z-index:9998;' +
+      'width:' + w + 'px;height:' + h + 'px;object-fit:contain;transform-origin:50% 50%;opacity:0';
+    document.body.appendChild(ghost);
+
+    var steps = [
+      { transform: 'translate(' + (c0x - w / 2) + 'px,' + (c0y - h / 2) + 'px) scale(.9) rotate(-8deg)', opacity: .35 },
+      { transform: 'translate(' + ((c0x + c1x) / 2 - w / 2) + 'px,' + (Math.min(c0y, c1y) - 46 - h / 2) + 'px) scale(1.1) rotate(3deg)', opacity: 1, offset: .62 },
+      { transform: 'translate(' + (c1x - w / 2) + 'px,' + (c1y - h / 2) + 'px) scale(1) rotate(0deg)', opacity: 1 }
+    ];
+    var fin = function(){
+      if(ghost.parentNode) ghost.parentNode.removeChild(ghost);
+      to.style.transition = 'none';
+      to.style.opacity = '1';
+      clap(dst);
+    };
+    try{
+      var an = ghost.animate(steps, { duration: 520, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'forwards' });
+      an.onfinish = fin;
+      setTimeout(function(){ if(document.body.contains(ghost)) fin(); }, 640);   /* страховка */
+    }catch(e){ fin(); }
+  }
+  window.__srUpInsert = insert;
+
+  var orig = window.__fx263Merge;
+  if(typeof orig === 'function'){
+    window.__fx263Merge = function(win){
+      try{ orig.apply(this, arguments); }catch(e){}
+      if(win){
+        try{ insert(); }catch(e){}
+      }
+    };
+  }
+})();
+</script>
+
 </body>
 </html>
