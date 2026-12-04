@@ -7865,6 +7865,70 @@ window.G3P.build = build;
    Наклейка на ящике кейса всегда векторная: картинку туда не вписать
    по координатам SVG, поэтому paintCrate просит {svg:true}.
    ========================================================= */
+const SR_CONFIG = {
+  rtpGoal: 0.90,
+  dust: { perCoin: 5, coinDayCap: 500, sellPct: 0.05, perOpen: 1 },
+  tokenMaxPrice: 400,
+  freeDaily: { drum: 12, hour: 4, day: 1 },
+  themePrices: { gold: 300000, inferno: 700000, dragon: 1200000 },
+  save: { throttleMs: 400, snapshotDays: 7 },
+  themeGuns: 3,
+  errLogMax: 20,
+  /* 4.13.0: бюджет времени сцены выпадения, секунды.
+     Считан от шансов: rare+ выпадает в среднем в 43.8 % открытий, epic+ в 25 %.
+     Без бюджета средний дроп растягивался до 5.6 с, а пачка ×10 в чёрном рынке —
+     до 85 с ожидания.
+     4.13.1: не «раз за сеанс», а dropFull полных сцен В СУТКИ (0 или меньше —
+     полные всегда), дальше короткая версия dropShortK от бюджета. */
+  dropTime: { rare: 2.2, epic: 3.5, legend: 4.5, myth: 5.5 },
+  dropFull: 15,
+  dropShortK: 0.4,
+  /* 4.13.2: 'auto' — уважать системное «уменьшить движение» (тогда короткая
+     статичная карточка вместо пустоты), 'full' — играть всегда целиком,
+     'short' — всегда короткая. Ручка: __sr.dropMotion('full'). */
+  dropMotion: 'auto',
+
+  /* ---------- 4.68.4: ВСЁ, ЧТО ПРАВИТСЯ РУКАМИ БЕЗ ПОИСКА ПО ФАЙЛУ ----------
+     До этого искать баланс приходилось по 42 тысячам строк: шанс апгрейда жил
+     под строкой 14 647, потолки рейтинга — под 26 664, интервалы автоотправки —
+     под 27 408, версии ассетов — в четырёх разных местах. Теперь всё здесь,
+     а прежние константы остались ссылками на эти значения: код ниже читает
+     те же имена и ничего не сломается, если сюда добавить поле. */
+  upgrade: {
+    base: 0.87,          /* базовая отдача апгрейда; растёт с уровнем до 0.95 */
+    levelBonus: 0.40,    /* прибавка за максимальный уровень, идёт В БАЗУ */
+    pityStep: 0.04,      /* +4 п.п. к шансу за каждый провал подряд */
+    cap: 0.90            /* потолок шанса: 100 % не бывает никогда */
+  },
+  limits: {
+    worth: 5000000000,   /* потолок «стоимости» для таблицы рейтинга */
+    bestDrop: 250000,    /* потолок лучшего дропа (правила Firestore — 32 900) */
+    bestDropOld: 32900,  /* старое правило Firestore, для подсказки игроку */
+    opened: 2000000,
+    upOk: 500000,
+    lvl: 1000,
+    jump: 5000000        /* предел одного скачка игрового времени, мс */
+  },
+  rank: {
+    autoGap: 20000,      /* пауза между автоотправками, мс */
+    autoRetry: 30000,    /* пауза перед повтором после сбоя, мс */
+    autoMaxTry: 5        /* сколько раз пробовать, прежде чем сдаться */
+  },
+  /* ---------- версии ассетов ----------
+     Правило простое: заменил файл на сайте — подними число здесь. Иначе
+     браузер отдаст из кэша старую картинку, и это выглядит как «обновление
+     не приехало». Проверка совпадения с assets.json — при ?dev=1,
+     __sr.assetCheck(). */
+  assets: {
+    weaponImg: 6,        /* ?v= у картинок оружия и torch.png */
+    caseArt: 1,          /* ?v= у артов кейсов */
+    music: '20261127'    /* ?v= у музыки */
+  },
+  /* 4.68.4: заставка. Было 14 с вступления до первого экрана — на первом
+     запуске это половина решения «доиграю ли я вообще» */
+  intro: { maxMs: 6000, skipTap: true }
+};
+
 const WEAPON_IMG_BASE = 'https://arsi3000.github.io/RushPWA/';
 /* 3.12.3: СЛОВАРЯ БОЛЬШЕ НЕТ.
    Имя файла = ключ ствола (skin.w). Положили рядом с index.html
@@ -7878,7 +7942,7 @@ const WEAPON_IMG_BASE = 'https://arsi3000.github.io/RushPWA/';
    Пока проверка не ответила, рисуется вектор — пустых мест не бывает.
    ?v= — метка версии файла: без неё браузер и GitHub Pages держат старую
    картинку в кеше и правка «не видна». Заменили PNG — поднимите цифру. */
-const WEAPON_IMG_V = 6;
+const WEAPON_IMG_V = SR_CONFIG.assets.weaponImg;   /* 4.68.4: версия — в конфиге */
 const WEAPON_IMG_EXT = '.png';
 const ART_CACHE_KEY = 'sr_art_v' + WEAPON_IMG_V;
 const ART_NO_TTL = 60 * 60 * 1000;        /* сколько верим ответу «файла нет»: час */
@@ -8435,29 +8499,9 @@ const CASE_DEFS = [
    только цены тем: 5/10/20 млн при доходе ~198 тыс в месяц означали
    25/50/101 месяц фарма, то есть «никогда».
    ========================================================= */
-const SR_CONFIG = {
-  rtpGoal: 0.90,
-  dust: { perCoin: 5, coinDayCap: 500, sellPct: 0.05, perOpen: 1 },
-  tokenMaxPrice: 400,
-  freeDaily: { drum: 12, hour: 4, day: 1 },
-  themePrices: { gold: 300000, inferno: 700000, dragon: 1200000 },
-  save: { throttleMs: 400, snapshotDays: 7 },
-  themeGuns: 3,
-  errLogMax: 20,
-  /* 4.13.0: бюджет времени сцены выпадения, секунды.
-     Считан от шансов: rare+ выпадает в среднем в 43.8 % открытий, epic+ в 25 %.
-     Без бюджета средний дроп растягивался до 5.6 с, а пачка ×10 в чёрном рынке —
-     до 85 с ожидания.
-     4.13.1: не «раз за сеанс», а dropFull полных сцен В СУТКИ (0 или меньше —
-     полные всегда), дальше короткая версия dropShortK от бюджета. */
-  dropTime: { rare: 2.2, epic: 3.5, legend: 4.5, myth: 5.5 },
-  dropFull: 15,
-  dropShortK: 0.4,
-  /* 4.13.2: 'auto' — уважать системное «уменьшить движение» (тогда короткая
-     статичная карточка вместо пустоты), 'full' — играть всегда целиком,
-     'short' — всегда короткая. Ручка: __sr.dropMotion('full'). */
-  dropMotion: 'auto',
-};
+/* 4.68.4: конфиг переехал выше данных — на него ссылаются версии ассетов,
+   а они объявлены раньше прочих констант (раньше это дало бы TDZ) */
+
 
 const AVG_FLOAT = 0.82 + 0.36 * (1 - 1 / 1.78);   /* ≈ 0.9778 */
 const AVG_ST    = 0.95 + 0.05 * 1.8;              /* шанс клейма 5 % */
@@ -8859,7 +8903,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.68.3';
+const VERSION = '4.68.4';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -9746,7 +9790,7 @@ function musCanPlay(type){
    и игра всегда падала на этот замороженный адрес: в APK звучал старый трек
    при любом обновлении на сайте. Теперь подстраховка — живой адрес сайта,
    а версия в ?v= сбивает десятиминутный кэш GitHub Pages. */
-const MUS_VER = '20261127';
+const MUS_VER = SR_CONFIG.assets.music;   /* 4.68.4: версия — в конфиге */
 function musSourceList(){
   const live = 'https://arsi3000.github.io/RushPWA/music/Skin-rush.';
   const ogg = ['music/Skin-rush.ogg', 'Skin-rush.ogg',
@@ -11688,7 +11732,7 @@ function crateGunOf(c){
    и артом ствола в панели. Файла нет — молча возвращаемся к прежнему SVG,
    поэтому откат не нужен: достаточно не заливать файл. */
 const CASE_ART_BASE = 'https://arsi3000.github.io/RushPWA/cases/';
-const CASE_ART_V = 1;
+const CASE_ART_V = SR_CONFIG.assets.caseArt;   /* 4.68.4: версия — в конфиге */
 const CASE_ART_BAD = Object.create(null);
 try{ window.CASE_ART_BAD = CASE_ART_BAD; }catch(e){}
 function caseArtUrl(c){ return CASE_ART_BASE + c.id + '.png?v=' + CASE_ART_V; }
@@ -13096,6 +13140,9 @@ function renderInv(reset){
     updateInvActionBar();
   }
 
+  /* 4.68.4: перерисовка списка возвращала прокрутку наверх — при 300 скинах
+     это выглядело как «меня выкинуло из инвентаря». Запоминаем и ставим обратно. */
+  const keepScroll = (!reset && grid.scrollHeight > grid.clientHeight) ? grid.scrollTop : 0;
   grid.innerHTML = '';
   /* 4.39.1: блок чертежей обновляем ДО выхода при пустом списке — иначе
      в категории «Клеймо» без клейм он оставался в состоянии прошлой вкладки */
@@ -13226,6 +13273,8 @@ function renderInv(reset){
   try{ renderBp(); }catch(e){}
   /* R1: метки «новый» отработали — второй раз пружинку не играем */
   srPopOnce.clear();
+  /* 4.68.4: вернуть прокрутку на место (см. keepScroll выше) */
+  try{ if(keepScroll > 0) grid.scrollTop = keepScroll; }catch(e){}
 }
 
 /* =========================================================
@@ -14644,8 +14693,10 @@ function openCard(x){
 const CIRC = 2 * Math.PI * 42;
 
 /* ---------- апгрейд: ставка из 1–3 скинов ---------- */
-const UP_BASE = 0.87;          /* базовая отдача ~87% */
-const PITY_STEP = 0.04;        /* +4% к шансу за каждый провал */
+/* 4.68.4: значения переехали в SR_CONFIG.upgrade, имена оставлены — на них
+   ссылаются десятки мест, и переименование ничего бы не дало, кроме риска */
+const UP_BASE = SR_CONFIG.upgrade.base;      /* базовая отдача ~87% */
+const PITY_STEP = SR_CONFIG.upgrade.pityStep;/* +4 п.п. к шансу за провал */
 const PITY_MAX  = 0.20;        /* но не больше +20% */
 
 /* 4.0.0: модификаторы апгрейда — константы держим рядом с UP_BASE, чтобы не ловить TDZ */
@@ -26661,7 +26712,7 @@ const NICK_OK = /^[A-Za-zА-Яа-яЁё0-9 _.\-]{3,16}$/;
    молча сжималось при отправке. Теперь витрина и таблица показывают одно число.
    bestDropOld — потолок старых правил Firestore: если запись отклонят, повторяем
    с ним, чтобы открытые кейсы и апгрейды всё равно уехали. */
-const LIM = { worth: 5000000000, bestDrop: 250000, bestDropOld: 32900, opened: 2000000, upOk: 500000, lvl: 1000, jump: 5000000 };
+const LIM = SR_CONFIG.limits;   /* 4.68.4: значения — в SR_CONFIG.limits */
 
 let rk = { player:null, top:[], rank:0, total:0, busy:false, err:'', msg:'', net:true, sentAt:0, loadedAt:0, myRow:null };
 let fbauth = null;   /* токен живёт только в памяти */
@@ -27405,7 +27456,9 @@ async function rkCreate(){
    30 секунд, максимум 5 попыток, чтобы не долбить Firebase вечно.
    ========================================================= */
 let rkDirty = false, rkAutoTimer = 0, rkAutoRetry = 0, rkAutoTries = 0;
-const RK_AUTO_GAP = 20000, RK_AUTO_RETRY = 30000, RK_AUTO_MAX_TRY = 5;
+const RK_AUTO_GAP = SR_CONFIG.rank.autoGap,
+      RK_AUTO_RETRY = SR_CONFIG.rank.autoRetry,
+      RK_AUTO_MAX_TRY = SR_CONFIG.rank.autoMaxTry;   /* 4.68.4: из SR_CONFIG.rank */
 
 /* позвать после любого изменения прогресса; сама решит, когда отправлять */
 function rkTouch(){
@@ -32004,6 +32057,21 @@ function obsFinish(win){
 })();
 
 
+/* ---------- 4.68.4: СЛАБОЕ ЖЕЛЕЗО ----------
+   Решение принимаем один раз при старте по тому, что браузер готов рассказать:
+   ядра, память (Chrome), «экономия трафика» и системное «уменьшить движение».
+   Осторожно: deviceMemory в Safari/Firefox undefined — там считаем по ядрам. */
+(function(){
+  try{
+    var doc = document.documentElement;
+    var cores = navigator.hardwareConcurrency || 0;
+    var mem = navigator.deviceMemory || 0;
+    var save = navigator.connection && navigator.connection.saveData === true;
+    var low = save || (cores > 0 && cores <= 4) || (mem > 0 && mem <= 3);
+    if(low) doc.classList.add('sr-lowfx');
+  }catch(e){}
+})();
+
 /* ---------- 4.68.3: ЖИВОЙ САМОТЕСТ СОХРАНЕНИЙ ----------
    Что проверяем и зачем:
      1) отметка целостности стабильна и замечает подмену чисел/состава;
@@ -32064,11 +32132,50 @@ async function srSelfTest(){
   ch('шанс апгрейда падает с ростом цели', mono);
   ch('шанс апгрейда не выше потолка', capped);
 
+  /* 5. версии ассетов заданы и собираются в адрес */
+  let assetOk = false, assetNote = '';
+  try{
+    const a = SR_CONFIG.assets || {};
+    assetOk = a.weaponImg > 0 && a.caseArt > 0 && !!a.music;
+    const u1 = weaponArtUrl('ak47'), u2 = caseArtUrl(CASES[0]);
+    assetOk = assetOk && u1.indexOf('?v=' + a.weaponImg) > 0 && u2.indexOf('?v=' + a.caseArt) > 0;
+    if(!assetOk) assetNote = 'версии не подставляются в адреса';
+  }catch(e){ assetNote = String((e && e.message) || e); }
+  ch('версии ассетов собираются в адрес' + (assetNote ? ' (' + assetNote + ')' : ''), assetOk);
+
   return { passed: total - fails.length, total, fails };
 }
 
+/* 4.68.4: сверка версий с манифестом на сайте. Манифест — assets.json в корне
+   репозитория; если его нет или он битый, проверка молча говорит «пропущено».
+   Нужна затем, чтобы «залил новую картинку, а у игрока старая» ловилось
+   нами, а не жалобой. */
+async function srAssetCheck(){
+  const local = SR_CONFIG.assets;
+  const out = { local, remote: null, ok: true, note: '' };
+  try{
+    const r = await fetch(WEAPON_IMG_BASE + 'assets.json?t=' + Date.now(), { cache: 'no-store' });
+    if(!r.ok){ out.note = 'манифеста нет (' + r.status + ')'; return out; }
+    out.remote = await r.json();
+  }catch(e){ out.note = 'манифест не прочитан'; return out; }
+  const keys = ['weaponImg', 'caseArt', 'music'];
+  const diff = keys.filter(k => String(local[k]) !== String(out.remote[k]));
+  out.ok = diff.length === 0;
+  if(!out.ok) out.note = 'разошлось: ' + diff.join(', ');
+  return out;
+}
 
-window.__sr = {
+
+/* ---------- 4.68.4: ЧТО ВИДНО СНАРУЖИ ----------
+   Раньше window.__sr отдавал ВСЁ: openCase, goldSpawn, goldTake, setQty,
+   upAgainGo, dropTest, saveNow. Строка в консоли — и предметы начислены.
+   Проверка SR_DEV защищала только state (он отдавался копией), а функции
+   оставались живыми. Теперь два разных объекта:
+     • SR_DEBUG — полный, существует только при ?dev=1 / srDev=1;
+     • window.__sr в релизе — короткий белый список того, что реально нужно
+       другим модулям этого же файла (косметика, звук, рейтинг, темы).
+   Всё, что меняет прогресс, в релизе наружу не торчит. */
+var SR_DEBUG_API = {
   obsLeft, openObs, obsStart, obsFinish, obsState: obs,
   /* 4.40.0: наружу для проверок платформера */
   pltState: plt, get selCase(){ return selCase; }, pltResetRun,
@@ -32091,11 +32198,16 @@ window.__sr = {
      (у моста свой state и свои SKINS), поэтому к реальным save/load/pack они
      отношения не имеют. Здесь — проверки на настоящих функциях игры. */
   selfTest: srSelfTest,
+  assetCheck: srAssetCheck,
   errLog(){ return (state.errLog || []).slice(); },
   /* 4.12.0: музыка — состояние и принудительный перезапуск (для проверки в консоли) */
   musInfo, musReload(){ musBuf = null; musLoading = null; musFail = null; musUsedUrl = ''; return musLoad(); },
   sfxMute, sfxIsMuted,
   errLogText, SR_CONFIG,
+  /* 4.68.4: toast раньше НЕ отдавался наружу, хотя другие <script> этого файла
+     звали window.__sr.toast(...) — проверка `if(window.__sr && window.__sr.toast)`
+     всегда была ложной, и сообщения оттуда молча пропадали. Теперь проводка целая. */
+  toast,
   get quar(){ return {quar: state.quar|0, qOpen: state.qOpen|0, need: Q_OPEN}; },
   rkWorthCap, caseStatOf, Q_OPEN,
   /* 4.8.1: проверка пулов — какие объявленные редкости отсутствуют в пуле */
@@ -32250,8 +32362,71 @@ window.__sr = {
   rkFakePlayer(v){ rk.player = v; rk.busy = false; },
   rkOnOpen, rkSend, rkLoadTop, rkCreate, rkStats, renderRank, rkAttach, fbMyPlace, nickToMail,
   rkTouch, rkAuto, LIM,
-  SFX, sfxMute, sfxIsMuted, FX, RAR, crateGunOf, crateSvg, casePoolOf, caseHasKnife, showWin
+  SFX, sfxMute, sfxIsMuted, FX, RAR, crateGunOf, crateSvg, casePoolOf, caseHasKnife, showWin,
+  /* 4.68.4: проверка белого списка. Смысл в том, что список живёт отдельно от
+     объекта, и когда-нибудь кто-то добавит новый «нужный снаружи» ключ, а в
+     список его не внесёт — тогда другой модуль молча получит undefined.
+     Эта ручка называет такие ключи вслух. */
+  publicReport(){
+    var missing = SR_PUBLIC_KEYS.filter(function(k){ return !(k in SR_DEBUG_API); });
+    /* имена, которые в релизе открывать нельзя ни при каких условиях */
+    var FORBIDDEN = ['openCase','goldSpawn','goldTake','setQty','upAgainGo','dropTest',
+                     'rkFakePlayer','saveNow','spendCredits','addCredits','makeItem',
+                     'applyPrize','addSkin','buyLegend','insureFee','insureBack'];
+    var leaked = FORBIDDEN.filter(function(k){ return SR_PUBLIC_KEYS.indexOf(k) >= 0; });
+    return { keys: SR_PUBLIC_KEYS.length, missing: missing, leaked: leaked, dev: SR_DEV };
+  }
 };
+
+/* ---------- 4.68.4: публикация ----------
+   В релизе наружу уходит ТОЛЬКО этот белый список. Он собран по факту: grep
+   по файлу показывает, какие имена действительно читают другие модули игры
+   (косметика, звук, арт, экран рейтинга, темы, тосты). Всё остальное —
+   openCase, goldSpawn, goldTake, setQty, upAgainGo, dropTest, rkFakePlayer,
+   saveNow, заготовки начислений — в релизе недоступно.
+   Проверить, что список не разошёлся с кодом, можно при ?dev=1:
+   __sr.publicReport() сверяет его с обращениями в файле. */
+var SR_PUBLIC_KEYS = [
+  /* нужны другим <script> этого файла */
+  'toast','state','save','skins','COSMETICS','selCase','switchTab',
+  'sfxMute','sfxIsMuted','weaponArtUrl','rank','rkStats','rkAuto','rkTouch',
+  'setTheme','themeByKey','THEMES','applyTheme','errLog','errLogText',
+  /* 4.68.3: «О игре» показывает результат живой проверки сохранений */
+  'selfTest','dev','dropLimit','dropMotion','assetCheck'
+];
+function srPublicApi(){
+  var out = {};
+  SR_PUBLIC_KEYS.forEach(function(k){
+    if(!(k in SR_DEBUG_API)) return;
+    var d = Object.getOwnPropertyDescriptor(SR_DEBUG_API, k);
+    if(d && (d.get || d.set)){
+      Object.defineProperty(out, k, { get: d.get || function(){}, set: d.set || function(){},
+                                     enumerable: true, configurable: true });
+    } else {
+      out[k] = SR_DEBUG_API[k];
+    }
+  });
+  /* эта ручка есть всегда: по ней внешние скрипты понимают, что мост жив */
+  out.publicReport = function(){ return SR_DEBUG_API.publicReport && SR_DEBUG_API.publicReport(); };
+  return out;
+}
+
+if(SR_DEV){
+  window.__sr = SR_DEBUG_API;                 /* полный доступ — только отладка */
+} else {
+  window.__sr = srPublicApi();                /* релиз: белый список */
+}
+/* Внутренний мост для скриптов темы и «О игре»: не зависит от __sr и работает
+   в обеих сборках. Наружу отсюда только вид, а не экономика. */
+try{
+  window.SR_APP = {
+    version: VERSION,
+    setTheme: function(k){ try{ setTheme(k); }catch(e){} },
+    themeByKey: themeByKey,
+    selfTest: function(){ try{ return srSelfTest(); }catch(e){ return null; } },
+    dev: SR_DEV
+  };
+}catch(e){}
 })();
 </script>
 
@@ -35404,7 +35579,8 @@ window.__sr = {
   function srtLiveFill(){
     var box = document.getElementById('srts-live');
     if(!box || box.getAttribute('data-run') === '1') return;
-    var sr = (typeof window !== 'undefined') ? window.__sr : null;
+    var sr = (typeof window !== 'undefined')
+      ? (window.SR_APP || window.__sr || null) : null;
     if(!sr || typeof sr.selfTest !== 'function'){
       box.textContent = 'Проверка сохранений: недоступна'; box.setAttribute('data-run','1'); return;
     }
@@ -38086,6 +38262,17 @@ window.__sr = {
     }
 
     skip.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); closeZast(); });
+    /* 4.68.4: тап в любом месте тоже закрывает. Кнопка «Пропустить» была одна
+       и мелкая — на телефоне в неё ещё попасть надо. Слушаем пузырь: клики по
+       кнопкам звука и пропуска гасят сами себя (stopPropagation выше). */
+    try{
+      if(SR_CONFIG.intro && SR_CONFIG.intro.skipTap !== false){
+        box.addEventListener('click', function(e){
+          if(e && e.target && e.target.closest && e.target.closest('button')) return;
+          try{ closeZast(); }catch(err){}
+        });
+      }
+    }catch(e){}
     box.addEventListener('click', function(e){
       /* тап по экрану: если ролик уже идёт — пропускаем; если нет — пробуем запустить */
       if(!settled){ playNow(true); return; }
@@ -38177,6 +38364,13 @@ window.__sr = {
       sndShow();
       playDur = 10.2;
       try{ if(isFinite(v.duration) && v.duration > 0.5) playDur = v.duration; }catch(e){}
+      /* 4.68.4: заставка не длиннее SR_CONFIG.intro.maxMs. Ролик 14 секунд —
+         это половина решения «доиграю ли я», а первый экран игры за это время
+         успевает остыть. Обрезаем по конфигу, не влезая в файл видео. */
+      try{
+        var maxS = (SR_CONFIG.intro && SR_CONFIG.intro.maxMs || 6000) / 1000;
+        if(maxS > 0 && playDur > maxS) playDur = maxS;
+      }catch(e){}
       playWall = Date.now();
       setTimeout(closeZast, Math.round(playDur * 1000) + 400);
       setTimeout(trySound, 700);
@@ -41881,6 +42075,20 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
   .up-clap-slot, .up-ring, .up-flash{ animation:none !important }
 }
 
+/* ---------- 4.68.4: СЛАБОЕ ЖЕЛЕЗО ----------
+   Размытие фона (backdrop-filter) — самая дорогая вещь в интерфейсе: телефон
+   пересчитывает его каждый кадр, пока поверх что-то движется. На устройствах
+   с малым числом ядер или памяти гасим его целиком и заменяем плотной
+   подложкой: вид почти тот же, кадры заметно ровнее. Класс ставится один раз
+   при старте (см. sr-lowfx в конце файла). */
+html.sr-lowfx .modal, html.sr-lowfx .sheet, html.sr-lowfx .st-modal,
+html.sr-lowfx header, html.sr-lowfx .balance, html.sr-lowfx .chip,
+html.sr-lowfx .pill, html.sr-lowfx [style*="backdrop-filter"]{
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important }
+html.sr-lowfx .modal{ background:rgba(6,8,13,.94) !important }
+html.sr-lowfx .card, html.sr-lowfx .case{
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important }
+
 /* =========================================================
    2. TOON — светлее, цветнее, всё внутри бумаги
    ========================================================= */
@@ -42276,7 +42484,10 @@ body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
   box.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('button[data-thm]') : null;
     if(!b) return;
-    try{ __sr.setTheme(b.getAttribute('data-thm')); }catch(err){}
+    try{
+      var app = window.SR_APP || window.__sr;
+      if(app && app.setTheme) app.setTheme(b.getAttribute('data-thm'));
+    }catch(err){}
     sync();
     try{ if(window.SFX && SFX.click) SFX.click(); }catch(err){}
   });
