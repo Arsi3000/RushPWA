@@ -24309,6 +24309,9 @@ function renderAbout(){
     toast('Прогресс сброшен, версия ' + VERSION);
   });
 }
+/* 4.67.0: номер версии в углу берётся из VERSION, а не из вёрстки —
+   он оставался «v4.4.0» с апреля, потому что правили только константу */
+try{ const bv = $('#btnVer'); if(bv) bv.textContent = 'v' + VERSION; }catch(e){}
 $('#btnVer').addEventListener('click', renderAbout); $('body').addEventListener('click', (e)=>{ const b=e.target&&e.target.closest&&e.target.closest('#btnProfile'); if(b && window.SRT_PROFILE) window.SRT_PROFILE(); });
 document.addEventListener('click', (e)=>{
   const b = e.target && e.target.closest && e.target.closest('#aboutRank');
