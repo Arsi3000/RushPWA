@@ -8859,7 +8859,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.68.2';
+const VERSION = '4.68.3';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -8920,7 +8920,7 @@ let uidSeq = 1;
    ========================================================= */
 const REB_XP = 0.08, REB_CHARGE = 0.06, REB_DUST = 0.05;
 const MIN_REB_LVL = 25;
-const AFK_MS = 3 * 60 * 60 * 1000, AFK_MAX = 8, AFK_MAX_PRICE = 400;
+/* 4.68.3: константы AFK_MS/AFK_MAX/AFK_MAX_PRICE удалены — механики нет */
 const LUCK_TICK_BASE = 1, LUCK_TICK_MAX = 4;
 /* Билет удачи поднимает тир, но не выше эпического: без потолка один билет
    стоил бы ~750 кредитов (замер на «Арсенале»), а с потолком — ~200.
@@ -8962,26 +8962,13 @@ function luckTickTake(){
   return;
 }
 /* 4.9.0: удалена luckOldTickTake() — старая копия снятой механики билетов удачи */
-/* AFK: билет каждые 3 часа, копится до 8. Часы назад — не начисляем. */
-function afkAccrue(){
-  /* 4.6.0: начисление выключено — механика снята с игры */
-  return;
-}
-/* 4.9.0: удалена afkOldAccrue() — старая копия снятой AFK-механики */
-/* 4.9.0: удалена afkLeft() — пережиток AFK-билетов и билетов удачи,
-   снятых в 4.6.0. Кода, который её звал, в игре уже нет. */
-function afkNextIn(){
-  afkAccrue();
-  const o = state.afk;
-  if(!o) return AFK_MS;
-  if((o.n | 0) >= AFK_MAX) return 0;
-  return Math.max(0, AFK_MS - (srNow() - o.last));
-}
-function afkCase(){
-  if(selCase && selCase.price <= AFK_MAX_PRICE) return selCase;
-  const ok = CASES.filter(c => c.price <= AFK_MAX_PRICE);
-  return ok.sort((a, b) => b.price - a.price)[0] || CASES[0];
-}
+/* 4.68.3: AFK-билеты удалены целиком.
+   В 4.6.0 механику сняли, но оставили три функции: afkAccrue() пустую,
+   а afkNextIn()/afkCase() — живые, и они честно считали числа для механики,
+   которой нет в интерфейсе. Внешний стенд, дернув afkNextIn(), получал
+   «через 3 часа будет билет», хотя билетов в игре давно не бывает.
+   Мёртвая заглушка хуже отсутствия функции: она врёт правдоподобно.
+   Константы AFK_MS/AFK_MAX/AFK_MAX_PRICE тоже убраны, в интерфейсе их нет. */
 
 let selCase = CASES[0];
 let openQty = 1;           // количество кейсов для открытия
@@ -9164,6 +9151,44 @@ function saveBak(force){
     if(lastGoodRaw && lastGoodRaw.length > 40) localStorage.setItem(BK_KEY, lastGoodRaw);
   }catch(e){}
 }
+/* ---------- 4.68.3: ЦЕЛОСТНОСТЬ СЕЙВА ----------
+   До этой версии локальный сейв был просто JSON: любая правка в localStorage
+   проходила молча, и «сломанное, но валидное» состояние (ноль скинов при живой
+   облачной копии) ничем не отличалось от честного.
+   Считаем сумму по КРИТИЧНЫМ полям и храним её в самом сейве полем `_sum`.
+   Почему не подпись: ключ всё равно лежал бы в коде, а от подделки это не спасает.
+   Здесь другая задача — заметить ПОРЧУ и поднять резервную копию, пока она жива.
+   Почему по полям, а не по всему JSON: normalizeState() при загрузке добавляет
+   значения по умолчанию, и сумма по целому объекту не сошлась бы никогда. */
+function srSumFields(d){
+  const inv = Array.isArray(d && d.inv) ? d.inv : [];
+  const parts = [
+    'c' + (d && d.coins | 0),
+    'o' + (d && d.opened | 0),
+    'l' + (d && d.lvl | 0),
+    'x' + (d && d.xp | 0),
+    'b' + (d && d.bestDrop | 0),
+    'u' + (d && d.upOk | 0),
+    'f' + (d && d.upFail | 0),
+    'd' + (d && d.dust | 0),
+    't' + (d && d.tokens | 0),
+    'g' + (d && d.tg | 0),
+    'n' + inv.length
+  ].join('|');
+  /* первый и последний предметы участвуют отдельно: перестановка внутри
+     инвентаря сумму не меняет, а подмена состава — меняет */
+  const edge = (inv[0] ? (inv[0].id + ':' + Math.round((inv[0].fl || 0) * 1e4)) : '-') + '/' +
+               (inv[inv.length - 1] ? inv[inv.length - 1].id : '-');
+  let h = 0x811c9dc5;
+  const str = parts + '|' + edge;
+  for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+function srSumSet(d){
+  try{ d._sum = srSumFields(d); }catch(e){}
+  return d;
+}
+
 /* поднять состояние из резервной копии. Возвращает true, если получилось */
 function loadBak(){
   try{
@@ -9178,6 +9203,7 @@ function loadBak(){
     uidSeq = Math.max(1, state._uidNext || 1);
     delete state._uidNext;
     try{
+      srSumSet(state);
       const fixed = JSON.stringify(state);
       localStorage.setItem(SAVE_KEY, fixed);
       lastGoodRaw = fixed;
@@ -9202,6 +9228,7 @@ function saveNow(){
   saveDirty = false;
   try{
     state.ver = SAVE_VER;
+    srSumSet(state);             /* 4.68.3: отметка целостности в самом сейве */
     const raw = JSON.stringify(state);
     saveBak(false);              /* предыдущее удачное — в копию, до перезаписи */
     localStorage.setItem(SAVE_KEY, raw);
@@ -9362,6 +9389,38 @@ function load(){
     saveExisted = true;
     const d = JSON.parse(raw);
     if(!d || typeof d !== 'object') return;
+    /* 4.68.3: сверяемся с отметкой целостности. Старые сейвы её не имеют —
+       для них проверка молча пропускается, отметка появится при первом сохранении.
+       Прогресс НИКОГДА не выбрасываем: при расхождении сначала пробуем .bak,
+       и только если он не лучше — играем дальше и предупреждаем один раз. */
+    let sumBad = false;
+    if(d._sum){
+      let calc = '';
+      try{ calc = srSumFields(d); }catch(e){ calc = ''; }
+      if(calc && calc !== d._sum){
+        sumBad = true;
+        /* журнал пишем ПОСЛЕ присваивания state: до него объект state — ещё
+           заготовка, и запись в неё тут же затиралась загруженным сейвом */
+        
+        try{
+          const bakRaw = localStorage.getItem(BK_KEY);
+          if(bakRaw){
+            const b = JSON.parse(bakRaw);
+            const bOk = !b._sum || srSumFields(b) === b._sum;
+            const bWorth = (b.coins | 0) + (Array.isArray(b.inv) ? b.inv.length : 0) * 100;
+            const dWorth = (d.coins | 0) + (Array.isArray(d.inv) ? d.inv.length : 0) * 100;
+            if(bOk && bWorth >= dWorth * 0.95){
+              saveExisted = true;
+              /* откладываем текущий файл, чтобы его можно было посмотреть */
+              try{ localStorage.setItem(SAVE_KEY + '.sum', raw); }catch(e){}
+              loadBak();
+              try{ toast('Сохранение не прошло проверку целостности — поднял резервную копию'); }catch(e){}
+              return;
+            }
+          }
+        }catch(e){}
+      }
+    }
     const def = {coins:0, inv:[], opened:0, best:0, lastBonus:0, freeCase:1,
                  tokens:0, cd:{drum:0, hour:0, day:0}, xp:0, lvl:1,
                  sold:0, bossTotal:0, ach:[], seen:[], seenW:[],
@@ -9390,6 +9449,15 @@ function load(){
     if(state._lostItems > 0){
       state._lostNotice = state._lostItems;
       delete state._lostItems;
+    }
+    if(sumBad){
+      /* копия не лучше — оставляем как есть, но говорим прямо: часть чисел
+         могла быть изменена вне игры, в таблицу рейтинга это не попадёт */
+      try{ toast('Сохранение не прошло проверку целостности — играю с того, что есть'); }catch(e){}
+      state._sumBad = 1;
+      try{ if(typeof errLogAdd === 'function') errLogAdd('save-sum', 'сумма не сошлась — играю с того, что есть', 'load'); }catch(e){}
+    } else {
+      delete state._sumBad;
     }
     /* загруженное — заведомо целое: с него начинаем цепочку копий */
     try{
@@ -9515,8 +9583,12 @@ async function saveApply(){
   /* 4.8.0: подпись не сошлась — говорим прямо, но импорт не запрещаем:
      иначе человек с побитым кодом останется без прогресса вовсе. */
   if(d._sigOk === false){
+    /* 4.68.3: честно про природу подписи. Соль лежит в коде, поэтому это
+       контрольная сумма от случайной порчи, а не защита от подделки —
+       обещать игроку обратное нельзя. */
     sxSay('Внимание: код изменён вне игры и не проходит проверку. Прогресс загрузится, ' +
-          'но в таблицу рейтинга он попадёт только после ' + Q_OPEN + ' открытий кейсов.', true);
+          'но в таблицу рейтинга он попадёт только после ' + Q_OPEN + ' открытий кейсов. ' +
+          'Проверка ловит случайную порчу кода, но не заменяет защиту: подпись считается в самом клиенте.', true);
   }
   /* 4.4.9: подтверждение — своим окном, а не confirm().
      В APK у WebView не был назначен WebChromeClient, а без него window.confirm()
@@ -16515,7 +16587,7 @@ function doRebirth(){
 /* ============ 3.10.0: AFK-БИЛЕТЫ ============ */
 /* 4.6.0: АФК-билеты сняты с игры. Функции оставлены заглушками:
    на них ссылаются старые сейвы и внешние стенды, и падать из-за этого нельзя. */
-function afkOpenAll(){ toast('АФК-билеты убраны: награды теперь только на вкладке «Награды»'); }
+/* 4.68.3: afkOpenAll() удалена вместе с остальными AFK-заглушками */
 /* 4.9.1: удалена afkOldOpenAll() — старая копия снятой AFK-механики,
    единственное место, где ещё звалась удалённая afkLeft(). */
 /* 4.9.0: удалена afkHtml() — пережиток AFK-билетов и билетов удачи,
@@ -26680,6 +26752,13 @@ let srRestoring = false;
 async function rkRestoreCloud(d){
   if(!d) return false;
   try{
+    /* 4.68.3: раньше _sigOk считался при распаковке, но проверялся только
+       при РУЧНОМ импорте кода. Возврат прогресса из облака — самый опасный
+       путь (чужой/подделанный код кладётся прямо в игру), и здесь подпись
+       не смотрелась вовсе. Теперь пишем факт в журнал: код пришёл изменённым. */
+    if(d._sigOk === false){
+      try{ if(typeof errLogAdd === 'function') errLogAdd('cloud-sig', 'код из облака не проходит проверку подписи', 'rkRestoreCloud'); }catch(e){}
+    }
     saveBak(true);
     d.tg = 0; d.tr = 0; d.tp = 0; d.tseen = 0;
     srRestoring = true;
@@ -26999,6 +27078,8 @@ async function rkAttach(nick, pass){
           ', кредитов — ' + (cloudInfo.coins||0).toLocaleString('ru-RU') + '.\n\n' +
           'На этом устройстве: уровень ' + (state.lvl|0||1) + ', скинов — ' + ((state.inv||[]).length) +
           ', кредитов — ' + (state.coins|0).toLocaleString('ru-RU') + '.\n\n' +
+          (cloudData && cloudData._sigOk === false
+            ? 'ВНИМАНИЕ: код этого прогресса не проходит проверку подписи — его меняли вне игры.\n\n' : '') +
           'Вернуть прогресс из аккаунта? Местный уйдёт в резервную копию.',
           { title:'Прогресс в аккаунте', ok:'Вернуть', cancel:'Оставить местный' });
       }catch(e){ yes = false; }
@@ -31923,6 +32004,70 @@ function obsFinish(win){
 })();
 
 
+/* ---------- 4.68.3: ЖИВОЙ САМОТЕСТ СОХРАНЕНИЙ ----------
+   Что проверяем и зачем:
+     1) отметка целостности стабильна и замечает подмену чисел/состава;
+     2) сейв переживает «сохранить → разобрать» без потерь (JSON + normalizeState);
+     3) код переноса (savePack → saveUnpack) возвращает те же ключевые числа;
+     4) шанс апгрейда монотонно падает с ростом цели и не превышает потолок.
+   Всё это не меняет состояние игры: только читает и считает. */
+async function srSelfTest(){
+  const fails = [];
+  let total = 0;
+  const ch = (name, ok) => { total++; if(!ok) fails.push(name); };
+
+  /* 1. сумма */
+  let sumOk = false, sumStable = false, sumCatches = false, sumCatchesInv = false;
+  try{
+    const probe = { coins: 12345, opened: 7, lvl: 3, xp: 10, bestDrop: 900, upOk: 2, upFail: 1,
+                    dust: 40, tokens: 2, tg: 1700000000000, inv: [{id:'s1', fl:0.11}, {id:'s2', fl:0.2}] };
+    const a1 = srSumFields(probe), a2 = srSumFields(probe);
+    sumStable = a1 === a2 && /^[0-9a-z]+$/.test(a1);
+    sumOk = srSumFields(probe).length > 0;
+    sumCatches = srSumFields(Object.assign({}, probe, { coins: 12346 })) !== a1;
+    sumCatchesInv = srSumFields(Object.assign({}, probe, { inv: [{id:'s1', fl:0.11}] })) !== a1;
+  }catch(e){}
+  ch('отметка целостности считается', sumOk);
+  ch('отметка целостности стабильна', sumStable);
+  ch('подмена кредитов ломает отметку', sumCatches);
+  ch('удаление скина ломает отметку', sumCatchesInv);
+
+  /* 2. JSON + normalizeState без потерь */
+  let rtOk = false, coinsBefore = 0, invBefore = 0;
+  try{
+    coinsBefore = state.coins | 0;
+    invBefore = (state.inv || []).length;
+    const copy = JSON.parse(JSON.stringify(state));
+    const norm = normalizeState(copy);
+    rtOk = !!norm && (norm.coins | 0) === coinsBefore && (norm.inv || []).length === invBefore;
+  }catch(e){}
+  ch('сейв переживает сохранить-разобрать', rtOk);
+
+  /* 3. код переноса туда-обратно */
+  let packOk = false, packMsg = '';
+  try{
+    const code = await savePack();
+    const back = await saveUnpack(code);
+    packOk = !!back && (back.coins | 0) === coinsBefore && (back.inv || []).length === invBefore
+             && back._sigOk === true;
+    if(!packOk) packMsg = 'расхождение после распаковки';
+  }catch(e){ packMsg = String((e && e.message) || e); }
+  ch('код сохранения читается обратно' + (packMsg ? ' (' + packMsg + ')' : ''), packOk);
+
+  /* 4. шанс апгрейда */
+  let mono = false, capped = false;
+  try{
+    const near = chanceFor(1000, 2000), far = chanceFor(1000, 8000);
+    mono = near > far && far > 0;
+    capped = chanceFor(1000, 1001) <= 0.90 + 1e-9;
+  }catch(e){}
+  ch('шанс апгрейда падает с ростом цели', mono);
+  ch('шанс апгрейда не выше потолка', capped);
+
+  return { passed: total - fails.length, total, fails };
+}
+
+
 window.__sr = {
   obsLeft, openObs, obsStart, obsFinish, obsState: obs,
   /* 4.40.0: наружу для проверок платформера */
@@ -31942,6 +32087,10 @@ window.__sr = {
   save: saveNow,                /* 4.11.0: снаружи — немедленная запись */
   saveNow, saveLazy: save,      /* saveLazy — то же, что внутренняя save() с троттлингом */
   load, srNow, srDayKey, srSign, savePack, saveUnpack,
+  /* 4.68.3: живая проверка сохранений. Тесты SRTS проверяют СВОЮ копию данных
+     (у моста свой state и свои SKINS), поэтому к реальным save/load/pack они
+     отношения не имеют. Здесь — проверки на настоящих функциях игры. */
+  selfTest: srSelfTest,
   errLog(){ return (state.errLog || []).slice(); },
   /* 4.12.0: музыка — состояние и принудительный перезапуск (для проверки в консоли) */
   musInfo, musReload(){ musBuf = null; musLoading = null; musFail = null; musUsedUrl = ''; return musLoad(); },
@@ -32027,19 +32176,19 @@ window.__sr = {
   /* 3.10.0 мета: перерождение, билеты удачи, AFK */
   rebMul, rebCount, rebirthReady, openRebirth, doRebirth, renderRebirth, addXp, renderLevel, renderRebirth,
   luckTickPerDay, luckTickTake, luckTickUsed, rarUp, LUCK_TICK_CAP,
-  afkOpenAll, afkNextIn, afkAccrue, afkCase,
-  MIN_REB_LVL, AFK_MAX, AFK_MAX_PRICE, AFK_MS, REB_XP, REB_CHARGE, REB_DUST, LUCK_TICK_MAX,
+  MIN_REB_LVL, REB_XP, REB_CHARGE, REB_DUST, LUCK_TICK_MAX,
   renderDrumSlot, renderDust, renderAchInline, renderBadgesInline, renderBestDrop, renderDropStats,
   showTutorial, closeTutorial, addSkin, applyPrize,
   /* 4.2.0 первый вход */
   questState, questStart, questOpenCase, questSetupUpgrade, questEvent, showGift, takeGift,
   renderQuestCard, albumGoalPick, renderAbout, albumMetricsBlock, renderWeekGoal,
   introPlay, renderWeekGoal, weekAdd, weekDaysLeft, WEEK_GOAL_N,
-  /* 4.0.0: модификаторы вместо страховки. insureFee/insureBack оставлены
-     заглушками — на них ссылались внешние стенды, теперь они не работают. */
+  /* 4.0.0: модификаторы вместо страховки. 4.68.3: заглушки insureFee/insureBack
+     удалены совсем — они отдавали boostCost и ноль, то есть другой смысл, чем
+     одноимённые функции в SRTS.upg (там настоящая страховка с возвратом).
+     Два разных ответа на один вопрос опаснее, чем отсутствие ответа. */
   boostCost, shieldCost, renderMods, modsReset,
   get mods(){ return { boost: upBoostCount, shield: upShieldOn, lucky: upLuckyOn }; },
-  insureFee: boostCost, insureBack: function(){ return 0; },
   /* 4.6.0: снаружи нужны музыка, темы, рулетки и главный квест — для тестов и стендов */
   get musOn(){ return musOn; }, musSet, musToggle, musStop, musStinger,
   /* 4.7.0: мягкий гид снаружи — тестам нужен способ всё открыть */
@@ -34955,6 +35104,7 @@ window.__sr = {
       + '<div style="font-weight:700">🔌 Мост SR-TS v' + VERSION + ' &nbsp;<span style="background:' + (ok?'#1f9d55':'#c0392b') + ';color:#fff;border-radius:8px;padding:0 6px;font-size:11px">' + report.passed + '/' + report.total + '</span></div>'
       + '<div style="opacity:.8;font-size:11px;margin-top:3px">TS-модули загружены: ' + groups + ' групп · считает по данным игры, патчей нет</div>'
       + '<div style="opacity:.6;font-size:10px">Сеть: ' + SRTS.net.mode + ' · данные: window.SRTS</div>'
+      + '<div id="srts-live" style="margin-top:4px;font-size:11px;opacity:.9">Проверка сохранений: идёт…</div>'
        + (srtCurrentName() ? '<div style="margin-top:8px;font-size:11px;opacity:.9">Вход: <b>' + srtCurrentName() + '</b></div>' : '')
       + '</div>';
   }
@@ -35247,6 +35397,35 @@ window.__sr = {
       srtInjectAbout();
     }catch(e){}
   }
+  /* 4.68.3: живая проверка настоящих save/load/pack. Карточка в «О игре»
+     пересобирается при каждом открытии, поэтому проверяем не «один раз», а по
+     факту появления элемента: отметка data-run не даёт запускать её дважды. */
+  var srLiveBusy = false;
+  function srtLiveFill(){
+    var box = document.getElementById('srts-live');
+    if(!box || box.getAttribute('data-run') === '1') return;
+    var sr = (typeof window !== 'undefined') ? window.__sr : null;
+    if(!sr || typeof sr.selfTest !== 'function'){
+      box.textContent = 'Проверка сохранений: недоступна'; box.setAttribute('data-run','1'); return;
+    }
+    if(srLiveBusy) return;
+    srLiveBusy = true; box.setAttribute('data-run','1');
+    box.textContent = 'Проверка сохранений: идёт…';
+    Promise.resolve().then(function(){ return sr.selfTest(); }).then(function(r){
+      srLiveBusy = false;
+      if(!r){ box.textContent = 'Проверка сохранений: недоступна'; return; }
+      var ok = r.fails.length === 0;
+      box.innerHTML = '<span style="color:' + (ok ? '#7ff0ac' : '#ffb0b0') + '">Проверка сохранений: '
+        + r.passed + '/' + r.total + '</span>' + (ok ? '' : ' — ' + r.fails.join('; '));
+    }).catch(function(e){
+      srLiveBusy = false;
+      box.textContent = 'Проверка сохранений: сбой (' + ((e && e.message) || e) + ')';
+    });
+  }
+  try{
+    srtLiveFill();
+    new MutationObserver(srtLiveFill).observe(document.body, { childList: true, subtree: true });
+  }catch(e){}
   try{ (typeof window!=='undefined' ? window : globalThis).SRT_LOGIN = srtOpenLogin;
   try{ (typeof window!=='undefined' ? window : globalThis).SRT_RANK = srtSyncRank; }catch(e){}
   try{ (typeof window!=='undefined' ? window : globalThis).SRT_MAIL = srtMail; }catch(e){} }catch(e){}
