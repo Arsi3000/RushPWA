@@ -41642,16 +41642,21 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
 
 /* ---------- 1. АПГРЕЙД ДЛЯ ВСЕХ ТЕМ ---------- */
 /* 1.1 миниатюры всей ставки: 1 скин — крупно, 2–3 — стопкой */
-.stake-stack{ display:flex; align-items:flex-end; justify-content:center; gap:4px;
-  width:100%; margin-bottom:2px }
-/* 4.68.2: при 2–3 скинах миниатюры были мелкими (46 px). Теперь 66 px —
-   ствол видно, а не угадываешь */
+/* 4.68.2: при 2–3 скинах миниатюры были крошками (29 px в узком слоте).
+   Теперь карточки стоят внахлёст, как колода: каждая ~60 % ширины слота,
+   арт растянут по ширине каточки. */
+.stake-stack{ display:flex; align-items:center; justify-content:center;
+  width:100%; margin-bottom:2px; min-height:64px }
 .stake-mini{ display:flex; align-items:center; justify-content:center;
-  flex:1 1 0; min-width:0; height:66px; border-radius:10px; position:relative;
-  padding:3px 2px; overflow:hidden;
-  background:rgba(var(--w-rgb),.05); border-bottom:3px solid var(--c,#8b93a7) }
-.stake-mini > svg, .stake-mini > .weapon-img{ max-width:100%; max-height:56px;
-  width:auto; height:auto; display:block; object-fit:contain }
+  flex:0 0 62%; min-width:0; height:64px; border-radius:10px; position:relative;
+  padding:3px; overflow:hidden; margin-left:-15%;
+  background:rgba(var(--w-rgb),.09); border-bottom:3px solid var(--c,#8b93a7);
+  box-shadow:0 3px 8px -5px rgba(0,0,0,.9) }
+.stake-mini:first-child{ margin-left:0 }
+.stake-mini:nth-child(2){ z-index:2 }
+.stake-mini:nth-child(3){ z-index:3 }
+.stake-mini > svg, .stake-mini > .weapon-img{ width:100% !important; height:auto !important;
+  max-width:100%; max-height:56px; display:block; object-fit:contain }
 /* 1.2 щит на рамке ставки */
 .slot-mod{ position:absolute; left:6px; top:6px; z-index:4; display:flex;
   align-items:center; justify-content:center; width:24px; height:24px; border-radius:9px;
