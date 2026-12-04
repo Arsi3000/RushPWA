@@ -14941,7 +14941,7 @@ function renderSlots(){
        только последняя — игрок с одного взгляда видит, что поставил. */
     const many = stake.length > 1;
     const arts = many
-      ? '<div class="stake-stack">' + stake.slice(0, 3).map(it=>{
+      ? '<div class="stake-stack n' + Math.min(3, stake.length) + '">' + stake.slice(0, 3).map(it=>{
           const Rs = RAR[it.skin.r] || RAR.common;
           return '<i class="stake-mini" style="--c:' + Rs.color + '">' + svgWeapon(it.skin) + '</i>';
         }).join('') + '</div>'
@@ -41648,10 +41648,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
 .stake-stack{ display:flex; align-items:center; justify-content:center;
   width:100%; margin-bottom:2px; min-height:64px }
 .stake-mini{ display:flex; align-items:center; justify-content:center;
-  flex:0 0 62%; min-width:0; height:64px; border-radius:10px; position:relative;
-  padding:3px; overflow:hidden; margin-left:-15%;
+  flex:0 0 52%; min-width:0; height:64px; border-radius:10px; position:relative;
+  padding:3px; overflow:hidden; margin-left:-8%;
   background:rgba(var(--w-rgb),.09); border-bottom:3px solid var(--c,#8b93a7);
   box-shadow:0 3px 8px -5px rgba(0,0,0,.9) }
+/* 2 скина — по 52 % слота, 3 — по 38 %: сумма всегда ≤ 100 %, чтобы
+   ничего не обрезалось о рамку (у .slot стоит overflow:hidden) */
+.stake-stack.n3 .stake-mini{ flex:0 0 38% }
 .stake-mini:first-child{ margin-left:0 }
 .stake-mini:nth-child(2){ z-index:2 }
 .stake-mini:nth-child(3){ z-index:3 }
