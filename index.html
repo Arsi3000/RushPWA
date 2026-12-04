@@ -8859,7 +8859,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.68.1';
+const VERSION = '4.68.2';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -41642,12 +41642,15 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
 
 /* ---------- 1. АПГРЕЙД ДЛЯ ВСЕХ ТЕМ ---------- */
 /* 1.1 миниатюры всей ставки: 1 скин — крупно, 2–3 — стопкой */
-.stake-stack{ display:flex; align-items:flex-end; justify-content:center; gap:5px;
+.stake-stack{ display:flex; align-items:flex-end; justify-content:center; gap:4px;
   width:100%; margin-bottom:2px }
+/* 4.68.2: при 2–3 скинах миниатюры были мелкими (46 px). Теперь 66 px —
+   ствол видно, а не угадываешь */
 .stake-mini{ display:flex; align-items:center; justify-content:center;
-  flex:1 1 0; min-width:0; height:46px; border-radius:9px; position:relative;
+  flex:1 1 0; min-width:0; height:66px; border-radius:10px; position:relative;
+  padding:3px 2px; overflow:hidden;
   background:rgba(var(--w-rgb),.05); border-bottom:3px solid var(--c,#8b93a7) }
-.stake-mini > svg, .stake-mini > .weapon-img{ max-width:100%; max-height:38px;
+.stake-mini > svg, .stake-mini > .weapon-img{ max-width:100%; max-height:56px;
   width:auto; height:auto; display:block; object-fit:contain }
 /* 1.2 щит на рамке ставки */
 .slot-mod{ position:absolute; left:6px; top:6px; z-index:4; display:flex;
@@ -41656,8 +41659,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
   background:rgba(74,163,255,.18); border:1px solid rgba(120,190,255,.7);
   box-shadow:0 0 10px -2px rgba(120,190,255,.9) }
 /* 1.3 метки у колеса: сегменты разгона и «2×» */
-.up-marks{ display:flex; align-items:center; justify-content:center; gap:7px; min-height:0 }
-.up-marks[hidden]{ display:none !important }
+/* 4.68.2: блок меток занимает место ВСЕГДА (просто невидим), иначе при
+   включении щита/разгона ряд подрастает на 18 px и рамки ставки с целью
+   дёргаются вниз. */
+.up-marks{ display:flex; align-items:center; justify-content:center; gap:7px; min-height:18px }
+.up-marks[hidden]{ display:flex !important; visibility:hidden }
 .um-boost{ display:flex; gap:3px; align-items:center }
 .um-pip{ width:14px; height:6px; border-radius:3px; display:block;
   background:rgba(var(--w-rgb),.12); border:1px solid rgba(var(--w-rgb),.16) }
@@ -41728,12 +41734,17 @@ body.thm-toon :is(.case-action-bar,.inv-nav-bar,.inv-tools-nav,.prof-nav-capsule
 /* 2.4 кейсы и карточки — разноцветные, «анимешные» */
 body.thm-toon .case{ background:#fff !important; border:3px solid #171021 !important;
   border-radius:16px !important; box-shadow:0 5px 0 rgba(23,16,33,.28) !important }
-body.thm-toon .case:nth-child(4n+1){ box-shadow:0 5px 0 #ffd23f, 0 5px 0 3px #171021 !important }
-body.thm-toon .case:nth-child(4n+2){ box-shadow:0 5px 0 #ff5fa2, 0 5px 0 3px #171021 !important }
-body.thm-toon .case:nth-child(4n+3){ box-shadow:0 5px 0 #4cc9f0, 0 5px 0 3px #171021 !important }
-body.thm-toon .case:nth-child(4n+4){ box-shadow:0 5px 0 #8ce99a, 0 5px 0 3px #171021 !important }
+/* 4.68.2: чёрное внешнее кольцо (0 5px 0 3px #171021) читалось как «чёрная
+   линия» под каждой карточкой — оставляем только цветную тень */
+body.thm-toon .case:nth-child(4n+1){ box-shadow:0 4px 0 #ffd23f !important }
+body.thm-toon .case:nth-child(4n+2){ box-shadow:0 4px 0 #ff5fa2 !important }
+body.thm-toon .case:nth-child(4n+3){ box-shadow:0 4px 0 #4cc9f0 !important }
+body.thm-toon .case:nth-child(4n+4){ box-shadow:0 4px 0 #8ce99a !important }
 body.thm-toon .case .knife-tag{ background:#ffe066 !important; color:#171021 !important;
   border:2px solid #171021 !important; border-radius:8px !important }
+/* 4.68.2: плашка шанса была почти чёрной — на бумаге читалась как чёрное пятно */
+body.thm-toon .top-chance-badge{ background:#fff !important; color:#171021 !important;
+  border:2px solid #171021 !important; box-shadow:0 2px 0 rgba(23,16,33,.25) !important }
 body.thm-toon .sec-cap{ display:inline-block; padding:2px 10px; border-radius:10px;
   background:#ffe066 !important; color:#171021 !important; border:2px solid #171021;
   box-shadow:0 3px 0 rgba(23,16,33,.75) }
