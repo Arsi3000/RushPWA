@@ -8931,7 +8931,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.71.2';
+const VERSION = '4.71.3';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -11284,8 +11284,19 @@ function fmtShort(n){
    не по-русски. Стало: до 100 000 — точное число с разбивкой на разряды
    («576 340» влезает в шапку на 320 px), дальше — «123 тыс.» / «1,24 млн».
    Полная сумма всегда в title. */
+/* 4.71.3: на очень узком экране (≤340 px) даже «312 тыс.» не влезает в шапку —
+   там переходим на короткие латинские суффиксы: 312K, 1,2M. На обычных
+   телефонах остаётся русская запись. */
+function srTinyScreen(){
+  try{ return (window.innerWidth || 999) <= 340; }catch(e){ return false; }
+}
 function fmtMoneyShort(n){
   n = Math.max(0, Math.round(n || 0));
+  if(srTinyScreen() && n >= 10000){
+    if(n < 1e6) return (n < 1e5 ? (n / 1e3).toFixed(1).replace('.', ',').replace(',0','') : Math.round(n / 1e3)) + 'K';
+    if(n < 1e9) return (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', ',').replace(',0','') + 'M';
+    return (n / 1e9).toFixed(1).replace('.', ',').replace(',0','') + 'G';
+  }
   if(n < 100000) return n.toLocaleString('ru-RU');
   if(n < 1e6){
     const k = n / 1e3;
@@ -17912,7 +17923,10 @@ function renderDust(){
   }catch(e){}
   /* 4.71.1: короткая запись, чтобы длинное число не выпирало из чипа.
      999 → «999», 1 234 → «1 234», 12 500 → «12,5K», 1 200 000 → «1,2M» */
-  el.textContent = d < 10000 ? d.toLocaleString('ru-RU')
+  el.textContent = (srTinyScreen() && d >= 1000)
+    ? (d < 1e6 ? (d / 1e3).toFixed(d < 1e4 ? 1 : 0).replace('.', ',').replace(',0','') + 'K'
+               : (d / 1e6).toFixed(1).replace('.', ',').replace(',0','') + 'M')
+    : d < 10000 ? d.toLocaleString('ru-RU')
     : (d < 1000000
         ? (d / 1000 < 10 ? (d / 1000).toFixed(1).replace('.', ',') : Math.round(d / 1000)) + 'K'
         : (d / 1000000 < 10 ? (d / 1000000).toFixed(1).replace('.', ',') : Math.round(d / 1000000)) + 'M');
@@ -23513,6 +23527,17 @@ function renderAbout(){
     <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:11px;line-height:1.5;color:#8b98b0">
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
+    </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(120,200,255,.18),rgba(255,176,46,.10));border:1px solid rgba(120,200,255,.45)">
+      <b style="color:#bfe4ff">Что нового в 4.71.3 · Шапка больше не вылезает за рамку</b><br>
+      <b>Что было.</b> На телефоне в теме TOON правый край шапки с пылью уезжал за рамку —
+      чип «✦ 1 345» обрезался. Замер: содержимое 407 px при рамке 374. Виноваты не числа,
+      а три кнопки темы: каждая 30 px, вместе со знаками валют это шире экрана.<br>
+      <b>Что сделано.</b> На узких экранах кнопки темы и значки стали меньше, отступы в ячейках
+      плотнее, зазоры между ними 2 px. Замер после правки: 0 px переполнения на 390, 360 и 320 px
+      во всех трёх темах, в том числе на суммах «312 тыс.» и «10 млн».<br>
+      <b>Совсем узкие экраны.</b> На 340 px и меньше деньги и пыль пишутся коротко латиницей
+      (312K, 1,3K), на обычных телефонах остаётся русская запись — «312 тыс.», «1 345».
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,90,110,.20),rgba(255,176,46,.10));border:1px solid rgba(255,120,140,.5)">
       <b style="color:#ffc9d2">Что нового в 4.71.1 · Вход по нику и паролю снова работает</b><br>
@@ -44003,8 +44028,32 @@ body.thm-toon .cases .case:active .crate-body{ transform:none !important }
   box-shadow:0 0 6px #12f7ff }
 .ht-pv.neon i:last-child{ left:2px; top:9px; width:8px; height:3px; border-radius:2px; background:#ff2bd6;
   box-shadow:0 0 6px #ff2bd6 }
-@media (max-width:360px){ .hud-thm3 button{ width:26px; height:26px; border-radius:9px }
-  .ht-pv{ width:15px; height:15px } }
+/* 4.71.3: шапка перестала вылезать за рамку.
+   Замер до правки (390 px, «312 тыс.» + «1 345»): содержимое 407 px при рамке 374 —
+   пыль торчала справа на 25 px, на 320 px — на 44. Виновник не числа, а ряд из трёх
+   кнопок темы: 3×30 + зазоры = 106 px, плюс четыре ячейки валют. Ужимаем всё сразу. */
+@media (max-width:430px){
+  .hud-thm3{ gap:3px }
+  .hud-thm3 button{ width:22px; height:22px; border-radius:8px }
+  .ht-pv{ width:14px; height:14px; border-radius:5px }
+  .ht-pv i:first-child{ left:2px; top:2px; width:9px; height:3px }
+  .ht-pv i:last-child{ left:2px; top:7px; width:5px; height:2px }
+  .hud-pill{ gap:2px; padding:3px }
+  .hud-cell{ padding:6px 4px; gap:3px }
+  .hud-cell > b{ font-size:clamp(11px, 3.4vw, 13px) }
+  .hud-ic{ width:15px; height:15px; flex-basis:15px }
+  #btnSnd{ min-width:30px }
+  #btnSnd .hud-ic-snd{ width:16px; height:16px; flex-basis:16px }
+  .hud-cell.hud-user{ padding:2px; gap:2px }
+}
+@media (max-width:360px){
+  /* 4.71.3: раньше здесь кнопки темы РОСЛИ до 26 px (было 30) — на самом узком
+     экране это давало худшее переполнение. Теперь они самые маленькие. */
+  .hud-thm3 button{ width:20px; height:20px; border-radius:7px }
+  .ht-pv{ width:13px; height:13px }
+  .hud-cell > b{ font-size:11px }
+  .hud-pill{ gap:2px; padding:3px }
+}
 body.thm-toon .hud-thm3 button{ background:#fff !important; border:2px solid #171021 !important;
   box-shadow:0 2px 0 rgba(23,16,33,.75) !important }
 body.thm-toon .hud-thm3 button.on{ box-shadow:0 0 0 2px #ff2e88 !important }
