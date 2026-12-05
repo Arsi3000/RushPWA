@@ -4121,7 +4121,9 @@ header.hud.hud{ order: 0; }
 .hud-cell:hover{ color: #c3d0e2; background: rgba(255, 255, 255, .05); }
 .hud-cell:active{ transform: scale(.97); }
 .hud-cell > b{
-  font-size:var(--fs-14, 14px);
+  /* 4.71.1: на узком экране число ужимается, а не выпирает за рамку */
+  font-size:clamp(11.5px, 3.55vw, 14px);
+  max-width:100%; display:block; line-height:1.05;
   font-weight: 900;
   color: var(--t-i3);
   font-variant-numeric: tabular-nums;
@@ -4140,6 +4142,11 @@ header.hud.hud{ order: 0; }
   color: var(--accent2, #ffb02e);
 }
 .hud-ic svg{ width: 100%; height: 100%; }
+/* 4.71.1: значок звука в шапке — свой, размер задаём, чтобы не вылезал из ячейки */
+#btnSnd{ min-width:34px }
+#btnSnd .hud-ic-snd{ width:18px; height:18px; flex:0 0 18px }
+#btnSnd svg, #btnSndAbout svg{ width:100%; height:100%; display:block }
+#btnSnd.off{ color:#6f7b90 }
 /* Профиль — составная ячейка с уровнем сбоку */
 .hud-cell.hud-user{
   flex: 0 0 auto;
@@ -5474,7 +5481,9 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
            sfxMute() уже гасит и музыку, и щелчки, поэтому кнопка одна.
            Громкость музыки отдельно осталась в «О игре» (btnMusAbout). -->
       <button class="hud-cell" id="btnSnd" title="Звук вкл/выкл" aria-label="Звук вкл/выкл"
-              aria-pressed="false" style="flex:0 0 auto">🔊</button>
+              aria-pressed="false" style="flex:0 0 auto">
+        <span class="hud-ic hud-ic-snd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.2h3.2L12.4 5v14L7.4 14.8H4.2z"/><path d="M16 8.6a4.6 4.6 0 0 1 0 6.8M18.6 6a8.2 8.2 0 0 1 0 12"/></svg></span>
+      </button>
 
       <!-- НОВАЯ КНОПКА ДНЕВНИКА -->
       <button class="hud-cell" id="btnDiary" title="Дневник игрока" hidden aria-hidden="true" style="display:none;flex:0 0 auto; color: #ffb02e;">
@@ -8916,7 +8925,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.71.0';
+const VERSION = '4.71.1';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -9744,8 +9753,10 @@ function sfxMute(on){
     sfxMaster.gain.cancelScheduledValues(actx.currentTime);
     sfxMaster.gain.setTargetAtTime(sfxMuted ? 0 : .85, actx.currentTime, .02);
   }
+  /* 4.71.1: значок звука — свой SVG, эмодзи вылезал за узкую ячейку шапки */
   const b = document.getElementById('btnSnd');
-  if(b){ b.textContent = sfxMuted ? '🔇' : '🔊'; b.classList.toggle('off', sfxMuted); }
+  if(b){ b.innerHTML = '<span class="hud-ic hud-ic-snd">' + (sfxMuted ? SND_SVG_OFF : SND_SVG_ON) + '</span>';
+         b.classList.toggle('off', sfxMuted); }
   /* 4.6.0: общий тумблер «звук» глушит и музыку — иначе «выключил звук» врёт.
      4.12.0: общая громкость музыки — musBus, сцены живут внутри него. */
   musBusApply();
@@ -9753,6 +9764,9 @@ function sfxMute(on){
   return sfxMuted;
 }
 function sfxIsMuted(){ return sfxMuted; }
+/* 4.71.1: громкий/тихий значок звука в шапке — SVG вместо эмодзи */
+var SND_SVG_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.2h3.2L12.4 5v14L7.4 14.8H4.2z"/><path d="M16 8.6a4.6 4.6 0 0 1 0 6.8M18.6 6a8.2 8.2 0 0 1 0 12"/></svg>';
+var SND_SVG_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.2h3.2L12.4 5v14L7.4 14.8H4.2z"/><path d="m16.4 9.6 4.4 4.4M20.8 9.6l-4.4 4.4"/></svg>';
 
 /* =========================================================
    4.12.0. МУЗЫКА — НАСТОЯЩИЙ ТРЕК (вариант B)
@@ -17890,7 +17904,12 @@ function renderDust(){
     if(srLastDust != null && d > srLastDust) flyNum('+' + fmtFly(d - srLastDust) + ' ✨', '#c8a6ff');
     srLastDust = d;
   }catch(e){}
-  el.textContent = d >= 10000 ? Math.round(d/1000) + 'K' : d.toLocaleString('ru-RU');
+  /* 4.71.1: короткая запись, чтобы длинное число не выпирало из чипа.
+     999 → «999», 1 234 → «1 234», 12 500 → «12,5K», 1 200 000 → «1,2M» */
+  el.textContent = d < 10000 ? d.toLocaleString('ru-RU')
+    : (d < 1000000
+        ? (d / 1000 < 10 ? (d / 1000).toFixed(1).replace('.', ',') : Math.round(d / 1000)) + 'K'
+        : (d / 1000000 < 10 ? (d / 1000000).toFixed(1).replace('.', ',') : Math.round(d / 1000000)) + 'M');
   el.title = d.toLocaleString('ru-RU') + ' пыли';
   if(chip) chip.classList.toggle('empty', d <= 0);
 }
@@ -23482,6 +23501,22 @@ function renderAbout(){
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
     </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,90,110,.20),rgba(255,176,46,.10));border:1px solid rgba(255,120,140,.5)">
+      <b style="color:#ffc9d2">Что нового в 4.71.1 · Вход по нику и паролю снова работает</b><br>
+      <b>Главное.</b> Форма входа отвечала «Игра ещё загружается» и не пускала никого.
+      Причина: в релизной сборке наружу отдаётся только белый список функций, а форма
+      звала внутреннюю функцию напрямую — её там нет. Теперь у формы свой вход
+      srLogin: он делает всё, что нужно, и ничего лишнего наружу не открывает.
+      Вход по нику и паролю проверен на живом аккаунте.<br>
+      <b>Полоса разделов Штаба.</b> Раньше на телефоне она прокручивалась по горизонтали,
+      и крайняя вкладка превращалась в узкий овал из одного значка — выглядело как обрубок.
+      Теперь вкладки стоят ровной сеткой в две строки, подпись видна всегда и ничего не уезжает.<br>
+      <b>Большие числа.</b> Пыль от 10 000 показывается коротко (12K, 1,2M), а в шапке число
+      ужимается по ширине ячейки вместо того, чтобы выпирать за рамку. То же в блоке пыли музея.<br>
+      <b>Значок звука</b> в шапке стал своим SVG вместо эмодзи — эмодзи не влезал в узкую ячейку.
+      Заодно исправлена опечатка в стиле всплывающих чисел «+250»: браузер выбрасывал объявление
+      целиком, и они шли обычным шрифтом вместо жирного.
+    </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,176,46,.22),rgba(255,138,40,.10));border:1px solid rgba(255,176,46,.5)">
       <b style="color:#ffdf9b">Что нового в 4.71.0 · Штаб стал разделом, а не окном поверх игры</b><br>
       <b>Один вход вместо двух.</b> Внизу теперь кнопка <b>Штаб</b>, и всё, что раньше было разбросано,
@@ -24127,7 +24162,7 @@ function renderAbout(){
     </div>
     <div class="about-snd" style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)">
       <span style="font-size:12.5px;color:#93a0b8">Звук</span>
-      <button class="snd" id="btnSndAbout" type="button" title="Звук вкл/выкл">🔊</button>
+      <button class="snd" id="btnSndAbout" type="button" title="Звук вкл/выкл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.2h3.2L12.4 5v14L7.4 14.8H4.2z"/><path d="M16 8.6a4.6 4.6 0 0 1 0 6.8M18.6 6a8.2 8.2 0 0 1 0 12"/></svg></button>
     </div>
     <div class="about-snd" style="display:flex;align-items:center;justify-content:space-between;margin:8px 0 0">
       <span style="font-size:12.5px;color:#93a0b8">Музыка</span>
@@ -24541,7 +24576,10 @@ function renderAbout(){
   }
   const sbnd = $('#btnSndAbout');
   if(sbnd){
-    const paintSnd = () => { sbnd.textContent = sfxMuted ? '🔇' : '🔊'; sbnd.classList.toggle('off', sfxMuted); };
+    const paintSnd = () => {
+      sbnd.innerHTML = (sfxMuted ? SND_SVG_OFF : SND_SVG_ON);
+      sbnd.classList.toggle('off', sfxMuted);
+    };
     paintSnd();
     sbnd.addEventListener('click', (e)=>{ e.stopPropagation(); sfxMute(!sfxMuted); paintSnd(); });
   }
@@ -24656,7 +24694,7 @@ document.addEventListener('click', (e)=>{
 (function(){
   const b = document.getElementById('btnSnd');
   if(b){
-    b.textContent = sfxMuted ? '🔇' : '🔊';
+    b.innerHTML = '<span class="hud-ic hud-ic-snd">' + (sfxMuted ? SND_SVG_OFF : SND_SVG_ON) + '</span>';
     b.classList.toggle('off', sfxMuted);
     b.setAttribute('aria-pressed', sfxMuted ? 'true' : 'false');
     b.addEventListener('click', (e)=>{
@@ -32377,6 +32415,19 @@ function hqS(){
   if(typeof h.tab !== 'string' || !h.tab) h.tab = 'rewards';
   return h;
 }
+/* 4.71.1: короткая запись больших чисел — «1 234», «12K», «1,2M».
+   Длинная строка в узкой рамке вылезала за край: пыль > 999 в шапке
+   музея не влезала в блок и переносилась на вторую строку. */
+function hqNum(n){
+  n = Math.max(0, Math.round(n || 0));
+  if(n < 10000) return n.toLocaleString('ru-RU');
+  if(n < 1000000){
+    const k = n / 1000;
+    return (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k)) + 'K';
+  }
+  const m = n / 1000000;
+  return (m < 10 ? m.toFixed(1).replace('.', ',') : Math.round(m)) + 'M';
+}
 function hqToday(){ try{ return srDayKey(); }catch(e){ return ''; } }
 
 /* ---------- общие мелочи ---------- */
@@ -32873,19 +32924,14 @@ function hqRenderTabs(){
     '<button type="button" role="tab" data-hq-tab="' + t.k + '"' +
       (t.k === h.tab ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' +
       hqIc(t.ic, 'hq-tab-ic') + '<span>' + t.n + '</span>' + '</button>').join(''));
-  /* на телефоне семь вкладок не влезают в строку — подводим активную на вид */
-  const on = bar.querySelector('button.on');
-  if(on && bar.scrollWidth > bar.clientWidth + 4){
-    try{
-      const l = on.offsetLeft - bar.offsetLeft;
-      bar.scrollLeft = Math.max(0, l - bar.clientWidth / 2 + on.offsetWidth / 2);
-    }catch(e){}
-  }
+  /* 4.71.1: полоса больше не прокручивается по горизонтали — раньше на телефоне
+     крайняя вкладка уезжала за край и выглядела обрубком из одного значка.
+     Теперь вкладки переносятся на вторую строку целиком. */
 }
 function hqRenderSub(){
   const sub = document.getElementById('hqSub');
   if(!sub) return;
-  const txt = 'фокус ' + hqFocusLeft() + '/' + hqFocusMax() + ' · пыль ' + ((state.dust | 0).toLocaleString('ru-RU'));
+  const txt = 'фокус ' + hqFocusLeft() + '/' + hqFocusMax() + ' · пыль ' + hqNum(state.dust | 0);
   if(sub.textContent !== txt) sub.textContent = txt;
 }
 function hqBodyHtml(){
@@ -33074,7 +33120,7 @@ function hqHtmlMuseum(){
   return '' +
     '<div class="hq-card hq-dust">' +
       '<div><b>Пыль музея</b><i>Закрытый зал приносит пыль раз в день. Кредитов не даёт — экономика кейсов не страдает.</i></div>' +
-      '<div class="hq-dust-right"><span id="hqDustNum">' + dust + '</span>' +
+      '<div class="hq-dust-right"><span id="hqDustNum">' + hqNum(dust) + '</span>' +
       (dust > 0 ? '<button type="button" class="hq-cta sm" data-hq-claimdust="1">Забрать</button>'
                 : '<small>сегодня всё</small>') + '</div>' +
     '</div>' +
@@ -33798,6 +33844,22 @@ var SR_DEBUG_API = {
   /* 4.4.7: тестовая ручка — «как будто игрок уже вошёл», без похода в Firebase */
   rkFakePlayer(v){ rk.player = v; rk.busy = false; },
   rkOnOpen, rkSend, rkLoadTop, rkCreate, rkStats, renderRank, rkAttach, fbMyPlace, nickToMail,
+  /* 4.71.1: одна ручка для формы входа из другого <script>.
+     Форма звала rkAttach напрямую, а его нет в белом списке релиза — вход
+     отвечал «Игра ещё загружается». Здесь всё, что нужно форме, и ничего лишнего:
+     сам объект rk, токены и служебные вызовы наружу не отдаются. */
+  srLogin: async function(nick, pass){
+    var res;
+    try{ res = await rkAttach(nick, pass); }
+    catch(e){ return { ok:false, err:String(e && e.message || e) }; }
+    if(!res || !res.ok) return res || { ok:false, err:'Не удалось войти' };
+    try{ if(typeof rkSend === 'function') await rkSend(true); }catch(e){}
+    try{ if(typeof rkLoadTop === 'function') await rkLoadTop(); }catch(e){}
+    try{ if(typeof renderRank === 'function') renderRank(); }catch(e){}
+    return { ok:true, made:!!res.made, legacy:!!res.legacy, weak:!!res.weak,
+             back:!!res.back, restored:!!res.restored, nick:res.nick, uid:res.uid,
+             lvl:res.lvl, invN:res.invN, coins:res.coins };
+  },
   rkTouch, rkAuto, LIM,
   SFX, sfxMute, sfxIsMuted, FX, RAR, crateGunOf, crateSvg, casePoolOf, caseHasKnife, showWin,
   /* 4.68.4: проверка белого списка. Смысл в том, что список живёт отдельно от
@@ -33826,6 +33888,8 @@ var SR_DEBUG_API = {
 var SR_PUBLIC_KEYS = [
   /* нужны другим <script> этого файла */
   'toast','state','save','skins','COSMETICS','selCase','switchTab',
+  /* 4.71.1: вход по нику и паролю (форма живёт в другом <script>) */
+  'srLogin',
   'sfxMute','sfxIsMuted','weaponArtUrl','rank','rkStats','rkAuto','rkTouch',
   'setTheme','themeByKey','THEMES','applyTheme','errLog','errLogText',
   /* 4.68.3: «О игре» показывает результат живой проверки сохранений */
@@ -36785,18 +36849,26 @@ try{
        и человек не находил себя в таблице. Теперь вся работа — в основном блоке. */
     try{
       const api = window.__sr;
-      if(!api || typeof api.rkAttach !== 'function') return { ok:false, err:'Игра ещё загружается' };
+      if(!api) return { ok:false, err:'Игра ещё загружается' };
+      /* 4.71.1: в релизе наружу отдаётся только белый список, и rkAttach в него
+         не входит. Поэтому форма зовёт srLogin — он же делает запись в рейтинг
+         и обновляет таблицу. Старый путь оставлен для отладочной сборки. */
+      const fn = (typeof api.srLogin === 'function') ? api.srLogin
+               : (typeof api.rkAttach === 'function' ? api.rkAttach : null);
+      if(!fn) return { ok:false, err:'Вход недоступен в этой сборке' };
       if(!nm || typeof nm !== 'string') return { ok:false, err:'Пустой ник' };
       nm = nm.trim();
       if(!nm) return { ok:false, err:'Пустой ник' };
-      const res = await api.rkAttach(nm, pw);
-      try{
-        if(res && res.ok){
-          if(typeof api.rkSend === 'function') await api.rkSend(true);
-          if(typeof api.rkLoadTop === 'function') await api.rkLoadTop();
-        }
-        if(typeof api.renderRank === 'function') api.renderRank();
-      }catch(e){}
+      const res = await fn(nm, pw);
+      if(fn !== api.srLogin){
+        try{
+          if(res && res.ok){
+            if(typeof api.rkSend === 'function') await api.rkSend(true);
+            if(typeof api.rkLoadTop === 'function') await api.rkLoadTop();
+          }
+          if(typeof api.renderRank === 'function') api.renderRank();
+        }catch(e){}
+      }
       return res;
     }catch(e){ return { ok:false, err: String(e && e.message || e) }; }
   }
@@ -41136,7 +41208,10 @@ body{background-color:#0a0d12}
    переиспользуем, в DOM больше восьми не бывает. */
 .fly-num{
   position:fixed; z-index:97; pointer-events:none;
-  font:900 14px/1 inherit; letter-spacing:.02em;
+  /* 4.71.1: было `font:900 14px/1 inherit` — невалидный shorthand, браузер
+     выбрасывал объявление целиком, и всплывающие числа шли обычным шрифтом */
+  font-family:inherit; font-size:14px; font-weight:900; line-height:1;
+  letter-spacing:.02em; max-width:min(78vw, 240px);
   color:#ffd76a; text-shadow:0 2px 10px rgba(var(--k-rgb),.75);
   will-change:transform,opacity;
   animation:flyUp .9s cubic-bezier(.2,.7,.3,1) forwards;
@@ -44034,7 +44109,8 @@ body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
 .hq-dust b{ font-size:12.5px; color:#fff; display:block; margin-bottom:3px }
 .hq-dust i{ font-size:10px; font-style:normal; color:var(--muted); line-height:1.35; display:block }
 .hq-dust-right{ margin-left:auto; text-align:center; flex:0 0 auto }
-.hq-dust-right span{ display:block; font-size:20px; font-weight:900; color:#c9b6ff;
+.hq-dust-right span{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:clamp(16px, 5.2vw, 20px); font-weight:900; color:#c9b6ff;
   text-shadow:0 0 14px rgba(169,112,255,.6) }
 .hq-dust-right small{ font-size:9.5px; color:var(--muted) }
 .hq-hall{ position:relative; padding:11px 11px 11px 11px; border-radius:16px; margin-bottom:9px;
@@ -44268,6 +44344,7 @@ body.thm-neon .leg-tal, body.thm-neon .leg-relic{ border-color:rgba(180,120,255,
 @media (prefers-reduced-motion:reduce){ .leg-shards{ animation:none !important } }
 
 
+
 /* =========================================================
    4.71.0 · ШТАБ — раздел вместо всплывающего окна
    Значки — свой SVG-набор, смайликов в интерфейсе больше нет.
@@ -44278,18 +44355,27 @@ body.thm-neon .leg-tal, body.thm-neon .leg-relic{ border-color:rgba(180,120,255,
 .hq-head h2{ margin:0; font-size:17px; font-weight:900; letter-spacing:.02em; color:var(--ink) }
 .hq-head-sub{ font-size:10.5px; color:var(--muted); font-weight:700; letter-spacing:.02em }
 #panel-hq .hq-tabs{
-  position:sticky; top:0; z-index:6; display:flex; gap:5px; overflow-x:auto;
-  padding:6px 2px 8px; margin:0 0 4px; scrollbar-width:none;
-  background:linear-gradient(180deg, var(--bg1) 62%, rgba(0,0,0,0));
-  -webkit-overflow-scrolling:touch;
+  position:sticky; top:0; z-index:6; display:flex; flex-wrap:wrap; gap:5px;
+  padding:6px 2px 8px; margin:0 0 4px; overflow:visible;
+  background:linear-gradient(180deg, var(--bg1) 72%, rgba(0,0,0,0));
 }
-#panel-hq .hq-tabs::-webkit-scrollbar{ display:none }
+/* 4.71.1: вкладки переносятся на вторую строку и никогда не сжимаются —
+   раньше при прокрутке крайняя превращалась в узкий овал с одним значком */
 #panel-hq .hq-tabs button{
-  display:flex; align-items:center; gap:6px; padding:8px 11px; border-radius:12px;
+  display:flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px;
+  padding:8px 11px; border-radius:12px; min-width:max-content;
   border:1px solid rgba(var(--w-rgb),.1); background:rgba(var(--w-rgb),.045);
   color:var(--ink2); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer;
   white-space:nowrap; position:relative; transition:color .12s ease, border-color .12s ease;
   -webkit-tap-highlight-color:transparent;
+}
+@media (max-width: 430px){
+  /* на телефоне — ровная сетка: две строки, подписи всегда целиком */
+  #panel-hq .hq-tabs{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:5px;
+    background:none }
+  #panel-hq .hq-tabs button{ padding:8px 6px; font-size:11px; gap:5px; min-width:0 }
+  #panel-hq .hq-tabs button span{ overflow:hidden; text-overflow:ellipsis }
+  #panel-hq .hq-tabs button .hq-tab-ic{ width:14px; height:14px }
 }
 #panel-hq .hq-tabs button svg{ color:var(--muted) }
 #panel-hq .hq-tabs button.on{
