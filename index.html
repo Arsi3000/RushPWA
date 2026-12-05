@@ -3983,7 +3983,11 @@ html.sr-zast{height:100%;overflow:hidden}
 .rew-card.claimed{ opacity: 0.6; filter: grayscale(0.8); }
 .rew-card:hover{ transform: translateY(-2px); }
 .rew-card-top{ display: flex; justify-content: space-between; align-items: flex-start; }
-.rew-card-ic{ font-size:var(--fs-24, 24px); line-height: 1; }
+.rew-card-ic{ font-size:var(--fs-24, 24px); line-height: 1; display:flex; align-items:center; color:var(--accent2) }
+.rew-card-ic .hq-ic{ width:22px; height:22px }
+.trs-ic svg{ width:20px; height:20px }
+.mar-day span{ display:flex; justify-content:center }
+.mar-day span .hq-ic{ width:15px; height:15px }
 .rew-card-title{ font-size:var(--fs-12, 12px); font-weight: 800; color: #fff; line-height: 1.2; }
 .rew-card-desc{ font-size:var(--fs-11, 11px); color: var(--t-m2); line-height: 1.3; flex: 1; }
 .rew-prog-track{ height: 6px; border-radius: 3px; background: rgba(var(--k-rgb),.5); overflow: hidden; margin-top: auto; }
@@ -5900,11 +5904,20 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
       <div class="al-wrap" id="albumBox"></div>
     </section>
 
+    <section class="panel" id="panel-hq">
+      <div class="hq-head">
+        <h2>Штаб</h2>
+        <span class="hq-head-sub" id="hqSub"></span>
+      </div>
+      <div class="hq-tabs" id="hqTabs" role="tablist"></div>
+      <div id="hqInner"></div>
+      <div class="hq-body" id="hqBody"></div>
+    </section>
     <section class="panel" id="panel-rewards">
       <!-- 4.7.3: «Испытания» скрыты первые сутки — раньше это читалось как «игры пропали».
            Здесь видно, что вкладка есть, когда откроется, и можно открыть сразу. -->
       <div class="trs-soon" id="trialsSoon" hidden>
-        <div class="trs-ic">🕹</div>
+        <div class="trs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="7" width="18.8" height="10" rx="3.4"/><path d="M8 11v2M6 12h4"/><circle cx="16.6" cy="11.4" r="1"/><circle cx="18.6" cy="13" r="1"/></svg></div>
         <div class="trs-txt">
           <div class="trs-t">Испытания откроются <b id="trsLeft">через 24 ч</b></div>
           <div class="trs-d">Тир, башня, барабан, ритм-штурм и баттл — пять режимов на каждый день</div>
@@ -8903,7 +8916,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.70.0';
+const VERSION = '4.71.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -16192,11 +16205,11 @@ function unlockAllTabs(){
    которую показывает капсула под шапкой. Так старые вызовы switchTab('inv')
    из 90 мест кода работают ровно как раньше. */
 const SEC_OF = {cases:'play', upgrade:'play', inv:'coll', album:'coll',
-                rewards:'rew', trials:'rew', diary:'me', rank:'rank'};
+                hq:'rew', rewards:'rew', trials:'rew', diary:'me', rank:'rank'};
 /* 4.21.1: «Рейтинг» — свой раздел нижней капсулы вместо профиля.
    Профиль остался модалкой (вход в аккаунт, дневник, коллекции) и открывается
    тапом по аватару в карточке «я». */
-const SEC_MAIN = {play:'cases', coll:'inv', rew:'rewards', rank:'rank', me:null};
+const SEC_MAIN = {play:'cases', coll:'inv', rew:'hq', rank:'rank', me:null};
 let curSec = 'play';
 let secBeforeMe = 'play';   /* куда вернуть навигацию после закрытия профиля */
 
@@ -16233,6 +16246,14 @@ function switchTab(name){
     try{ toast('Эта вкладка откроется по ходу игры'); }catch(e){}
     return;
   }
+  /* 4.71.0: «Награды» и «Испытания» переехали внутрь Штаба. Все старые
+     вызовы switchTab('rewards') из десятков мест работают как раньше — просто
+     открывают Штаб на нужном подразделе. */
+  if(name === 'rewards' || name === 'trials'){
+    try{ if(window.__srHq) window.__srHq.setTab(name); }catch(e){}
+    name = 'hq';
+  } else if(name === 'rew'){ name = 'hq'; }
+  try{ if(name !== 'hq' && window.__srHq) window.__srHq.rehome(); }catch(e){}
   /* 4.1.0: ушли из инвентаря — выходим из режима выделения, чтобы панель
      не висела поверх других вкладок */
   if(name !== 'inv' && typeof invBulk !== 'undefined' && invBulk){
@@ -16261,6 +16282,7 @@ function switchTab(name){
     t.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   $$('.panel').forEach(p=>p.classList.toggle('on', p.id === 'panel-' + name));
+  if(name === 'hq'){ try{ if(window.__srHq) window.__srHq.render(); }catch(e){} }
   /* R2: первое открытие вкладки — список проявляется по очереди */
   try{
     if(name === 'rewards') fadeUpOnce($('#panel-rewards'));
@@ -18089,9 +18111,9 @@ function renderBestDrop(){
 
 /* ---------- отрисовка карточек ---------- */
 function rewIcon(key){
-  if(key === 'drum') return '🎰';
-  if(key === 'hour') return '📦';
-  return '🎁';
+  if(key === 'drum') return hqIc('drum');
+  if(key === 'hour') return hqIc('chest');
+  return hqIc('gift');
 }
 /* 4.7.3: «Испытания» спрятаны до конца гида + сутки. Чтобы это не читалось как
    «игры пропали», в «Наградах» висит плашка с таймером и кнопкой «Открыть сейчас». */
@@ -18341,11 +18363,11 @@ function renderMarathon(){
   let html = '';
   for(let i=1; i<=7; i++) {
     let cls = 'mar-day';
-    let icon = '📦';
+    let icon = hqIc('chest');
     if (i <= m.day) cls += ' done';
     if (i === m.day && !m.claimed.includes(i)) cls += ' current';
-    if (i === 7) icon = '👑';
-    else if (i >= 4) icon = '💎';
+    if (i === 7) icon = hqIc('crown');
+    else if (i >= 4) icon = hqIc('gem');
 
     const canClaim = (i === m.day && !m.claimed.includes(i));
     html += `<div class="${cls}" data-day="${i}" ${canClaim ? `data-claim="1"` : ''}>
@@ -18411,8 +18433,8 @@ function renderRewardGrid(){
     const hourStatus = hourLeft <= 0 ? 'available' : 'progress';
     /* 4.6.0: АФК-билеты убраны — это была четвёртая валюта с тем же смыслом, что кредиты.
        Осталось два таймера: кейс часа и дневной кейс. */
-    html += createRewCard('📦', 'Кейс часа', 'До легендарки', hourStatus, hourLeft, () => takeHourly());
-    html += createRewCard('🎁', 'Дневной кейс', 'Редкий и выше', rewLeft('day') <= 0 ? 'available' : 'progress', rewLeft('day'), () => takeDaily());
+    html += createRewCard(hqIc('chest'), 'Кейс часа', 'До легендарки', hourStatus, hourLeft, () => takeHourly());
+    html += createRewCard(hqIc('gift'), 'Дневной кейс', 'Редкий и выше', rewLeft('day') <= 0 ? 'available' : 'progress', rewLeft('day'), () => takeDaily());
   }
   else if (rewCategory === 'missions') {
     checkMissionsReset();
@@ -23460,7 +23482,23 @@ function renderAbout(){
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
     </div>
-<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(180,120,255,.24),rgba(255,138,40,.08));border:1px solid rgba(180,120,255,.55)">
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,176,46,.22),rgba(255,138,40,.10));border:1px solid rgba(255,176,46,.5)">
+      <b style="color:#ffdf9b">Что нового в 4.71.0 · Штаб стал разделом, а не окном поверх игры</b><br>
+      <b>Один вход вместо двух.</b> Внизу теперь кнопка <b>Штаб</b>, и всё, что раньше было разбросано,
+      лежит внутри неё: <b>Награды</b>, <b>Испытания</b>, <b>Музей</b>, <b>Склад</b>,
+      <b>Оружейная</b>, <b>Путь</b> и <b>Наследие</b>. «Награды» и «Испытания» — те же самые экраны,
+      что и раньше, просто переехали под общую крышу: ничего не задвоилось и не потерялось.<br>
+      <b>Значки вместо смайликов.</b> У всех разделов, залов музея, испытаний и наград теперь свой
+      рисованный набор иконок в одном стиле: тонкий контур, который сам перекрашивается под тему.
+      Смайликов в интерфейсе Штаба и наград больше нет.<br>
+      <b>Перестало дёргаться.</b> Раньше экран пересобирался каждые четыре секунды и выбрасывал
+      прокрутку наверх. Теперь перерисовка идёт только когда что-то правда изменилось, а положение
+      прокрутки сохраняется: можно читать музей и не терять место.<br>
+      <b>Полоса разделов закреплена сверху</b> и сама подводит активную вкладку на вид —
+      семь разделов помещаются на телефоне без промахов.<br>
+      <b>Карточка «что делать дальше»</b> в кейсах осталась и ведёт в нужный раздел Штаба одним касанием.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(180,120,255,.24),rgba(255,138,40,.08));border:1px solid rgba(180,120,255,.55)">
       <b style="color:#e5d2ff">Что нового в 4.70.0 · Наследие: перерождение стало смыслом</b><br>
       <b>Пятая вкладка Штаба — «Наследие».</b> Перерождение больше не пустой сброс: за пережитый цикл
       вы получаете <b>осколки</b>, тратите их на шесть талантов и копите галерею реликвий.<br>
@@ -32247,13 +32285,68 @@ const HQ_FAM = {
   katana:'knives', machete:'knives', bat:'knives', chainsaw:'knives', pan:'knives',
   crowbar:'knives', melee:'knives'
 };
+
+/* ---------- значки: свой SVG-набор вместо смайликов ----------
+   Один стиль на всю игру: контур 1.7, цвет наследуется от текста,
+   поэтому в «Ночи», TOON и NEON значки перекрашиваются сами. */
+const HQ_IC_PATH = {
+  path:    '<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
+  museum:  '<path d="M2.5 9 12 3.2 21.5 9"/><path d="M4.5 21V9M9.5 21V9M14.5 21V9M19.5 21V9"/><path d="M2.5 21h19"/>',
+  armory:  '<path d="M12 2.6 20 6.2v5.9c0 4.9-3.4 8.4-8 9.3-4.6-.9-8-4.4-8-9.3V6.2z"/><path d="m12 7.6 1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/>',
+  stock:   '<path d="M3.4 7.6 12 3l8.6 4.6v8.8L12 21l-8.6-4.6z"/><path d="M3.4 7.6 12 12.2l8.6-4.6M12 12.2V21"/>',
+  legacy:  '<path d="M20.4 12a8.4 8.4 0 1 1-2.5-6"/><path d="M20.6 3.4V9h-5.6"/><path d="M12 8.4v7.2M8.4 12h7.2"/>',
+  rewards: '<rect x="3" y="8.6" width="18" height="4.1" rx="1.1"/><path d="M12 8.6V21M19 12.7V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6.3"/><path d="M7.6 8.6a2.5 2.5 0 0 1 0-5C11 3.6 12 8.6 12 8.6s1-5 4.4-5a2.5 2.5 0 0 1 0 5"/>',
+  trials:  '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/><path d="M12 1.6v3.2M12 19.2v3.2M1.6 12h3.2M19.2 12h3.2"/>',
+  gift:    '<rect x="3" y="8.6" width="18" height="4.1" rx="1.1"/><path d="M12 8.6V21M19 12.7V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6.3"/><path d="M7.6 8.6a2.5 2.5 0 0 1 0-5C11 3.6 12 8.6 12 8.6s1-5 4.4-5a2.5 2.5 0 0 1 0 5"/>',
+  drum:    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3v6.6M12 21v-6.6M3 12h6.6M21 12h-6.6"/>',
+  recycle: '<path d="M4.2 9.4a8.2 8.2 0 0 1 13.5-2.6"/><path d="M19.8 14.6a8.2 8.2 0 0 1-13.5 2.6"/><path d="M17.9 2.6v4.4h-4.4M6.1 21.4v-4.4h4.4"/>',
+  broom:   '<path d="M14.4 3.6 20.4 9.6 12 18l-6-6z"/><path d="M6 12 3.4 20.6 12 18"/>',
+  spark:   '<path d="M12 2.4 14.1 8.9 20.6 11l-6.5 2.1L12 19.6 9.9 13.1 3.4 11 9.9 8.9z"/><circle cx="18.8" cy="4.6" r="1.2"/>',
+  book:    '<path d="M4 4.6h6.2A2.8 2.8 0 0 1 13 7.4V20a2.6 2.6 0 0 0-2.6-2.6H4z"/><path d="M20 4.6h-6.2A2.8 2.8 0 0 0 11 7.4V20a2.6 2.6 0 0 1 2.6-2.6H20z"/>',
+  chest:   '<rect x="3" y="8.2" width="18" height="11.4" rx="2"/><path d="M3 12.6h18"/><path d="M11 12.6h2v3.2h-2z"/>',
+  star:    '<path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.1L12 16.7 6.4 19.9l1.3-6.1L3 9.5l6.3-.7z"/>',
+  dust:    '<path d="M11 4.6 12.6 9.4 17.4 11 12.6 12.6 11 17.4 9.4 12.6 4.6 11 9.4 9.4z"/><circle cx="18.6" cy="5.4" r="1.2"/><circle cx="5.4" cy="18.2" r="1.2"/>',
+  check:   '<path d="m4.6 12.6 4.8 4.8L19.4 6.6"/>',
+  chev:    '<path d="m9 4.6 7.4 7.4L9 19.4"/>',
+  shard:   '<path d="M12 2.6 19 9.2 12 21.4 5 9.2z"/><path d="M5 9.2h14M12 2.6 9.2 9.2 12 21.4l2.8-12.2z"/>',
+  coin:    '<circle cx="12" cy="12" r="8.6"/><path d="M12 7v10"/><path d="M9.4 9.6h4.2a1.9 1.9 0 0 1 0 3.8H9.4"/><path d="M9.4 13.4h4.8"/>',
+  swap:    '<path d="M4 8.4h13l-3-3M20 15.6H7l3 3"/>',
+  bolt:    '<path d="M13.4 2.6 5.6 13.4h5l-1.4 8 8-10.8h-5z"/>',
+  lock:    '<rect x="4.6" y="10.4" width="14.8" height="10" rx="2.2"/><path d="M8.4 10.4V7.6a3.6 3.6 0 0 1 7.2 0v2.8"/>',
+  /* залы музея */
+  pistols: '<path d="M3.6 8.4h13v3.6h-5.2l-1.4 7H7.2l1.4-7H3.6z"/>',
+  smg:     '<path d="M3 8.6h8.6v3.4H8.6v3H6v-3H3z"/><path d="M11.6 9.8h5.6v2.2h-5.6M5.8 15v3.4"/>',
+  rifles:  '<path d="M2 10.2h13.6l3.4 1.8v2.2h-5l-1.8 3.2H9.4l1.2-3.2H2z"/>',
+  snipers: '<path d="M2 11.2h16.6v2H2z"/><circle cx="9.6" cy="9" r="1.8"/><path d="M18.6 10.4 21.6 8.8v4.8l-3-1.6z"/>',
+  shotguns:'<path d="M2 9.8h16.6v2.2H2z"/><path d="M2 13.2h11.4"/>',
+  knives:  '<path d="M4 16.4 13.6 6.8l3.6 3.6L7.6 20H4z"/><path d="M7.4 13.2 10.8 16.6"/>',
+  gem:     '<path d="M7.4 3.6h9.2L21 9.2 12 20.6 3 9.2z"/><path d="M3 9.2h18M7.4 3.6 10 9.2l2 11.4 2-11.4 2.6-5.6"/>',
+  crown:   '<path d="M3 7.6 6.4 16h11.2L21 7.6l-4.6 3-2.2-5-2.2 5-2.2-5-2.2 5z"/><path d="M6.4 19.4h11.2"/>',
+  play:    '<rect x="2.6" y="7" width="18.8" height="10" rx="3.4"/><path d="M8 11v2M6 12h4"/><circle cx="16.6" cy="11.4" r="1"/><circle cx="18.6" cy="13" r="1"/>'
+};
+function hqIc(key, cls){
+  const p = HQ_IC_PATH[key] || HQ_IC_PATH.spark;
+  return '<svg class="hq-ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ' +
+    'aria-hidden="true" focusable="false">' + p + '</svg>';
+}
+const HQ_TABS = [
+  {k:'rewards', n:'Награды',   ic:'rewards'},
+  {k:'trials',  n:'Испытания', ic:'trials'},
+  {k:'museum',  n:'Музей',     ic:'museum'},
+  {k:'stock',   n:'Склад',     ic:'stock'},
+  {k:'armory',  n:'Оружейная', ic:'armory'},
+  {k:'path',    n:'Путь',      ic:'path'},
+  {k:'legacy',  n:'Наследие',  ic:'legacy'}
+];
+
 const HQ_HALLS = [
-  {k:'pistols', n:'Пистолеты',          ic:'🔫'},
-  {k:'smg',     n:'Пистолеты-пулемёты', ic:'💥'},
-  {k:'rifles',  n:'Автоматы',           ic:'🎯'},
-  {k:'snipers', n:'Снайперки',          ic:'🔭'},
-  {k:'shotguns',n:'Дробовики',          ic:'💣'},
-  {k:'knives',  n:'Ближний бой',        ic:'🗡'}
+  {k:'pistols', n:'Пистолеты',          ic:'pistols'},
+  {k:'smg',     n:'Пистолеты-пулемёты', ic:'smg'},
+  {k:'rifles',  n:'Автоматы',           ic:'rifles'},
+  {k:'snipers', n:'Снайперки',          ic:'snipers'},
+  {k:'shotguns',n:'Дробовики',          ic:'shotguns'},
+  {k:'knives',  n:'Ближний бой',        ic:'knives'}
 ];
 const HQ_WEAR = [
   {k:'fn', n:'Прямо с завода',  cls:'float-fn'},
@@ -32263,7 +32356,7 @@ const HQ_WEAR = [
   {k:'bs', n:'Закалённое в боях', cls:'float-bs'}
 ];
 const HQ_DUST_DAY = 60;      /* потолок пыли из музея в сутки */
-const HQ_FOCUS_DAY = 20;     /* «фокус» — единая энергия испытаний (база; талант прибавляет) */
+const HQ_FOCUS_DAY = 20;     /* «фокус» — единая энергия испытаний */
 const HQ_FOCUS_COST = 5;     /* цена одного испытания */
 const HQ_HALL_MAX = 3;       /* сколько скинов встаёт на одну полку */
 
@@ -32281,7 +32374,7 @@ function hqS(){
   if(typeof h.dupDay !== 'string') h.dupDay = '';
   if(typeof h.dreamId !== 'string') h.dreamId = '';
   if(!h.rules || typeof h.rules !== 'object') h.rules = {maxRar:'epic', maxVal:2000, best:true, fav:true};
-  if(typeof h.tab !== 'string') h.tab = 'path';
+  if(typeof h.tab !== 'string' || !h.tab) h.tab = 'rewards';
   return h;
 }
 function hqToday(){ try{ return srDayKey(); }catch(e){ return ''; } }
@@ -32338,26 +32431,26 @@ function srDirector(){
 
   /* 1) бесплатный кейс — всегда первым: это чистая прибыль игрока */
   if((st.freeCase | 0) > 0){
-    out.push({ic:'🎁', t:'Открой бесплатный кейс', d:'Он уже твой — просто забери.', act:'cases', go:'Бесплатно'});
+    out.push({ic:'gift', t:'Открой бесплатный кейс', d:'Он уже твой — просто забери.', act:'cases', go:'Бесплатно'});
   }
 
   /* 2) награды по таймеру */
   try{
     if(typeof rewDayUsed === 'function' && rewDayUsed('drum') === 0){
-      out.push({ic:'🎡', t:'Крути барабан наград', d:'Раз в 15 минут, без вложений.', act:'rew', go:'К наградам'});
+      out.push({ic:'drum', t:'Крути барабан наград', d:'Раз в 15 минут, без вложений.', act:'rew', go:'К наградам'});
     }
   }catch(e){}
 
   /* 3) дыры в экономике: дубли лежат мёртвым грузом */
   const dup = hqDupTotal();
   if(dup >= 5){
-    out.push({ic:'♻️', t:'Соберите ' + dup + ' дубля в один', d:'Лотерея дублей: 5 одинаковых → скин рангом выше.', act:'hq:stock', go:'На склад'});
+    out.push({ic:'recycle', t:'Соберите ' + dup + ' дубля в один', d:'Лотерея дублей: 5 одинаковых → скин рангом выше.', act:'hq:stock', go:'На склад'});
   }
 
   /* 4) склад переполнен мелочью */
   const dirt = inv.filter(x => x.val < 400 && !x.fav && !x.it.hall).length;
   if(dirt >= 12){
-    out.push({ic:'🧹', t:'Разберите склад: ' + dirt + ' дешёвых', d:'Кредиты и пыль вместо мёртвого груза.', act:'hq:stock', go:'Разбор'});
+    out.push({ic:'broom', t:'Разберите склад: ' + dirt + ' дешёвых', d:'Кредиты и пыль вместо мёртвого груза.', act:'hq:stock', go:'Разбор'});
   }
 
   /* 5) почти собрал зал/сет — вот это и есть «ещё чуть-чуть» */
@@ -32371,24 +32464,24 @@ function srDirector(){
     const p = storyProgress();
     const ch = storyCurrent();
     if(ch && p && p.all){
-      out.push({ic:'📖', t:'Глава «' + ch.n + '»', d:'Собрано ' + p.got + ' из ' + p.all + '. Это путь к рангу.', act:'story', go:'Открыть'});
+      out.push({ic:'book', t:'Глава «' + ch.n + '»', d:'Собрано ' + p.got + ' из ' + p.all + '. Это путь к рангу.', act:'story', go:'Открыть'});
     }
   }catch(e){}
 
   /* 7) цель мечты */
   if(!h.dreamId){
-    out.push({ic:'✨', t:'Выберите скин мечты', d:'Игра посчитает, сколько до него осталось.', act:'hq:stock', go:'Выбрать'});
+    out.push({ic:'spark', t:'Выберите скин мечты', d:'Игра посчитает, сколько до него осталось.', act:'hq:stock', go:'Выбрать'});
   } else {
     const sk = skinById(h.dreamId);
     if(sk){
       const need = Math.max(0, (itemVal({id:sk.id, fl:0.1, st:0}) | 0) - coins);
-      if(need > 0) out.push({ic:'✨', t:'До «' + sk.n + '» не хватает ' + need.toLocaleString('ru-RU') + ' кр', d:'Цель мечты: посмотреть, где падает и сколько осталось.', act:'hq:stock', go:'Путь'});
+      if(need > 0) out.push({ic:'spark', t:'До «' + sk.n + '» не хватает ' + need.toLocaleString('ru-RU') + ' кр', d:'Цель мечты: посмотреть, где падает и сколько осталось.', act:'hq:stock', go:'Путь'});
     }
   }
 
   /* 8) если ничего не горит — просто следующий кейс */
   if(!out.length){
-    out.push({ic:'📦', t:'Откройте кейс', d:'Дальше — либо дроп, либо апгрейд. Оба ведут к прогрессу.', act:'cases', go:'К кейсам'});
+    out.push({ic:'chest', t:'Откройте кейс', d:'Дальше — либо дроп, либо апгрейд. Оба ведут к прогрессу.', act:'cases', go:'К кейсам'});
   }
   return out.slice(0, 3);
 }
@@ -32410,33 +32503,6 @@ function hqNearestHall(){
     if(!best || left < best.left) best = {k:hall.k, n:hall.n, ic:hall.ic, got, total, left};
   });
   return best;
-}
-
-/* карточка режиссёра в панели кейсов */
-function hqRenderDirector(){
-  let box = document.getElementById('dirCard');
-  const host = document.getElementById('panel-cases');
-  if(!host) return;
-  if(!box){
-    box = document.createElement('div');
-    box.id = 'dirCard';
-    box.className = 'dir-card';
-    const first = host.querySelector('.case-filter');
-    if(first) host.insertBefore(box, first); else host.insertBefore(box, host.firstChild);
-  }
-  const list = srDirector();
-  const main = list[0], rest = list.slice(1);
-  box.innerHTML =
-    '<div class="dir-head"><span class="dir-dot"></span><b>Что делать дальше</b>' +
-      '<button type="button" class="dir-hq" data-hq-jump="path">Штаб →</button></div>' +
-    '<button type="button" class="dir-main" data-dir="' + main.act + '">' +
-      '<span class="dir-ic">' + main.ic + '</span>' +
-      '<span class="dir-tx"><b>' + escHtml(main.t) + '</b><i>' + escHtml(main.d) + '</i></span>' +
-      '<span class="dir-go">' + escHtml(main.go) + '</span>' +
-    '</button>' +
-    (rest.length ? '<div class="dir-rest">' + rest.map(x =>
-      '<button type="button" class="dir-mini" data-dir="' + x.act + '"><span>' + x.ic + '</span>' + escHtml(x.t) + '</button>'
-    ).join('') + '</div>' : '');
 }
 
 /* =========================================================
@@ -32489,8 +32555,7 @@ function hqPlace(uidRaw){
   const fam = hqFam(sk.w);
   const list = h.hall[fam] || (h.hall[fam] = []);
   if(list.indexOf(uid) >= 0) return;
-  const hallMax = hqHallMax();
-  if(list.length >= hallMax){ toast('На полке уже ' + hallMax + ' скина — снимите один'); return; }
+  if(list.length >= HQ_HALL_MAX){ toast('На полке уже ' + HQ_HALL_MAX + ' скина — снимите один'); return; }
   list.push(uid);
   it.hall = 1;
   save();
@@ -32555,7 +32620,7 @@ function hqFocusLeft(){
   const h = hqS();
   if(h.focusDay.d !== hqToday()) h.focusDay = {d: hqToday(), n: 0, base: hqBaseToday(), done: []};
   if(!h.focusDay.base) h.focusDay.base = hqBaseToday();
-  return Math.max(0, hqFocusMax() - (h.focusDay.n | 0));
+  return Math.max(0, HQ_FOCUS_DAY - (h.focusDay.n | 0));
 }
 function hqBaseToday(){
   return {opened: state.opened | 0, sold: state.sold | 0, upOk: state.upOk | 0, hallUids: hqHallUids().length};
@@ -32575,10 +32640,10 @@ function hqChallenges(){
   const mk = (id, ic, t, cur, need, dust) => ({id, ic, t, cur: Math.max(0, cur), need, dust,
     done: cur >= need, claimed: h.focusDay.done.indexOf(id) >= 0});
   return [
-    mk('open', '📦', 'Открыть кейсы', (state.opened | 0) - (base.opened | 0), openNeed, 30),
-    mk('sell', '💱', 'Продать скины', (state.sold | 0) - (base.sold | 0), sellNeed, 20),
-    mk('up',   '⚡', 'Удачных апгрейдов', (state.upOk | 0) - (base.upOk | 0), upNeed, 40),
-    mk('hall', '🖼', 'Поставить скины на полку', hqHallUids().length - (base.hallUids | 0), hallNeed, 25)
+    mk('open', 'chest', 'Открыть кейсы', (state.opened | 0) - (base.opened | 0), openNeed, 30),
+    mk('sell', 'swap', 'Продать скины', (state.sold | 0) - (base.sold | 0), sellNeed, 20),
+    mk('up',   'bolt', 'Удачных апгрейдов', (state.upOk | 0) - (base.upOk | 0), upNeed, 40),
+    mk('hall', 'museum', 'Поставить скины на полку', hqHallUids().length - (base.hallUids | 0), hallNeed, 25)
   ].filter((x, i) => i < 3 || (seed % 2 === 0)).slice(0, 3);
 }
 function hqChallengeClaim(id){
@@ -32614,11 +32679,6 @@ function hqStockCandidates(){
     return true;
   });
   let keep = new Set();
-  /* 4.70.0: талант «Осторожный разбор» — оставляем N самых дорогих из подходящих */
-  const vault = (typeof legVault === 'function') ? legVault() : 0;
-  if(vault > 0){
-    list.slice().sort((a, b) => (b.val | 0) - (a.val | 0)).slice(0, vault).forEach(x => keep.add(String(x.uid)));
-  }
   if(r.best){
     /* оставляем лучший по износу экземпляр каждой модели */
     const groups = new Map();
@@ -32631,10 +32691,10 @@ function hqStockCandidates(){
       if(g.length < 2) return;
       let best = g[0];
       g.forEach(x => { if((x.fl || 0) < (best.fl || 0)) best = x; });
-      keep.add(String(best.uid));
+      keep.add(best.uid);
     });
   }
-  const kill = list.filter(x => !keep.has(String(x.uid)));
+  const kill = list.filter(x => !keep.has(x.uid));
   const credits = kill.reduce((s, x) => s + x.val, 0);
   const dust = Math.max(0, Math.round(credits * (typeof DUST_SELL_PCT === 'number' ? DUST_SELL_PCT : 0.05)));
   return {kill, credits, dust, total: list.length, kept: keep.size};
@@ -32737,73 +32797,167 @@ function hqDreamInfo(){
 /* =========================================================
    5. ЭКРАН ШТАБА
    ========================================================= */
-let hqPickFam = '';      /* открытый выбор скина для полки */
-let hqDreamOpen = false; /* открытый каталог цели мечты */
 
-function hqEnsureDom(){
-  if(document.getElementById('hqModal')) return;
-  const m = document.createElement('div');
-  m.id = 'hqModal';
-  m.className = 'hq-wrap';
-  m.innerHTML =
-    '<div class="hq-sheet" role="dialog" aria-label="Штаб">' +
-      '<div class="hq-top">' +
-        '<div class="hq-title"><span class="hq-logo">◆</span><b>ШТАБ</b><i id="hqSub"></i></div>' +
-        '<button type="button" class="hq-x" data-hq-close="1" aria-label="Закрыть">✕</button>' +
-      '</div>' +
-      '<div class="hq-tabs" id="hqTabs">' +
-        '<button type="button" data-hq-tab="path"><span>🧭</span>Путь</button>' +
-        '<button type="button" data-hq-tab="museum"><span>🖼</span>Музей</button>' +
-        '<button type="button" data-hq-tab="armory"><span>🎖</span>Оружейная</button>' +
-        '<button type="button" data-hq-tab="stock"><span>🧹</span>Склад</button>' +
-        '<button type="button" data-hq-tab="legacy"><span>♻</span>Наследие</button>' +
-      '</div>' +
-      '<div class="hq-body" id="hqBody"></div>' +
-    '</div>';
-  document.body.appendChild(m);
-  m.addEventListener('click', hqClick);
-}
+/* ---------- экран «Штаб»: это раздел, а не всплывающее окно ----------
+   Раньше Штаб был модалкой поверх игры и жил отдельно от наград.
+   Теперь это четвёртый раздел нижней навигации, а «Награды» и «Испытания»
+   переехали внутрь него: один вход, одна прокрутка, ничего не дублируется. */
+let hqPickFam = '';
+let hqDreamOpen = false;
+let hqInner = 'rewards';       /* какой подраздел открыть при входе */
+let hqInnerNow = '';           /* что реально показано сейчас */
+let hqMounted = {rewards:null, trials:null};   /* где панели живут вне Штаба */
 
-function hqOpen(tab){
-  hqEnsureDom();
+function hqTabBar(){
   const h = hqS();
-  if(tab) h.tab = tab;
-  const m = document.getElementById('hqModal');
-  m.classList.add('on');
+  return '<div class="hq-tabs" id="hqTabs" role="tablist">' + HQ_TABS.map(t =>
+    '<button type="button" role="tab" data-hq-tab="' + t.k + '"' +
+      (t.k === h.tab ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' +
+      hqIc(t.ic, 'hq-tab-ic') + '<span>' + t.n + '</span>' +
+      (t.k === 'rewards' && hqRewBadge() ? '<i class="hq-tab-dot"></i>' : '') +
+    '</button>').join('') + '</div>';
+}
+function hqRewBadge(){
+  try{
+    const rew = (typeof rewListForBadge === 'function') ? rewListForBadge() : 0;
+    return rew > 0;
+  }catch(e){ return false; }
+}
+/* «Награды» и «Испытания» — те же самые панели, что были раньше.
+   Мы не переписываем их заново, а переносим в Штаб на время просмотра
+   и возвращаем на место, когда игрок уходит в другой раздел: так одна
+   и та же разметка не дублируется и оба входа показывают одно и то же. */
+function hqMountInner(kind){
+  const host = document.getElementById('hqInner');
+  if(!host) return;
+  ['rewards', 'trials'].forEach(k => {
+    const p = document.getElementById('panel-' + k);
+    if(!p) return;
+    if(k === kind){
+      if(!hqMounted[k]) hqMounted[k] = {parent: p.parentNode, next: p.nextSibling};
+      if(p.parentNode !== host) host.appendChild(p);
+      p.classList.add('on');
+      p.classList.add('hq-inner-on');
+      try{ if(k === 'rewards'){ renderRewards(); renderAchInline(); renderBadgesInline(); fadeUpOnce(p); } }catch(e){}
+      try{ if(k === 'trials'){ renderMiniModes(); renderDrumSlot(); fadeUpOnce(p); } }catch(e){}
+    } else if(p.parentNode === host){
+      hqRehomeOne(k);
+    }
+  });
+  hqInnerNow = kind;
+}
+function hqRehomeOne(k){
+  const p = document.getElementById('panel-' + k);
+  const m = hqMounted[k];
+  if(!p || !m) return;
+  if(p.parentNode !== m.parent){
+    const at = (m.next && m.next.parentNode === m.parent) ? m.next : null;
+    m.parent.insertBefore(p, at);
+  }
+  p.classList.remove('hq-inner-on');
+  p.classList.remove('on');
+}
+function hqRehome(){
+  ['rewards', 'trials'].forEach(hqRehomeOne);
+  hqInnerNow = '';
+}
+function hqRenderTabs(){
+  const bar = document.getElementById('hqTabs');
+  const h = hqS();
+  if(!bar) return;
+  const html = hqTabBar();
+  if(bar.getAttribute('data-sig') === html) return;
+  bar.setAttribute('data-sig', html);
+  bar.innerHTML = '';
+  bar.insertAdjacentHTML('beforeend', HQ_TABS.map(t =>
+    '<button type="button" role="tab" data-hq-tab="' + t.k + '"' +
+      (t.k === h.tab ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' +
+      hqIc(t.ic, 'hq-tab-ic') + '<span>' + t.n + '</span>' + '</button>').join(''));
+  /* на телефоне семь вкладок не влезают в строку — подводим активную на вид */
+  const on = bar.querySelector('button.on');
+  if(on && bar.scrollWidth > bar.clientWidth + 4){
+    try{
+      const l = on.offsetLeft - bar.offsetLeft;
+      bar.scrollLeft = Math.max(0, l - bar.clientWidth / 2 + on.offsetWidth / 2);
+    }catch(e){}
+  }
+}
+function hqRenderSub(){
+  const sub = document.getElementById('hqSub');
+  if(!sub) return;
+  const txt = 'фокус ' + hqFocusLeft() + '/' + hqFocusMax() + ' · пыль ' + ((state.dust | 0).toLocaleString('ru-RU'));
+  if(sub.textContent !== txt) sub.textContent = txt;
+}
+function hqBodyHtml(){
+  const h = hqS();
+  if(h.tab === 'museum') return hqHtmlMuseum();
+  if(h.tab === 'armory') return hqHtmlArmory();
+  if(h.tab === 'stock')  return hqHtmlStock();
+  if(h.tab === 'legacy') return hqHtmlLegacy();
+  if(h.tab === 'rewards' || h.tab === 'trials') return '';
+  return hqHtmlPath();
+}
+/* Перерисовка не трогает прокрутку и не мигает: если разметка не изменилась,
+   DOM остаётся прежним. Именно из-за этого раньше «всё дёргалось» — экран
+   пересобирался каждые 4 секунды и швырял прокрутку наверх. */
+function hqRender(){
+  const h = hqS();
+  const body = document.getElementById('hqBody');
+  if(!body) return;
+  /* фоновая перерисовка не должна собирать Штаб, пока он закрыт:
+     иначе «Награды» уезжали внутрь скрытой панели, а игрок видел пустой экран */
+  const panel = document.getElementById('panel-hq');
+  if(!panel || !panel.classList.contains('on')){
+    if(hqInnerNow) hqRehome();
+    return;
+  }
+  hqRenderSub();
+  hqRenderTabs();
+  if(h.tab === 'rewards' || h.tab === 'trials'){
+    body.innerHTML = '';
+    hqMountInner(h.tab);
+    return;
+  }
+  hqMountInner('');
+  const html = hqBodyHtml();
+  if(body.getAttribute('data-sig') !== html){
+    const mainEl = document.querySelector('main');
+    const keep = mainEl ? mainEl.scrollTop : 0;
+    body.setAttribute('data-sig', html);
+    body.innerHTML = html;
+    if(mainEl) mainEl.scrollTop = keep;
+  }
+}
+/* Переходы делаем кликом по настоящей кнопке навигации: раздел открывает
+   игровой код, а он живёт в другой области видимости, чем Штаб. */
+function hqNavSec(sec){
+  const b = document.querySelector('#bottomNav .bn-item[data-sec-go="' + sec + '"]');
+  if(b){ b.click(); return true; }
+  return false;
+}
+function hqGoTab(name){
+  const b = document.querySelector('#mainNav .tab-item[data-tab="' + name + '"]');
+  if(b){ b.click(); return true; }
+  return false;
+}
+/* открыть Штаб на нужной вкладке (из карточки-режиссёра и подсказок) */
+function hqOpen(tab){
+  const h = hqS();
+  if(tab && tab !== h.tab){
+    const blocked = (tab === 'rewards' || tab === 'trials') &&
+                    document.querySelector('#mainNav .tab-item[data-tab="' + tab + '"]') &&
+                    document.querySelector('#mainNav .tab-item[data-tab="' + tab + '"]').getAttribute('data-locked') === '1';
+    if(blocked){ try{ toast('Эта вкладка откроется по ходу игры'); }catch(e){} return; }
+    h.tab = tab; hqPickFam = ''; hqDreamOpen = false; save();
+  }
   try{ SFX.click(); }catch(e){}
+  hqNavSec('rew');
   hqRender();
 }
-
 function hqClose(){
-  const m = document.getElementById('hqModal');
-  if(m) m.classList.remove('on');
   hqPickFam = ''; hqDreamOpen = false;
 }
 
-function hqRender(){
-  const m = document.getElementById('hqModal');
-  if(!m || !m.classList.contains('on')) return;
-  const h = hqS();
-  const tabs = document.getElementById('hqTabs');
-  if(tabs) Array.prototype.forEach.call(tabs.children, b => {
-    b.classList.toggle('on', b.getAttribute('data-hq-tab') === h.tab);
-  });
-  const sub = document.getElementById('hqSub');
-  if(sub){
-    const left = hqFocusLeft();
-    sub.textContent = 'фокус ' + left + '/' + hqFocusMax() + ' · пыль ' + ((state.dust | 0).toLocaleString('ru-RU'));
-  }
-  const body = document.getElementById('hqBody');
-  if(!body) return;
-  if(h.tab === 'museum') body.innerHTML = hqHtmlMuseum();
-  else if(h.tab === 'armory') body.innerHTML = hqHtmlArmory();
-  else if(h.tab === 'stock') body.innerHTML = hqHtmlStock();
-  else if(h.tab === 'legacy') body.innerHTML = hqHtmlLegacy();
-  else body.innerHTML = hqHtmlPath();
-  body.scrollTop = 0;
-}
-
-/* ---------- вкладка «Путь» ---------- */
 function hqHtmlPath(){
   const h = hqS();
   let done = 0, chapters = [];
@@ -32820,7 +32974,7 @@ function hqHtmlPath(){
   (STORY_RANKS || []).forEach((r, i) => {
     const cls = i < done ? 'got' : (i === done ? 'now' : 'lock');
     ranks += '<div class="hq-rank ' + cls + '"><span>' + (i + 1) + '</span><b>' + escHtml(r) + '</b>' +
-             (i < done ? '<i>✓</i>' : (i === done ? '<i>•</i>' : '')) + '</div>';
+             (i < done ? '<i class="hq-rank-ok">' + hqIc('check') + '</i>' : (i === done ? '<i class="hq-rank-now"></i>' : '')) + '</div>';
   });
 
   /* награда за достигнутый ранг */
@@ -32844,7 +32998,7 @@ function hqHtmlPath(){
   });
 
   const dirs = srDirector().map(x =>
-    '<button type="button" class="hq-hint" data-dir="' + x.act + '"><span>' + x.ic + '</span>' +
+    '<button type="button" class="hq-hint" data-dir="' + x.act + '"><span>' + hqIc(x.ic) + '</span>' +
     '<b>' + escHtml(x.t) + '</b><i>' + escHtml(x.d) + '</i></button>').join('');
 
   return '' +
@@ -32879,13 +33033,13 @@ function hqHtmlMuseum(){
         '<span class="hq-slot-art">' + svgWeapon(sk, {simple:true}) + '</span>' +
         '<i>' + escHtml(sk.n) + '</i></button>';
     }).join('');
-    const emptySlots = Math.max(0, hqHallMax() - (h.hall[hall.k] || []).length);
+    const emptySlots = Math.max(0, HQ_HALL_MAX - (h.hall[hall.k] || []).length);
     let empties = '';
     for(let i = 0; i < emptySlots; i++){
       empties += '<button type="button" class="hq-slot" data-hq-pick="' + hall.k + '">+</button>';
     }
     return '<div class="hq-hall">' +
-      '<div class="hq-hall-h"><span>' + hall.ic + '</span><b>' + escHtml(hall.n) + '</b>' +
+      '<div class="hq-hall-h"><span class="hq-hall-ic">' + hqIc(hall.ic) + '</span><b>' + escHtml(hall.n) + '</b>' +
         '<i>' + hall.got + '/' + hall.total + '</i></div>' +
       '<div class="hq-ring" style="--p:' + hall.pct + '"><b>' + hall.pct + '%</b></div>' +
       '<div class="hq-slots">' + placed + empties + '</div>' +
@@ -32908,8 +33062,8 @@ function hqHtmlMuseum(){
   }
 
   const wearHtml = HQ_WEAR.map(w =>
-    '<div class="hq-medal ' + (wear[w.k] ? 'got' : '') + '"><span>' + (wear[w.k] ? '★' : '☆') + '</span>' +
-    '<i>' + escHtml(w.n) + '</i></div>').join('');
+    '<div class="hq-medal ' + (wear[w.k] ? 'got' : '') + '">' +
+      '<span>' + hqIc('star') + '</span><i>' + escHtml(w.n) + '</i></div>').join('');
 
   const sets = hqSets().filter(s => s.n >= 2).slice(0, 8).map(s => {
     const pct = Math.min(100, Math.round(s.n * 100 / s.need));
@@ -32939,7 +33093,7 @@ function hqHtmlArmory(){
   const mast = hqMastList().slice(0, 14);
   const focus = hqFocusLeft();
   let pips = '';
-  for(let i = 0; i < hqFocusMax() / HQ_FOCUS_COST; i++){
+  for(let i = 0; i < HQ_FOCUS_DAY / HQ_FOCUS_COST; i++){
     pips += '<i class="' + (i < Math.floor(focus / HQ_FOCUS_COST) ? 'on' : '') + '"></i>';
   }
   const mastHtml = mast.length ? mast.map(m => {
@@ -32956,7 +33110,7 @@ function hqHtmlArmory(){
     const pct = Math.min(100, Math.round(c.cur * 100 / Math.max(1, c.need)));
     const can = c.done && !c.claimed && focus >= HQ_FOCUS_COST;
     return '<div class="hq-chal ' + (c.claimed ? 'done' : '') + '">' +
-      '<div class="hq-chal-h"><span>' + c.ic + '</span><b>' + escHtml(c.t) + '</b><i>' + Math.min(c.cur, c.need) + '/' + c.need + '</i></div>' +
+      '<div class="hq-chal-h"><span class="hq-chal-ic">' + hqIc(c.ic) + '</span><b>' + escHtml(c.t) + '</b><i>' + Math.min(c.cur, c.need) + '/' + c.need + '</i></div>' +
       '<div class="hq-bar"><i style="width:' + pct + '%"></i></div>' +
       '<button type="button" class="hq-cta sm" ' + (can ? 'data-hq-chal="' + c.id + '"' : 'disabled') + '>' +
         (c.claimed ? 'забрано' : (c.done ? '+' + c.dust + ' пыли' : 'в процессе')) + '</button>' +
@@ -32967,7 +33121,7 @@ function hqHtmlArmory(){
     '<div class="hq-card hq-focus">' +
       '<div><b>Фокус дня</b><i>Одна энергия на все испытания вместо трёх разных стен. Обновляется в полночь.</i></div>' +
       '<div class="hq-pips">' + pips + '</div>' +
-      '<div class="hq-focus-n">' + focus + ' из ' + hqFocusMax() + '</div>' +
+      '<div class="hq-focus-n">' + focus + ' из ' + HQ_FOCUS_DAY + '</div>' +
     '</div>' +
     '<div class="hq-sec">Испытания дня</div>' + chal +
     '<div class="hq-sec">Мастерство стволов</div>' +
@@ -33080,7 +33234,20 @@ function hqClick(e){
   const btn = t && t.closest ? t.closest('[data-hq-tab],[data-hq-close],[data-hq-place],[data-hq-unplace],[data-hq-pick],[data-hq-claimdust],[data-hq-chal],[data-hq-rankclaim],[data-hq-wearclaim],[data-hq-apply],[data-hq-dup],[data-hq-dream],[data-hq-dreamopen],[data-hq-setdream],[data-dir]') : null;
   if(!btn) return;
   const d = btn.dataset || {};
-  if(d.hqTab){ hqS().tab = d.hqTab; hqPickFam = ''; hqDreamOpen = false; hqRender(); return; }
+  if(d.hqTab){
+    const k = d.hqTab;
+    if((k === 'rewards' || k === 'trials') && typeof tabLocked === 'function' && tabLocked(k)){
+      try{ toast('Эта вкладка откроется по ходу игры'); }catch(e){}
+      return;
+    }
+    hqS().tab = k; hqPickFam = ''; hqDreamOpen = false;
+    save();
+    const mainEl = document.querySelector('main');
+    if(mainEl) mainEl.scrollTop = 0;
+    hqRender();
+    try{ SFX.click(); }catch(e){}
+    return;
+  }
   if(d.hqClose !== undefined){ hqClose(); return; }
   if(d.hqPlace){ hqPlace(d.hqPlace); hqPickFam = ''; hqRender(); return; }
   if(d.hqUnplace){ hqUnplace(d.hqUnplace); return; }
@@ -33102,10 +33269,10 @@ function hqGoto(act){
   hqClose();
   if(typeof act !== 'string') return;
   if(act.indexOf('hq:') === 0){ hqOpen(act.slice(3)); return; }
-  if(act === 'cases'){ try{ switchTab('cases'); }catch(e){} return; }
-  if(act === 'rew'){ try{ switchTab('rew'); }catch(e){} return; }
-  if(act === 'album'){ try{ switchTab('album'); }catch(e){} return; }
-  if(act === 'inv'){ try{ switchTab('inv'); }catch(e){} return; }
+  if(act === 'cases'){ hqGoTab('cases'); return; }
+  if(act === 'rew'){ hqOpen('rewards'); return; }
+  if(act === 'album'){ hqGoTab('album'); return; }
+  if(act === 'inv'){ hqGoTab('inv'); return; }
   if(act === 'story'){
     try{
       const m = document.querySelector('.st-modal');
@@ -33117,33 +33284,61 @@ function hqGoto(act){
   }
 }
 
-/* кнопка входа: держится слева снизу, над навигацией */
-function hqFab(){
-  if(document.getElementById('hqFab')) return;
-  const b = document.createElement('button');
-  b.id = 'hqFab';
-  b.type = 'button';
-  b.className = 'hq-fab';
-  b.setAttribute('aria-label', 'Штаб');
-  b.innerHTML = '<span>◆</span><i>ШТАБ</i><b id="hqFabDot" hidden></b>';
-  document.body.appendChild(b);
-  b.addEventListener('click', function(){ hqOpen(); });
+/* ---------- карточка-режиссёр на вкладке кейсов ----------
+   Пересобираем только когда текст правда изменился: раньше она
+   перерисовывалась каждые 4 секунды и «дёргала» весь экран. */
+function hqRenderDirector(){
+  let box = document.getElementById('dirCard');
+  const host = document.getElementById('panel-cases');
+  if(!host) return;
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'dirCard';
+    box.className = 'dir-card';
+    const first = host.querySelector('.case-filter');
+    if(first) host.insertBefore(box, first); else host.insertBefore(box, host.firstChild);
+  }
+  const list = srDirector();
+  const main = list[0], rest = list.slice(1);
+  const html =
+    '<div class="dir-head"><span class="dir-dot"></span><b>Что делать дальше</b>' +
+      '<button type="button" class="dir-hq" data-hq-jump="rewards">Штаб' + hqIc('chev', 'dir-chev') + '</button></div>' +
+    '<button type="button" class="dir-main" data-dir="' + main.act + '">' +
+      '<span class="dir-ic">' + hqIc(main.ic) + '</span>' +
+      '<span class="dir-tx"><b>' + escHtml(main.t) + '</b><i>' + escHtml(main.d) + '</i></span>' +
+      '<span class="dir-go">' + escHtml(main.go) + '</span>' +
+    '</button>' +
+    (rest.length ? '<div class="dir-rest">' + rest.map(x =>
+      '<button type="button" class="dir-mini" data-dir="' + x.act + '"><span>' + hqIc(x.ic) + '</span>' + escHtml(x.t) + '</button>'
+    ).join('') + '</div>' : '');
+  if(box.getAttribute('data-sig') !== html){
+    box.setAttribute('data-sig', html);
+    box.innerHTML = html;
+  }
 }
-function hqFabUpdate(){
-  const dot = document.getElementById('hqFabDot');
+/* точка на вкладке «Награды» в нижней навигации: есть что забрать */
+function hqBottomDot(){
+  const dot = document.getElementById('bnRewDot');
   if(!dot) return;
-  const has = hqDustAvailable() > 0 || hqChallenges().some(c => c.done && !c.claimed);
-  dot.hidden = !has;
+  let n = 0;
+  try{
+    if(typeof rewReady === 'function'){
+      ['drum','hour','day'].forEach(k => { if(rewReady(k)) n++; });
+    }
+  }catch(e){}
+  try{ if(hqDustAvailable() > 0) n++; }catch(e){}
+  dot.textContent = n > 99 ? '99+' : String(n);
+  dot.hidden = n === 0;
 }
 
 /* ---------- подключаемся к игре ---------- */
 (function hqBoot(){
   try{
     hqS();
-    hqFab();
     hqRenderDirector();
-    hqFabUpdate();
-    /* клики по карточке режиссёра */
+    hqBottomDot();
+    /* один делегат на весь Штаб: вкладки, полка, разбор, лотерея, цель мечты */
+    document.addEventListener('click', hqClick);
     document.addEventListener('click', function(e){
       const t = e.target;
       const b = t && t.closest ? t.closest('[data-dir],[data-hq-jump]') : null;
@@ -33151,10 +33346,13 @@ function hqFabUpdate(){
       if(b.dataset && b.dataset.dir !== undefined){ e.preventDefault(); hqGoto(b.dataset.dir); return; }
       if(b.dataset && b.dataset.hqJump){ e.preventDefault(); hqOpen(b.dataset.hqJump); }
     }, true);
-    /* обновляем подсказки, когда игрок меняет раздел или что-то делает */
+    /* раз в 4 секунды обновляем только мелочи — без полной перерисовки
+       и без сброса прокрутки; содержимое вкладки пересобирается лишь
+       тогда, когда правда изменилось (сравнение по подписи) */
     const refresh = function(){
-      try{ hqRenderDirector(); hqFabUpdate(); }catch(err){}
-      try{ if(document.getElementById('hqModal').classList.contains('on')) hqRender(); }catch(err){}
+      try{ hqRenderDirector(); }catch(err){}
+      try{ hqBottomDot(); }catch(err){}
+      try{ if(document.getElementById('hqBody')) hqRender(); }catch(err){}
     };
     document.addEventListener('click', function(){ setTimeout(refresh, 260); }, true);
     setInterval(refresh, 4000);
@@ -33163,6 +33361,18 @@ function hqFabUpdate(){
     try{ if(typeof errLogAdd === 'function') errLogAdd('hq-boot', String(e && e.message || e), 'hqBoot'); }catch(_){}
   }
 })();
+
+/* мост для игрового кода: switchTab живёт в другой области видимости,
+   поэтому наружу отдаём только три функции и ничего больше */
+try{
+  window.__srHq = {
+    render: hqRender,
+    rehome: hqRehome,
+    open: hqOpen,
+    setTab: function(k){ if(k){ hqS().tab = k; } hqRender(); }
+  };
+}catch(e){}
+
 
 /* =========================================================
    4.70.0 · НАСЛЕДИЕ (пакет 5)
@@ -33313,13 +33523,13 @@ function hqHtmlLegacy(){
     for(let i = 0; i < 3; i++) stars += '<i class="' + (i < lv ? 'on' : '') + '"></i>';
     const can = cost !== null && shards >= cost;
     return '<div class="leg-tal ' + (lv >= 3 ? 'maxed' : '') + '">' +
-      '<div class="leg-tal-h"><span>' + t.ic + '</span><b>' + escHtml(t.n) + '</b>' +
+      '<div class="leg-tal-h"><span class="leg-tal-ic">' + hqIc(t.ic) + '</span><b>' + escHtml(t.n) + '</b>' +
         '<i class="leg-stars">' + stars + '</i></div>' +
       '<div class="leg-tal-d">' + escHtml(t.d) + ' · <b>' + escHtml(t.per) + '</b>/ур.</div>' +
       (cost === null
         ? '<div class="leg-tal-x">максимум</div>'
         : '<button type="button" class="hq-cta sm leg-buy" data-leg-buy="' + t.k + '"' + (can ? '' : ' disabled') + '>' +
-            'Взять · ' + cost + ' ◆</button>') +
+            'Взять · ' + cost + ' оск.</button>') +
     '</div>';
   }).join('');
 
@@ -33340,7 +33550,7 @@ function hqHtmlLegacy(){
         '<span><b>' + (s.lvl | 0) + '</b><i>уровень</i></span>' +
         '<span><b>' + (s.opened | 0) + '</b><i>кейсов</i></span>' +
         '<span><b>' + Math.round((s.worth | 0) / 1000) + 'K</b><i>инвентарь</i></span>' +
-        '<span><b>+' + (s.shards | 0) + ' ◆</b><i>осколков</i></span>' +
+        '<span><b>+' + (s.shards | 0) + '</b><i>осколков</i></span>' +
       '</div>' +
     '</div>').join('')
     : '<div class="hq-empty">Архив пуст — он начнётся с первого перерождения</div>';
@@ -33348,7 +33558,7 @@ function hqHtmlLegacy(){
   return '' +
     '<div class="hq-card leg-hero">' +
       '<div class="leg-hero-top">' +
-        '<div class="leg-shards"><b id="legShards">' + shards + '</b><i>◆ осколков</i></div>' +
+        '<div class="leg-shards">' + hqIc('shard', 'leg-shard-ic') + '<b id="legShards">' + shards + '</b><i>осколков</i></div>' +
         '<div class="leg-hero-tx">' +
           '<b>Наследие рода</b>' +
           '<i>' + (r ? 'перерождений: ' + r : 'вы ещё не перерождались') + '</i>' +
@@ -33357,7 +33567,7 @@ function hqHtmlLegacy(){
       '</div>' +
       '<div class="hq-bar"><i style="width:' + Math.min(100, Math.round(shards * 100 / 40)) + '%"></i></div>' +
       '<button type="button" class="hq-cta big" data-leg-rebor="1">' + (ready
-        ? 'Переродиться · +' + will + ' ◆ осколков'
+        ? 'Переродиться · +' + will + ' осколков'
         : 'Перерождение с ' + MIN_REB_LVL + '-го уровня · сейчас ' + (state.lvl | 0)) + '</button>' +
       '<div class="hq-note">Осколки даёт только перерождение. Ни один талант не множит кредиты и не двигает шансы дропа — это правило экономики, а не забывчивость.</div>' +
     '</div>' +
@@ -39701,8 +39911,8 @@ try{
     <i class="bn-dot" id="bnInvDot" hidden>0</i>
   </button>
   <button class="bn-item" data-sec-go="rew" type="button">
-    <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
-    <span>Награды</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>
+    <span>Штаб</span>
     <i class="bn-dot" id="bnRewDot" hidden>0</i>
   </button>
   <button class="bn-item" data-sec-go="rank" type="button">
@@ -44056,6 +44266,86 @@ body.thm-neon .leg-hero{ border:1px solid #b478ff; box-shadow:0 0 16px -8px #b47
 body.thm-neon .leg-shards{ border-color:#b478ff; box-shadow:0 0 12px -4px #b478ff }
 body.thm-neon .leg-tal, body.thm-neon .leg-relic{ border-color:rgba(180,120,255,.45) }
 @media (prefers-reduced-motion:reduce){ .leg-shards{ animation:none !important } }
+
+
+/* =========================================================
+   4.71.0 · ШТАБ — раздел вместо всплывающего окна
+   Значки — свой SVG-набор, смайликов в интерфейсе больше нет.
+   ========================================================= */
+.hq-ic{ width:16px; height:16px; display:block; flex:0 0 auto }
+.hq-tab-ic{ width:15px; height:15px }
+.hq-head{ display:flex; align-items:baseline; gap:9px; margin:2px 0 10px; padding:0 2px }
+.hq-head h2{ margin:0; font-size:17px; font-weight:900; letter-spacing:.02em; color:var(--ink) }
+.hq-head-sub{ font-size:10.5px; color:var(--muted); font-weight:700; letter-spacing:.02em }
+#panel-hq .hq-tabs{
+  position:sticky; top:0; z-index:6; display:flex; gap:5px; overflow-x:auto;
+  padding:6px 2px 8px; margin:0 0 4px; scrollbar-width:none;
+  background:linear-gradient(180deg, var(--bg1) 62%, rgba(0,0,0,0));
+  -webkit-overflow-scrolling:touch;
+}
+#panel-hq .hq-tabs::-webkit-scrollbar{ display:none }
+#panel-hq .hq-tabs button{
+  display:flex; align-items:center; gap:6px; padding:8px 11px; border-radius:12px;
+  border:1px solid rgba(var(--w-rgb),.1); background:rgba(var(--w-rgb),.045);
+  color:var(--ink2); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer;
+  white-space:nowrap; position:relative; transition:color .12s ease, border-color .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+#panel-hq .hq-tabs button svg{ color:var(--muted) }
+#panel-hq .hq-tabs button.on{
+  color:#fff; border-color:var(--accent2);
+  background:linear-gradient(180deg,rgba(255,176,46,.20),rgba(255,138,40,.07));
+  box-shadow:0 0 0 1px rgba(var(--accent2-rgb),.34), 0 8px 18px -14px var(--accent2);
+}
+#panel-hq .hq-tabs button.on svg{ color:var(--accent2) }
+.hq-tab-dot{ position:absolute; top:4px; right:5px; width:6px; height:6px; border-radius:99px;
+  background:var(--accent); box-shadow:0 0 6px var(--accent) }
+.hq-body{ overflow:visible !important; padding:2px 0 calc(18px + var(--sab,0px)) !important; max-height:none !important }
+#hqInner:empty{ display:none }
+#hqInner > .panel{ display:block; animation:none }
+#hqInner > .panel.hq-inner-on{ display:block }
+#panel-hq .hq-card:first-child{ margin-top:2px }
+
+/* значки в карточках */
+.hq-hall-ic{ color:var(--accent2); display:flex }
+.hq-hall-ic .hq-ic{ width:15px; height:15px }
+.hq-chal-ic{ color:var(--accent2); display:flex }
+.hq-chal-ic .hq-ic{ width:15px; height:15px }
+.hq-hint > span{ color:var(--accent2); display:flex; margin-bottom:3px }
+.hq-hint .hq-ic{ width:16px; height:16px }
+.hq-medal span{ display:flex; justify-content:center; color:var(--accent2); opacity:.5 }
+.hq-medal span .hq-ic{ width:15px; height:15px }
+.hq-medal.got span{ opacity:1 }
+.dir-ic{ display:flex; color:var(--accent2) }
+.dir-ic .hq-ic{ width:20px; height:20px }
+.dir-mini > span{ display:flex; color:var(--muted) }
+.dir-mini .hq-ic{ width:12px; height:12px }
+.dir-chev{ width:11px !important; height:11px !important; margin-left:2px }
+.dir-hq{ display:inline-flex; align-items:center; gap:3px }
+.hq-rank-ok{ color:#8ff0b8; display:flex }
+.hq-rank-ok .hq-ic{ width:9px; height:9px }
+.hq-rank-now{ width:6px; height:6px; border-radius:99px; background:var(--accent2); display:block }
+.leg-tal-ic{ display:flex; color:#c8a6ff }
+.leg-tal-ic .hq-ic{ width:15px; height:15px }
+.leg-shard-ic{ color:#d7b4ff; width:16px; height:16px; margin:0 auto 2px }
+
+/* капсула подразделов больше не нужна в Штабе, а «Награды»/«Испытания»
+   переехали внутрь него — их пункты в верхней полосе прячем совсем */
+body[data-sec="rew"] #mainNav{ display:none !important }
+#mainNav .tab-item[data-tab="rewards"],
+#mainNav .tab-item[data-tab="trials"]{ display:none !important }
+
+/* темы */
+body.thm-toon #panel-hq .hq-tabs button{ background:#fff !important; border:2px solid #171021 !important;
+  color:#171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.18) !important }
+body.thm-toon #panel-hq .hq-tabs button.on{ background:#ffe066 !important; box-shadow:0 3px 0 #171021 !important }
+body.thm-toon #panel-hq .hq-tabs button svg{ color:#171021 !important }
+body.thm-toon .hq-head h2{ color:#171021 !important }
+body.thm-neon #panel-hq .hq-tabs button{ border-color:rgba(18,247,255,.35) }
+body.thm-neon #panel-hq .hq-tabs button.on{ border-color:#ff2bd6; background:rgba(255,43,214,.14);
+  box-shadow:0 0 10px -3px #ff2bd6 }
+body.thm-neon #panel-hq .hq-tabs button.on svg{ color:#ff2bd6 }
+@media (prefers-reduced-motion:reduce){ .dir-dot, .hq-tab-dot{ animation:none !important } }
 
 @media (max-width:520px){
   .hq-fab{ width:42px; height:42px; padding:0; justify-content:center }
