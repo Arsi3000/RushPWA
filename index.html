@@ -8931,7 +8931,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.72.0';
+const VERSION = '4.72.1';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -23539,6 +23539,13 @@ function renderAbout(){
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
       Нож-выкидной в 3D — модель «Flip Knife» автора <b>kianu_blenderist</b> (Sketchfab),
       лицензия CC-BY-4.0.
+    </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(180,255,214,.18),rgba(255,176,46,.10));border:1px solid rgba(140,255,190,.45)">
+      <b style="color:#c9ffe0">Что нового в 4.72.1 · Шкаф музея в светлой теме</b><br>
+      Выпуск 4.72.0 принёс шкаф в музей, но в TOON он нарисовался тёмной плитой
+      посреди белого Штаба — тема бумажная, а корпус был рассчитан на «Ночь».
+      Теперь в светлой теме у шкафа кремовый корпус с толстой обводкой, полки из дерева,
+      пьедесталы отбрасывают обычную тень. В «Ночи» и NEON всё как было.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,176,46,.22),rgba(140,255,190,.10));border:1px solid rgba(255,176,46,.5)">
       <b style="color:#ffdf9b">Что нового в 4.72.0 · Счётчики в Штабе и шкаф в музее</b><br>
@@ -44475,6 +44482,16 @@ body.thm-toon .hq-card, body.thm-toon .hq-hall, body.thm-toon .hq-chap,
 body.thm-toon .hq-chal, body.thm-toon .hq-medal, body.thm-toon .hq-rank{
   background:#fff !important; border:2px solid #171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.2) !important }
 body.thm-toon .hq-hero{ background:#fff8e8 !important }
+/* 4.72.1: шкаф музея в TOON — светлый корпус с толстой обводкой, иначе на бумаге
+   висела чёрная плита посреди белого Штаба */
+body.thm-toon .hq-cabinet{ background:linear-gradient(180deg,#fff6e2,#ffe9c2) !important;
+  border:3px solid #171021 !important; box-shadow:0 4px 0 #171021 !important }
+body.thm-toon .hq-cabinet .hq-hall{ background:#fffdf7 !important }
+body.thm-toon .hq-slots{ background:none !important }
+body.thm-toon .hq-slots::after{ background:linear-gradient(180deg,#e6d3ae,#c9b48c) !important;
+  box-shadow:0 2px 0 #171021 !important }
+body.thm-toon .hq-slot.filled{ box-shadow:0 3px 0 #171021 !important }
+body.thm-toon .hq-slot.filled::after{ background:radial-gradient(50% 50% at 50% 50%, rgba(23,16,33,.22), transparent 70%) !important }
 body.thm-toon .hq-cta{ border:2px solid #171021; box-shadow:0 3px 0 #171021 }
 body.thm-toon .hq-rank b, body.thm-toon .hq-chap-h b, body.thm-toon .hq-hint b,
 body.thm-toon .hq-mast-h b, body.thm-toon .hq-set-h b{ color:#171021 !important }
