@@ -1534,13 +1534,19 @@ body[data-tut="1"] #mainNav, body[data-tut="1"] .hud, body[data-tut="1"] #casesL
   /* 4.22.2: было z-index:95 — форма входа уходила ПОД карточку профиля
      (у неё z-index 2147483600), и человек видел её сквозь тёмную подложку:
      поля не нажать, текст серый. Теперь форма выше всех окон игры. */
-  position:fixed;inset:0;z-index:2147483700;display:flex;align-items:center;justify-content:center;
+  /* 4.71.2: 2147483700 браузер подрезает до максимума 2147483647 — и тогда форма
+     и окно вопроса оказывались в одном слое, а порядок решал DOM. Теперь
+     у формы 2147483646, у вопроса 2147483647: всегда сверху именно вопрос. */
+  position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;
   padding:max(14px, env(safe-area-inset-top,0px)) 14px max(14px, env(safe-area-inset-bottom,0px));
   background:
     radial-gradient(900px 620px at 50% 118%, rgba(255,138,40,.20), transparent 62%),
     radial-gradient(700px 420px at 12% -8%, rgba(255,176,46,.12), transparent 60%),
     linear-gradient(170deg,#0b0f18,#07090f 70%);
   overflow:auto}
+/* 4.71.2: пока идёт вопрос-подтверждение, форма приглушена и не ловит клики */
+#srtEntry.srt-wait{ pointer-events:none }
+#srtEntry.srt-wait > div{ opacity:.45; filter:saturate(.6); transition:opacity .18s ease }
 #srtEntry::before{
   content:'';position:fixed;inset:-20%;pointer-events:none;opacity:.5;
   background:conic-gradient(from 200deg at 50% 90%, transparent 0deg, rgba(255,150,40,.16) 40deg, transparent 90deg);
@@ -8925,7 +8931,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.71.1';
+const VERSION = '4.71.2';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -18698,9 +18704,12 @@ function srAsk(text, opts){
     box.id = 'srAsk';
     /* 4.22.4: окно вопроса уходило ПОД карточку профиля (у неё z-index
        2147483600, а у .modal — 80): человек жал «Сменить игрока» и не видел
-       ни вопроса, ни кнопок. Теперь наш вопрос выше всех окон игры,
-       но ниже формы входа (2147483700). */
-    box.style.zIndex = '2147483640';
+       ни вопроса, ни кнопок.
+       4.71.2: было 2147483640, а форма входа — 2147483700, то есть НИЖЕ формы.
+       Вход на новом телефоне спрашивал «вернуть прогресс из аккаунта?», вопрос
+       прятался под формой, кнопка висела на «Вхожу…» — и человек ждал вечно.
+       Теперь вопрос выше всех, включая форму входа. */
+    box.style.zIndex = '2147483647';
     box.innerHTML =
       '<div class="sheet" style="max-width:min(400px,calc(100vw - 28px))">' +
         '<header><h3>' + (opts.title || 'Подтвердите') + '</h3></header>' +
@@ -18716,6 +18725,9 @@ function srAsk(text, opts){
         '</div>' +
       '</div>';
     document.body.appendChild(box);
+    /* 4.71.2: на время вопроса форма входа приглушается и не ловит клики */
+    var srtE = document.getElementById('srtEntry');
+    if(srtE) srtE.classList.add('srt-wait');
     try{ srModalOn(box); }catch(e){}
     requestAnimationFrame(function(){ box.classList.add('on'); });
     var done = false;
@@ -18725,6 +18737,7 @@ function srAsk(text, opts){
       try{ srModalOff(box); }catch(e){}
       box.classList.remove('on');
       setTimeout(function(){ try{ box.remove(); }catch(e){} }, 200);
+      if(srtE) srtE.classList.remove('srt-wait');
       resolve(!!v);
     }
     var yes = box.querySelector('#srAskYes'), no = box.querySelector('#srAskNo');
@@ -36841,7 +36854,15 @@ try{
       return { net:true, err: emsg2||'Ошибка Firebase' };
     }catch(e){ return null; }
   }
-  async function srtSyncRank(nm, pw){
+/* 4.71.2: пока игрок отвечает на вопрос «вернуть прогресс?», форма входа
+   приглушается — иначе кажется, что она просто зависла на «Вхожу…» */
+function srtFormDim(on){
+  var e = document.getElementById('srtEntry');
+  if(!e) return;
+  e.classList.toggle('srt-wait', !!on);
+}
+
+async function srtSyncRank(nm, pw){
     /* 3.5.0: раньше эта функция молча ничего не делала — она живёт в отдельном <script>
        и не видит ни rk, ни fbFetch, ни FIREBASE (первая же проверка
        `if(typeof rk === 'undefined') return;` срабатывала всегда). Из-за этого
@@ -36999,8 +37020,18 @@ try{
       if(go.busy) return;
       go.busy = true;
       srtMsg(mode === 'register' ? 'Создаю аккаунт…' : 'Вхожу…', '#ffb02e');
-      Promise.resolve(srtSyncRank(n, p)).then(function(r){
+      /* 4.71.2: страховка от вечного «Вхожу…»: если ответа нет 40 секунд,
+         честно говорим об этом и разрешаем попробовать снова */
+      var watchdog = setTimeout(function(){
+        if(!go.busy) return;
         go.busy = false;
+        srtFormDim(false);
+        srtMsg('Сервер не ответил за 40 секунд. Проверьте связь и попробуйте ещё раз', '#ff8080');
+      }, 40000);
+      Promise.resolve(srtSyncRank(n, p)).then(function(r){
+        clearTimeout(watchdog);
+        go.busy = false;
+        srtFormDim(false);
         if(r && r.ok){
           var note;
           if(r.made) note = 'Аккаунт «' + n + '» создан — вы в таблице';
@@ -37014,7 +37045,9 @@ try{
         if(r && r.err){ srtMsg(r.err, '#ff8080'); return; }
         srtMsg('Не удалось войти. Проверьте интернет и попробуйте ещё раз', '#ff8080');
       }).catch(function(e){
+        clearTimeout(watchdog);
         go.busy = false;
+        srtFormDim(false);
         srtMsg('Не удалось войти: ' + ((e && e.message) || e), '#ff8080');
       });
     }
