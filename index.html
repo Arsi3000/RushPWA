@@ -8903,7 +8903,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.68.4';
+const VERSION = '4.70.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12944,6 +12944,8 @@ $('#winAgain').addEventListener('click', ()=>{
 });
 $('#winSell').addEventListener('click', async ()=>{
   if(!pendingWin) return;
+  /* 4.69.0: скин стоит в зале музея — сначала снимите его с полки */
+  try{ if(pendingWin.item && hqOnHall(pendingWin.item.uid)){ toast('Скин на полке музея — снимите его в Штабе, чтобы продать'); return; } }catch(e){}
   /* 4.38.0: продажа необратима — спрашиваем подтверждение.
      Карточку запоминаем до вопроса: пока окно открыто, награда может смениться.
      Первый скин квеста не спрашиваем — там продажа учебный шаг. */
@@ -14231,6 +14233,8 @@ function invShowcaseUids(){
 function invProtected(items){
   const prot = new Set();
   state.inv.forEach(it => { if(it && it.fav) prot.add(it.uid); });
+  /* 4.69.0: скин на полке музея продать нельзя — он держит зал */
+  try{ hqHallUids().forEach(u => { prot.add(u); const n = Number(u); if(!isNaN(n)) prot.add(n); }); }catch(e){}
   (upStake || []).forEach(u => prot.add(u));
   invShowcaseUids().forEach(u => prot.add(u));
   /* «герой» витрины — самый дорогой предмет, он показывается крупно всегда */
@@ -14538,6 +14542,8 @@ function updateInvActionBar(){
   sellBtn.onclick = () => {
     const i = state.inv.findIndex(x => x.uid === invSelectedUid);
     if(i < 0) return;
+    /* 4.69.0: скин на полке музея продать нельзя — сначала снимите в Штабе */
+    try{ if(hqOnHall(it.uid)){ toast('Скин на полке музея — снимите его в Штабе, чтобы продать'); return; } }catch(e){}
     state.coins += it.val;
     state.inv.splice(i, 1);
     state.mSell = (state.mSell || 0) + 1;
@@ -14551,6 +14557,7 @@ function updateInvActionBar(){
   };
 
   upBtn.onclick = () => {
+    try{ if(hqOnHall(it.uid)){ toast('Скин на полке музея — в апгрейд не идёт'); return; } }catch(e){}
     /* 4.0.0: слот отрисовывается из upStake, а не из upSrc — раньше вкладка
        открывалась пустой, потому что ставку никто не заполнял */
     upStake = [it.uid];
@@ -15260,6 +15267,7 @@ function openPick(mode){
   if(mode === 'src'){
     list = inventorySkins()
       .filter(x => upStake.indexOf(x.uid) < 0)
+      .filter(x => { try{ return !hqOnHall(x.uid); }catch(e){ return true; } })
       .sort((a,b)=>b.val - a.val);
     if(!list.length){
       grid.innerHTML = `<div class="empty-note" style="grid-column:1/-1">${
@@ -15318,6 +15326,7 @@ function openPick(mode){
       ${mode === 'src' ? `<div style="margin-top:4px"><span class="float-chip ${floatClass(x.fl)}">${(x.fl||0).toFixed(3)}</span></div>` : ''}`;
     el.addEventListener('click', ()=>{
       if(mode === 'src'){
+        try{ if(hqOnHall(x.uid)){ toast('Скин на полке музея — в ставку не идёт'); return; } }catch(e){}
         if(upStake.length < 3 && upStake.indexOf(x.uid) < 0) upStake.push(x.uid);
         if(upStake[0]){ const f = itemByUid(upStake[0]); upSrc = f ? {uid:f.uid, id:f.id} : null; }
       } else {
@@ -16417,7 +16426,7 @@ function currentBadge(lvl){ let b = null; BADGES.forEach(x => { if((lvl||1) >= x
 function nextBadge(lvl){ return BADGES.find(x => x.lvl > (lvl||1)) || null; }
 
 function addXp(n){
-  n = Math.round(n * rebMul('xp'));
+  n = Math.round(n * rebMul('xp') * legMul('xp'));
   if(!n) return;
   state.xp = (state.xp||0) + n;
   let up = 0;
@@ -16550,6 +16559,14 @@ function renderRebirth(){
       Цена продажи скинов <b style="color:#ffb4b4">не меняется</b> — множителей к деньгам нет.
       Билетов удачи в день: <b>${luckTickPerDay()}</b>.
     </div>
+    <div class="leg-reb-box">
+      <div class="leg-reb-row"><span>Осколков за это перерождение</span><b>+${legShardsFor()} ◆</b></div>
+      <div class="leg-reb-row"><span>В галерею наследия уйдут</span><b>${legRelicMax()} скина</b></div>
+      <div class="leg-reb-relics">${legRelicPreview().map(x =>
+        '<div class="leg-reb-relic">' + svgWeapon(x.skin, {simple:true}) +
+        '<i>' + escHtml(x.skin.n) + '</i></div>').join('')}</div>
+      <div class="leg-reb-note">Реликвии останутся в Штабе → Наследие. В стоимость инвентаря и в продажу они не идут.</div>
+    </div>
     <div style="margin-top:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7f8ca5;font-weight:800">Сгорит</div>
     <div class="hint" style="font-size:12px;line-height:1.6;color:#ffb4b4">
       Уровень ${lvl} и опыт · кредиты вернутся к стартовым 5 000 ·
@@ -16569,6 +16586,10 @@ function renderRebirth(){
 }
 function doRebirth(){
   if(!rebirthReady()){ toast(`Перерождение с ${MIN_REB_LVL}-го уровня`); return; }
+  /* 4.70.0: осколки, реликвии и строка в архиве сезонов — до сброса,
+     пока инвентарь и статистика ещё целы */
+  let legGot = {shards: 0, relics: [], num: 0};
+  try{ legGot = legCommit(); }catch(e){}
   /* что остаётся: копим вручную, чтобы сброс не утащил лишнего */
   const keep = {
     rebirths: rebCount() + 1,
@@ -16621,6 +16642,8 @@ function doRebirth(){
     runBest: keep.runBest, runBestCase: keep.runBestCase, runLog: keep.runLog,
     tirBest: keep.tirBest, tirTrainDay: keep.tirTrainDay, bestStreak: keep.bestStreak, drum2: keep.drum2
   });
+  /* 4.70.0: полка музея ссылается на uid'ы сгоревшего инвентаря — чистим */
+  try{ if(fresh.hq){ fresh.hq.hall = {}; } }catch(e){}
   state = fresh;
   uidSeq = 1;
   save();
@@ -16632,7 +16655,8 @@ function doRebirth(){
   FX.flash('#b478ff');
   FX.burst({count: 140, colors:['#b478ff','#e0ccff','#ffffff']});
   SFX.success();
-  toast(`Перерождение ${keep.rebirths}: опыт +${Math.round(REB_XP*100)} %, заряд +${Math.round(REB_CHARGE*100)} %, пыль +${Math.round(REB_DUST*100)} %`);
+  toast(`Перерождение ${keep.rebirths}: опыт +${Math.round(REB_XP*100)} %, заряд +${Math.round(REB_CHARGE*100)} %, пыль +${Math.round(REB_DUST*100)} %` +
+    (legGot && legGot.shards ? ` · +${legGot.shards} ◆ осколков` : ''));
 }
 
 /* ============ 3.10.0: AFK-БИЛЕТЫ ============ */
@@ -17830,7 +17854,7 @@ function cosState(){
   return state.cos;
 }
 function addDust(n){
-  n = Math.round(n * rebMul('dust'));
+  n = Math.round(n * rebMul('dust') * legMul('dust'));
   if(!n) return;
   state.dust = Math.max(0, Math.min(1e9, (state.dust || 0) + n));
   save(); renderDust();
@@ -23436,7 +23460,45 @@ function renderAbout(){
       <b style="color:#c8d3e4">Благодарности.</b> Танк дня — «Concept tank» автора
       <b>joshopel</b> (Sketchfab), лицензия CC-BY-4.0, рендер свой.
     </div>
-<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,45,155,.20),rgba(18,247,255,.12));border:1px solid rgba(255,45,155,.45)">
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(180,120,255,.24),rgba(255,138,40,.08));border:1px solid rgba(180,120,255,.55)">
+      <b style="color:#e5d2ff">Что нового в 4.70.0 · Наследие: перерождение стало смыслом</b><br>
+      <b>Пятая вкладка Штаба — «Наследие».</b> Перерождение больше не пустой сброс: за пережитый цикл
+      вы получаете <b>осколки</b>, тратите их на шесть талантов и копите галерею реликвий.<br>
+      <b>Таланты.</b> «Опытная рука» (+12 % опыта за уровень), «Пылевой след» (+10 % пыли),
+      «Твёрдый график» (+2 фокуса в день), «Просторный зал» (+1 место на полке музея),
+      «Хранитель» (+1 реликвия), «Осторожный разбор» (склад оставляет ещё один дорогой скин).
+      По три уровня у каждого, цена 2 / 4 / 7 осколков. Ни один талант не множит кредиты
+      и не трогает шансы дропа — это правило экономики, а не недоделка.<br>
+      <b>Осколки.</b> Считаются по прожитому циклу: уровень, открытые кейсы, лучший дроп,
+      стоимость инвентаря, пройденные главы. Первый переход с 25-го уровня даёт 10–14 осколков —
+      сразу хватает на первый талант.<br>
+      <b>Галерея наследия.</b> Перерождение забирает три самых дорогих скина в витрину
+      (с талантом — до шести). Они остаются навсегда, с датой и номером перерождения,
+      но не идут ни в стоимость инвентаря, ни в продажу: это память, а не капитал.<br>
+      <b>Архив сезонов.</b> Каждый цикл записывается строкой: уровень, кейсы, стоимость инвентаря,
+      сколько осколков принёс. Видно, растёте вы от перерождения к перерождению или стоите.<br>
+      <b>В окне перерождения</b> теперь заранее показано, сколько осколков дадут и какие скины уйдут
+      в галерею — сброс перестал быть прыжком в темноту.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,176,46,.22),rgba(255,138,40,.10));border:1px solid rgba(255,176,46,.5)">
+      <b style="color:#ffdf9b">Что нового в 4.69.0 · Штаб: путь, музей, оружейная, склад</b><br>
+      <b>Кнопка ◆ ШТАБ.</b> Слева внизу, над меню: карьера, музей, оружие и разбор инвентаря
+      в одном месте. На карточке кейсов теперь подсказка «что делать дальше» — она сама знает,
+      свободный кейс у вас или пора наградной барабан.<br>
+      <b>Путь.</b> Восемь глав карьеры владельца аукциона: «Стажёр» → «Оценщик» → «Хозяин зала».
+      Главы засчитываются сами по вашей игре, за каждую — пыль и титул в профиль.<br>
+      <b>Музей.</b> Шесть залов по семействам стволов. Поставьте скины на полку — зал начнёт
+      приносить пыль раз в день, а сами скины перестанут продаваться и не попадут в апгрейд,
+      пока вы их не снимете. Плюс коллекция всех пяти состояний износа и сеты палитр.<br>
+      <b>Оружейная.</b> Мастерство каждого ствола растёт от выстрелов и даёт титул и рамку —
+      к шансам дропа оно не прибавляет ничего, иначе поехала бы экономика. Плюс три испытания
+      дня на общий «фокус»: 20 единиц, одно испытание — 5.<br>
+      <b>Склад.</b> Разбор инвентаря с честным превью: сколько скинов уйдёт, сколько кредитов
+      и пыли придёт — и только потом кнопка. Лотерея дублей: пять лишних одной редкости
+      меняются на один ранг выше. И «цель мечты»: выбираете скин, игра показывает, из каких
+      кейсов он падает и сколько кредитов не хватает.<br>
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,45,155,.20),rgba(18,247,255,.12));border:1px solid rgba(255,45,155,.45)">
       <b style="color:#ffc9ea">Что нового в 4.67.0 · Три оформления на выбор</b><br>
       <b>Тема вместо одной палитры.</b> В «О игре» теперь выбирают не цвет акцента, а тему:
       <b>Ночь</b> — привычный вид до последней линии; <b>TOON</b> — аниме-плакат: небо и кремовая
@@ -32166,6 +32228,1171 @@ async function srAssetCheck(){
 }
 
 
+/* =========================================================
+   4.69.0 · ШТАБ — четыре вещи, которых не хватало игре
+   1) ПУТЬ: карьера владельца аукциона на виду + режиссёр подсказок
+   2) МУЗЕЙ: залы по семействам, полка-оберег, коллекция износа, сеты
+   3) ОРУЖЕЙНАЯ: мастерство стволов и испытания дня за фокус
+   4) СКЛАД: разбор с превью, лотерея дублей, путь к скину мечты
+   Всё внутри основного IIFE: наружу ничего нового не торчит.
+   ========================================================= */
+
+const HQ_FAM = {
+  glock:'pistols', usp:'pistols', deagle:'pistols', p2000:'pistols', cz75:'pistols', r8:'pistols',
+  mp9:'smg', mp5:'smg', mac10:'smg',
+  ak47:'rifles', m4a4:'rifles', m4a1:'rifles', sg553:'rifles', aug:'rifles', negev:'rifles',
+  awp:'snipers', ssg08:'snipers', scar20:'snipers',
+  mag7:'shotguns', sawedoff:'shotguns',
+  knife:'knives', karambit:'knives', flip:'knives', talon:'knives', butterfly:'knives',
+  katana:'knives', machete:'knives', bat:'knives', chainsaw:'knives', pan:'knives',
+  crowbar:'knives', melee:'knives'
+};
+const HQ_HALLS = [
+  {k:'pistols', n:'Пистолеты',          ic:'🔫'},
+  {k:'smg',     n:'Пистолеты-пулемёты', ic:'💥'},
+  {k:'rifles',  n:'Автоматы',           ic:'🎯'},
+  {k:'snipers', n:'Снайперки',          ic:'🔭'},
+  {k:'shotguns',n:'Дробовики',          ic:'💣'},
+  {k:'knives',  n:'Ближний бой',        ic:'🗡'}
+];
+const HQ_WEAR = [
+  {k:'fn', n:'Прямо с завода',  cls:'float-fn'},
+  {k:'mw', n:'Немного поношенное', cls:'float-mw'},
+  {k:'ft', n:'После полевых',   cls:'float-ft'},
+  {k:'ww', n:'Поношенное',      cls:'float-ww'},
+  {k:'bs', n:'Закалённое в боях', cls:'float-bs'}
+];
+const HQ_DUST_DAY = 60;      /* потолок пыли из музея в сутки */
+const HQ_FOCUS_DAY = 20;     /* «фокус» — единая энергия испытаний (база; талант прибавляет) */
+const HQ_FOCUS_COST = 5;     /* цена одного испытания */
+const HQ_HALL_MAX = 3;       /* сколько скинов встаёт на одну полку */
+
+/* ---------- состояние ---------- */
+function hqS(){
+  if(!state.hq || typeof state.hq !== 'object') state.hq = {};
+  const h = state.hq;
+  if(!h.hall || typeof h.hall !== 'object') h.hall = {};
+  Object.keys(HQ_FAM).forEach(()=>{});
+  HQ_HALLS.forEach(x => { if(!Array.isArray(h.hall[x.k])) h.hall[x.k] = []; });
+  if(!Array.isArray(h.claimed)) h.claimed = [];
+  if(!Array.isArray(h.titles)) h.titles = [];
+  if(!h.dustDay || typeof h.dustDay !== 'object') h.dustDay = {d:'', n:0};
+  if(!h.focusDay || typeof h.focusDay !== 'object') h.focusDay = {d:'', n:0, base:null, done:[]};
+  if(typeof h.dupDay !== 'string') h.dupDay = '';
+  if(typeof h.dreamId !== 'string') h.dreamId = '';
+  if(!h.rules || typeof h.rules !== 'object') h.rules = {maxRar:'epic', maxVal:2000, best:true, fav:true};
+  if(typeof h.tab !== 'string') h.tab = 'path';
+  return h;
+}
+function hqToday(){ try{ return srDayKey(); }catch(e){ return ''; } }
+
+/* ---------- общие мелочи ---------- */
+function hqFam(w){ return HQ_FAM[w] || 'other'; }
+function hqRarIdx(r){ return Math.max(0, RAR_ORDER.indexOf(r)); }
+function hqOwnedSkins(){ return inventorySkins(); }
+function hqWearOf(fl){
+  const f = Number(fl) || 0;
+  if(f < 0.07) return 'fn';
+  if(f < 0.15) return 'mw';
+  if(f < 0.38) return 'ft';
+  if(f < 0.45) return 'ww';
+  return 'bs';
+}
+function hqWearSeen(){
+  const seen = {};
+  const add = fl => { seen[hqWearOf(fl)] = 1; };
+  (state.inv || []).forEach(it => { if(it) add(it.fl); });
+  (state.hist || []).forEach(h => { if(h && typeof h.fl === 'number') add(h.fl); });
+  return seen;
+}
+function hqHallUids(){
+  const h = hqS(), out = [];
+  HQ_HALLS.forEach(x => (h.hall[x.k] || []).forEach(u => out.push(String(u))));
+  return out;
+}
+function hqOnHall(uid){ return hqHallUids().indexOf(String(uid)) >= 0; }
+function hqCountTo(el, to, ms){
+  if(!el) return;
+  const from = 0; const t0 = Date.now();
+  const step = () => {
+    const k = Math.min(1, (Date.now() - t0) / (ms || 500));
+    const v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+    el.textContent = v.toLocaleString('ru-RU');
+    if(k < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* =========================================================
+   1. РЕЖИССЁР — одна главная цель и две подсказки
+   Вместо двенадцати вкладок «делай всё» игрок видит, что делать
+   следующим шагом. Приоритеты жёсткие: сначала то, что даёт
+   прогресс без риска, потом цели, потом украшения.
+   ========================================================= */
+function srDirector(){
+  const out = [];
+  const st = state;
+  const h = hqS();
+  const inv = hqOwnedSkins();
+  const coins = st.coins | 0;
+
+  /* 1) бесплатный кейс — всегда первым: это чистая прибыль игрока */
+  if((st.freeCase | 0) > 0){
+    out.push({ic:'🎁', t:'Открой бесплатный кейс', d:'Он уже твой — просто забери.', act:'cases', go:'Бесплатно'});
+  }
+
+  /* 2) награды по таймеру */
+  try{
+    if(typeof rewDayUsed === 'function' && rewDayUsed('drum') === 0){
+      out.push({ic:'🎡', t:'Крути барабан наград', d:'Раз в 15 минут, без вложений.', act:'rew', go:'К наградам'});
+    }
+  }catch(e){}
+
+  /* 3) дыры в экономике: дубли лежат мёртвым грузом */
+  const dup = hqDupTotal();
+  if(dup >= 5){
+    out.push({ic:'♻️', t:'Соберите ' + dup + ' дубля в один', d:'Лотерея дублей: 5 одинаковых → скин рангом выше.', act:'hq:stock', go:'На склад'});
+  }
+
+  /* 4) склад переполнен мелочью */
+  const dirt = inv.filter(x => x.val < 400 && !x.fav && !x.it.hall).length;
+  if(dirt >= 12){
+    out.push({ic:'🧹', t:'Разберите склад: ' + dirt + ' дешёвых', d:'Кредиты и пыль вместо мёртвого груза.', act:'hq:stock', go:'Разбор'});
+  }
+
+  /* 5) почти собрал зал/сет — вот это и есть «ещё чуть-чуть» */
+  const near = hqNearestHall();
+  if(near && near.left <= 3 && near.left > 0){
+    out.push({ic:near.ic, t:'До зала «' + near.n + '» — ' + near.left + ' скин(а)', d:'Зал даёт пыль каждый день и защищает скины.', act:'hq:museum', go:'В музей'});
+  }
+
+  /* 6) карьера: следующая глава */
+  try{
+    const p = storyProgress();
+    const ch = storyCurrent();
+    if(ch && p && p.all){
+      out.push({ic:'📖', t:'Глава «' + ch.n + '»', d:'Собрано ' + p.got + ' из ' + p.all + '. Это путь к рангу.', act:'story', go:'Открыть'});
+    }
+  }catch(e){}
+
+  /* 7) цель мечты */
+  if(!h.dreamId){
+    out.push({ic:'✨', t:'Выберите скин мечты', d:'Игра посчитает, сколько до него осталось.', act:'hq:stock', go:'Выбрать'});
+  } else {
+    const sk = skinById(h.dreamId);
+    if(sk){
+      const need = Math.max(0, (itemVal({id:sk.id, fl:0.1, st:0}) | 0) - coins);
+      if(need > 0) out.push({ic:'✨', t:'До «' + sk.n + '» не хватает ' + need.toLocaleString('ru-RU') + ' кр', d:'Цель мечты: посмотреть, где падает и сколько осталось.', act:'hq:stock', go:'Путь'});
+    }
+  }
+
+  /* 8) если ничего не горит — просто следующий кейс */
+  if(!out.length){
+    out.push({ic:'📦', t:'Откройте кейс', d:'Дальше — либо дроп, либо апгрейд. Оба ведут к прогрессу.', act:'cases', go:'К кейсам'});
+  }
+  return out.slice(0, 3);
+}
+
+/* ближайший к завершению зал */
+function hqNearestHall(){
+  const own = {};
+  hqOwnedSkins().forEach(x => { const f = hqFam(x.skin.w); own[f] = (own[f] || 0) + 1; });
+  const seen = state.albSeen || {};
+  let best = null;
+  HQ_HALLS.forEach(hall => {
+    const total = SKINS.filter(s => hqFam(s.w) === hall.k && !s.excl).length;
+    if(!total) return;
+    const got = Object.keys(seen).filter(id => {
+      const s = skinById(id);
+      return s && hqFam(s.w) === hall.k;
+    }).length;
+    const left = Math.max(0, total - got);
+    if(!best || left < best.left) best = {k:hall.k, n:hall.n, ic:hall.ic, got, total, left};
+  });
+  return best;
+}
+
+/* карточка режиссёра в панели кейсов */
+function hqRenderDirector(){
+  let box = document.getElementById('dirCard');
+  const host = document.getElementById('panel-cases');
+  if(!host) return;
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'dirCard';
+    box.className = 'dir-card';
+    const first = host.querySelector('.case-filter');
+    if(first) host.insertBefore(box, first); else host.insertBefore(box, host.firstChild);
+  }
+  const list = srDirector();
+  const main = list[0], rest = list.slice(1);
+  box.innerHTML =
+    '<div class="dir-head"><span class="dir-dot"></span><b>Что делать дальше</b>' +
+      '<button type="button" class="dir-hq" data-hq-jump="path">Штаб →</button></div>' +
+    '<button type="button" class="dir-main" data-dir="' + main.act + '">' +
+      '<span class="dir-ic">' + main.ic + '</span>' +
+      '<span class="dir-tx"><b>' + escHtml(main.t) + '</b><i>' + escHtml(main.d) + '</i></span>' +
+      '<span class="dir-go">' + escHtml(main.go) + '</span>' +
+    '</button>' +
+    (rest.length ? '<div class="dir-rest">' + rest.map(x =>
+      '<button type="button" class="dir-mini" data-dir="' + x.act + '"><span>' + x.ic + '</span>' + escHtml(x.t) + '</button>'
+    ).join('') + '</div>' : '');
+}
+
+/* =========================================================
+   2. МУЗЕЙ — залы, полка-оберег, износ, сеты
+   ========================================================= */
+function hqHallStats(){
+  const seen = state.albSeen || {};
+  const own = hqOwnedSkins();
+  return HQ_HALLS.map(hall => {
+    const all = SKINS.filter(s => hqFam(s.w) === hall.k && !s.excl);
+    const gotIds = Object.keys(seen).filter(id => {
+      const s = skinById(id);
+      return s && hqFam(s.w) === hall.k;
+    });
+    const ownHere = own.filter(x => hqFam(x.skin.w) === hall.k);
+    const pct = all.length ? Math.round(gotIds.length * 100 / all.length) : 0;
+    return Object.assign({}, hall, {total: all.length, got: gotIds.length, pct, own: ownHere});
+  });
+}
+
+function hqDustAvailable(){
+  const h = hqS();
+  if(h.dustDay.d !== hqToday()) h.dustDay = {d: hqToday(), n: 0};
+  const left = Math.max(0, HQ_DUST_DAY - (h.dustDay.n | 0));
+  const halls = hqHallStats().filter(x => x.pct >= 50).length;
+  return Math.min(left, halls * 10);
+}
+function hqDustClaim(){
+  const h = hqS();
+  const n = hqDustAvailable();
+  if(n <= 0){ toast('Пыль за музей уже собрана — приходите завтра'); return; }
+  if(h.dustDay.d !== hqToday()) h.dustDay = {d: hqToday(), n: 0};
+  h.dustDay.n = (h.dustDay.n | 0) + n;
+  try{ addDust(n); }catch(e){}
+  try{ SFX.bonus(); }catch(e){}
+  save();
+  toast('Музей принёс ' + n + ' пыли');
+  hqRender();
+  const el = document.getElementById('hqDustNum');
+  if(el) hqCountTo(el, n, 700);
+}
+
+function hqPlace(uidRaw){
+  const uid = String(uidRaw);
+  const h = hqS();
+  const it = (state.inv || []).filter(x => String(x.uid) === uid)[0];
+  if(!it) return;
+  const sk = skinById(it.id);
+  if(!sk) return;
+  const fam = hqFam(sk.w);
+  const list = h.hall[fam] || (h.hall[fam] = []);
+  if(list.indexOf(uid) >= 0) return;
+  const hallMax = hqHallMax();
+  if(list.length >= hallMax){ toast('На полке уже ' + hallMax + ' скина — снимите один'); return; }
+  list.push(uid);
+  it.hall = 1;
+  save();
+  try{ SFX.click(); }catch(e){}
+  toast('«' + sk.n + '» встал на полку: продать его больше нельзя');
+  hqRender();
+  try{ renderInv(); }catch(e){}
+}
+function hqUnplace(uidRaw){
+  const uid = String(uidRaw);
+  const h = hqS();
+  Object.keys(h.hall).forEach(k => {
+    h.hall[k] = (h.hall[k] || []).filter(u => String(u) !== uid);
+  });
+  const it = (state.inv || []).filter(x => String(x.uid) === uid)[0];
+  if(it) delete it.hall;
+  save();
+  hqRender();
+  try{ renderInv(); }catch(e){}
+}
+
+function hqSets(){
+  /* сет = три и более скина одной палитры. Считаем по альбому: собранное
+     когда-либо, а не только лежащее в инвентаре — иначе сет распадался бы
+     от любой продажи и это раздражало бы больше, чем радовало. */
+  const seen = state.albSeen || {};
+  const byPal = {};
+  Object.keys(seen).forEach(id => {
+    const s = skinById(id);
+    if(!s || s.excl) return;
+    byPal[s.p] = (byPal[s.p] || 0) + 1;
+  });
+  return Object.keys(byPal).map(p => {
+    const near = SKINS.filter(s => s.p === p && !s.excl);
+    const sample = near[0] || null;
+    return {p, n: byPal[p], need: 3, full: near.length,
+            name: sample ? sample.n : p};
+  }).sort((a, b) => (b.n - a.n));
+}
+
+/* =========================================================
+   3. ОРУЖЕЙНАЯ — мастерство стволов, испытания дня за фокус
+   Мастерство НЕ даёт процентов к дропу: только титул и рамку.
+   Иначе поедет RTP, а он у нас держится на 90 %.
+   ========================================================= */
+const HQ_MAST_LV = [0, 10, 25, 60, 120, 200, 320, 500, 800, 1200, 2000];
+function hqMastLv(n){
+  let lv = 0;
+  for(let i = 1; i < HQ_MAST_LV.length; i++){ if(n >= HQ_MAST_LV[i]) lv = i; }
+  return lv;
+}
+function hqMastList(){
+  const mast = state.mast || {};
+  return Object.keys(mast).map(w => {
+    const n = mast[w] | 0;
+    const lv = hqMastLv(n);
+    const nextAt = HQ_MAST_LV[Math.min(HQ_MAST_LV.length - 1, lv + 1)];
+    return {w, n, lv, nextAt, name: (GUN_SHORT[w] || GUN_RU[w] || w)};
+  }).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+}
+function hqFocusLeft(){
+  const h = hqS();
+  if(h.focusDay.d !== hqToday()) h.focusDay = {d: hqToday(), n: 0, base: hqBaseToday(), done: []};
+  if(!h.focusDay.base) h.focusDay.base = hqBaseToday();
+  return Math.max(0, hqFocusMax() - (h.focusDay.n | 0));
+}
+function hqBaseToday(){
+  return {opened: state.opened | 0, sold: state.sold | 0, upOk: state.upOk | 0, hallUids: hqHallUids().length};
+}
+/* три испытания дня: детерминированно от даты, чтобы не менялись при перезаходе */
+function hqChallenges(){
+  const h = hqS();
+  const base = h.focusDay.base || hqBaseToday();
+  const day = hqToday();
+  let seed = 0;
+  for(let i = 0; i < day.length; i++) seed = (seed * 31 + day.charCodeAt(i)) >>> 0;
+  const pick = (arr, k) => arr[(seed >> k) % arr.length];
+  const openNeed = 4 + (seed % 5);          /* 4..8 кейсов */
+  const sellNeed = 3 + ((seed >> 3) % 4);   /* 3..6 продаж */
+  const upNeed = 1 + ((seed >> 6) % 2);     /* 1..2 апгрейда */
+  const hallNeed = 1 + ((seed >> 9) % 3);   /* 1..3 скина на полке */
+  const mk = (id, ic, t, cur, need, dust) => ({id, ic, t, cur: Math.max(0, cur), need, dust,
+    done: cur >= need, claimed: h.focusDay.done.indexOf(id) >= 0});
+  return [
+    mk('open', '📦', 'Открыть кейсы', (state.opened | 0) - (base.opened | 0), openNeed, 30),
+    mk('sell', '💱', 'Продать скины', (state.sold | 0) - (base.sold | 0), sellNeed, 20),
+    mk('up',   '⚡', 'Удачных апгрейдов', (state.upOk | 0) - (base.upOk | 0), upNeed, 40),
+    mk('hall', '🖼', 'Поставить скины на полку', hqHallUids().length - (base.hallUids | 0), hallNeed, 25)
+  ].filter((x, i) => i < 3 || (seed % 2 === 0)).slice(0, 3);
+}
+function hqChallengeClaim(id){
+  const h = hqS();
+  const ch = hqChallenges().filter(x => x.id === id)[0];
+  if(!ch) return;
+  if(!ch.done){ toast('Условие ещё не выполнено'); return; }
+  if(ch.claimed){ toast('Награда уже забрана'); return; }
+  if(hqFocusLeft() < HQ_FOCUS_COST){ toast('Фокус кончился — он обновляется каждый день'); return; }
+  h.focusDay.n = (h.focusDay.n | 0) + HQ_FOCUS_COST;
+  h.focusDay.done = (h.focusDay.done || []).concat([id]);
+  try{ addDust(ch.dust); }catch(e){}
+  save();
+  try{ SFX.bonus(); }catch(e){}
+  toast('Испытание закрыто: +' + ch.dust + ' пыли');
+  hqRender();
+}
+
+/* =========================================================
+   4. СКЛАД — разбор с превью, лотерея дублей, путь к мечте
+   ========================================================= */
+function hqStockCandidates(){
+  const h = hqS();
+  const r = h.rules;
+  const maxIdx = hqRarIdx(r.maxRar || 'epic');
+  const prot = new Set(hqHallUids());
+  const list = hqOwnedSkins().filter(x => {
+    if(prot.has(String(x.uid))) return false;       /* полка музея неприкосновенна */
+    if(r.fav && x.fav) return false;                /* избранное — тоже */
+    if((upStake || []).map(String).indexOf(String(x.uid)) >= 0) return false;
+    if(hqRarIdx(x.skin.r) > maxIdx) return false;
+    if(x.val > (r.maxVal | 0)) return false;
+    return true;
+  });
+  let keep = new Set();
+  /* 4.70.0: талант «Осторожный разбор» — оставляем N самых дорогих из подходящих */
+  const vault = (typeof legVault === 'function') ? legVault() : 0;
+  if(vault > 0){
+    list.slice().sort((a, b) => (b.val | 0) - (a.val | 0)).slice(0, vault).forEach(x => keep.add(String(x.uid)));
+  }
+  if(r.best){
+    /* оставляем лучший по износу экземпляр каждой модели */
+    const groups = new Map();
+    list.forEach(x => {
+      const k = x.id + '|' + (x.st ? 1 : 0);
+      const g = groups.get(k);
+      if(g) g.push(x); else groups.set(k, [x]);
+    });
+    groups.forEach(g => {
+      if(g.length < 2) return;
+      let best = g[0];
+      g.forEach(x => { if((x.fl || 0) < (best.fl || 0)) best = x; });
+      keep.add(String(best.uid));
+    });
+  }
+  const kill = list.filter(x => !keep.has(String(x.uid)));
+  const credits = kill.reduce((s, x) => s + x.val, 0);
+  const dust = Math.max(0, Math.round(credits * (typeof DUST_SELL_PCT === 'number' ? DUST_SELL_PCT : 0.05)));
+  return {kill, credits, dust, total: list.length, kept: keep.size};
+}
+function hqStockApply(){
+  const {kill, credits, dust} = hqStockCandidates();
+  if(!kill.length){ toast('Под эти правила нечего разбирать'); return; }
+  const killSet = new Set(kill.map(x => x.uid));
+  state.inv = (state.inv || []).filter(x => !killSet.has(x.uid));
+  state.coins = (state.coins | 0) + credits;
+  state.sold = (state.sold | 0) + kill.length;
+  state.mSell = (state.mSell | 0) + kill.length;
+  state.sellToday = (state.sellToday | 0) + kill.length;
+  try{ addDust(dust); }catch(e){}
+  try{ questEvent('sold'); }catch(e){}
+  save();
+  try{ SFX.coin(); }catch(e){}
+  toast('Разобрано ' + kill.length + ' шт.: +' + credits.toLocaleString('ru-RU') + ' кр и +' + dust + ' пыли');
+  try{ renderBalance(true); }catch(e){}
+  try{ renderInv(); }catch(e){}
+  hqRender();
+}
+
+function hqDupTotal(){
+  const groups = new Map();
+  hqOwnedSkins().forEach(x => {
+    if(x.it.hall) return;
+    const k = x.skin.r;
+    const g = groups.get(k);
+    if(g) g.push(x); else groups.set(k, [x]);
+  });
+  let extra = 0;
+  groups.forEach(g => { extra += Math.max(0, g.length - 1); });
+  return extra;
+}
+function hqDupByRar(){
+  const groups = new Map();
+  hqOwnedSkins().forEach(x => {
+    if(x.it.hall) return;
+    const k = x.skin.r;
+    const g = groups.get(k);
+    if(g) g.push(x); else groups.set(k, [x]);
+  });
+  const out = [];
+  RAR_ORDER.forEach(r => {
+    const g = groups.get(r) || [];
+    const extra = Math.max(0, g.length - 1);
+    const nextR = RAR_ORDER[Math.min(RAR_ORDER.length - 1, RAR_ORDER.indexOf(r) + 1)];
+    const capped = hqRarIdx(nextR) > hqRarIdx('epic');
+    out.push({r, extra, nextR, capped});
+  });
+  return out;
+}
+function hqDupRoll(r){
+  const h = hqS();
+  if(h.dupDay === hqToday()){ toast('Лотерея дублей — раз в день'); return; }
+  const row = hqDupByRar().filter(x => x.r === r)[0];
+  if(!row || row.extra < 5){ toast('Нужно 5 лишних скинов этой редкости'); return; }
+  if(row.capped){ toast('Выше эпика дубли не меняются — так задумано'); return; }
+  /* забираем 5 лишних: самые дешёвые, чтобы не сожрать хорошее */
+  const g = hqOwnedSkins().filter(x => x.skin.r === r && !x.it.hall)
+    .sort((a, b) => a.val - b.val);
+  const take = g.slice(Math.max(1, g.length - 5));   /* оставляем самый дорогой */
+  const kill = new Set(take.slice(0, 5).map(x => x.uid));
+  if(kill.size < 5){ toast('Не набралось 5 экземпляров'); return; }
+  state.inv = state.inv.filter(x => !kill.has(x.uid));
+  const pool = SKINS.filter(s => s.r === row.nextR && !s.excl);
+  const win = pool[Math.floor(Math.random() * pool.length)];
+  if(!win){ toast('Пул цели пуст — попробуйте другую редкость'); return; }
+  const item = makeItem(win);
+  state.inv.push(item);
+  h.dupDay = hqToday();
+  save();
+  try{ SFX.bonus(); }catch(e){}
+  try{ if(typeof showWin === 'function') showWin(win, item, false); }catch(e){ toast('Получен «' + win.n + '»'); }
+  try{ renderInv(); }catch(e){}
+  hqRender();
+}
+
+/* ---------- путь к скину мечты ---------- */
+function hqDreamInfo(){
+  const h = hqS();
+  const sk = h.dreamId ? skinById(h.dreamId) : null;
+  if(!sk) return null;
+  const price = itemVal({id: sk.id, fl: 0.10, st: 0}) | 0;
+  const coins = state.coins | 0;
+  const cases = [];
+  try{
+    CASES.forEach(c => {
+      let pool = [];
+      try{ pool = casePoolOf(c) || []; }catch(e){ pool = []; }
+      if(pool.some(s => s && s.id === sk.id)) cases.push(c);
+    });
+  }catch(e){}
+  const canOpen = cases.filter(c => c.price <= coins).length;
+  const have = hqOwnedSkins().some(x => x.id === sk.id);
+  return {sk, price, coins, need: Math.max(0, price - coins), cases, canOpen, have};
+}
+
+/* =========================================================
+   5. ЭКРАН ШТАБА
+   ========================================================= */
+let hqPickFam = '';      /* открытый выбор скина для полки */
+let hqDreamOpen = false; /* открытый каталог цели мечты */
+
+function hqEnsureDom(){
+  if(document.getElementById('hqModal')) return;
+  const m = document.createElement('div');
+  m.id = 'hqModal';
+  m.className = 'hq-wrap';
+  m.innerHTML =
+    '<div class="hq-sheet" role="dialog" aria-label="Штаб">' +
+      '<div class="hq-top">' +
+        '<div class="hq-title"><span class="hq-logo">◆</span><b>ШТАБ</b><i id="hqSub"></i></div>' +
+        '<button type="button" class="hq-x" data-hq-close="1" aria-label="Закрыть">✕</button>' +
+      '</div>' +
+      '<div class="hq-tabs" id="hqTabs">' +
+        '<button type="button" data-hq-tab="path"><span>🧭</span>Путь</button>' +
+        '<button type="button" data-hq-tab="museum"><span>🖼</span>Музей</button>' +
+        '<button type="button" data-hq-tab="armory"><span>🎖</span>Оружейная</button>' +
+        '<button type="button" data-hq-tab="stock"><span>🧹</span>Склад</button>' +
+        '<button type="button" data-hq-tab="legacy"><span>♻</span>Наследие</button>' +
+      '</div>' +
+      '<div class="hq-body" id="hqBody"></div>' +
+    '</div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', hqClick);
+}
+
+function hqOpen(tab){
+  hqEnsureDom();
+  const h = hqS();
+  if(tab) h.tab = tab;
+  const m = document.getElementById('hqModal');
+  m.classList.add('on');
+  try{ SFX.click(); }catch(e){}
+  hqRender();
+}
+
+function hqClose(){
+  const m = document.getElementById('hqModal');
+  if(m) m.classList.remove('on');
+  hqPickFam = ''; hqDreamOpen = false;
+}
+
+function hqRender(){
+  const m = document.getElementById('hqModal');
+  if(!m || !m.classList.contains('on')) return;
+  const h = hqS();
+  const tabs = document.getElementById('hqTabs');
+  if(tabs) Array.prototype.forEach.call(tabs.children, b => {
+    b.classList.toggle('on', b.getAttribute('data-hq-tab') === h.tab);
+  });
+  const sub = document.getElementById('hqSub');
+  if(sub){
+    const left = hqFocusLeft();
+    sub.textContent = 'фокус ' + left + '/' + hqFocusMax() + ' · пыль ' + ((state.dust | 0).toLocaleString('ru-RU'));
+  }
+  const body = document.getElementById('hqBody');
+  if(!body) return;
+  if(h.tab === 'museum') body.innerHTML = hqHtmlMuseum();
+  else if(h.tab === 'armory') body.innerHTML = hqHtmlArmory();
+  else if(h.tab === 'stock') body.innerHTML = hqHtmlStock();
+  else if(h.tab === 'legacy') body.innerHTML = hqHtmlLegacy();
+  else body.innerHTML = hqHtmlPath();
+  body.scrollTop = 0;
+}
+
+/* ---------- вкладка «Путь» ---------- */
+function hqHtmlPath(){
+  const h = hqS();
+  let done = 0, chapters = [];
+  try{
+    chapters = STORY_CHAPTERS || [];
+    done = storyDone();
+  }catch(e){ chapters = []; }
+  const total = chapters.length || 1;
+  const rankIdx = Math.min(done, (STORY_RANKS || ['Стажёр']).length - 1);
+  const rankName = (STORY_RANKS || ['Стажёр'])[rankIdx];
+  const pct = Math.round(done * 100 / total);
+
+  let ranks = '';
+  (STORY_RANKS || []).forEach((r, i) => {
+    const cls = i < done ? 'got' : (i === done ? 'now' : 'lock');
+    ranks += '<div class="hq-rank ' + cls + '"><span>' + (i + 1) + '</span><b>' + escHtml(r) + '</b>' +
+             (i < done ? '<i>✓</i>' : (i === done ? '<i>•</i>' : '')) + '</div>';
+  });
+
+  /* награда за достигнутый ранг */
+  let reward = '';
+  if(done > 0 && h.claimed.indexOf('rank:' + done) < 0){
+    reward = '<button type="button" class="hq-cta" data-hq-rankclaim="' + done + '">' +
+      'Забрать награду ранга «' + escHtml(rankName) + '» · +' + (done * 60) + ' пыли</button>';
+  }
+
+  let chap = '';
+  chapters.forEach((c, i) => {
+    let pr = {got: 0, all: 0};
+    try{ pr = storyProgress(c.k) || pr; }catch(e){}
+    const share = pr.all ? Math.round(pr.got * 100 / pr.all) : 0;
+    const state_ = share >= 100 ? 'done' : (i === done ? 'now' : '');
+    chap += '<div class="hq-chap ' + state_ + '">' +
+      '<div class="hq-chap-h"><b>' + (i + 1) + '. ' + escHtml(c.n) + '</b><span>' + pr.got + '/' + pr.all + '</span></div>' +
+      '<div class="hq-bar"><i style="width:' + share + '%"></i></div>' +
+      '<div class="hq-chap-d">' + escHtml(c.who || '') + ' · ' + escHtml(c.ask || '') + '</div>' +
+    '</div>';
+  });
+
+  const dirs = srDirector().map(x =>
+    '<button type="button" class="hq-hint" data-dir="' + x.act + '"><span>' + x.ic + '</span>' +
+    '<b>' + escHtml(x.t) + '</b><i>' + escHtml(x.d) + '</i></button>').join('');
+
+  return '' +
+    '<div class="hq-card hq-hero">' +
+      '<div class="hq-hero-top"><span class="hq-badge">РАНГ ' + (done + 1) + '</span>' +
+        '<b>' + escHtml(rankName) + '</b></div>' +
+      '<div class="hq-bar big"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="hq-hero-cap">' + done + ' из ' + total + ' глав карьеры · ' + pct + '%</div>' +
+      reward +
+    '</div>' +
+    '<div class="hq-sec">Лестница рангов</div>' +
+    '<div class="hq-ranks">' + ranks + '</div>' +
+    '<div class="hq-sec">Главы</div>' + chap +
+    '<div class="hq-sec">Подсказки</div>' + dirs;
+}
+
+/* ---------- вкладка «Музей» ---------- */
+function hqHtmlMuseum(){
+  const h = hqS();
+  const halls = hqHallStats();
+  const dust = hqDustAvailable();
+  const wear = hqWearSeen();
+  const wearN = Object.keys(wear).length;
+
+  let hallsHtml = halls.map(hall => {
+    const placed = (h.hall[hall.k] || []).map(uid => {
+      const it = (state.inv || []).filter(x => String(x.uid) === String(uid))[0];
+      if(!it) return '';
+      const sk = skinById(it.id);
+      if(!sk) return '';
+      return '<button type="button" class="hq-slot filled" data-hq-unplace="' + uid + '" title="Снять с полки">' +
+        '<span class="hq-slot-art">' + svgWeapon(sk, {simple:true}) + '</span>' +
+        '<i>' + escHtml(sk.n) + '</i></button>';
+    }).join('');
+    const emptySlots = Math.max(0, hqHallMax() - (h.hall[hall.k] || []).length);
+    let empties = '';
+    for(let i = 0; i < emptySlots; i++){
+      empties += '<button type="button" class="hq-slot" data-hq-pick="' + hall.k + '">+</button>';
+    }
+    return '<div class="hq-hall">' +
+      '<div class="hq-hall-h"><span>' + hall.ic + '</span><b>' + escHtml(hall.n) + '</b>' +
+        '<i>' + hall.got + '/' + hall.total + '</i></div>' +
+      '<div class="hq-ring" style="--p:' + hall.pct + '"><b>' + hall.pct + '%</b></div>' +
+      '<div class="hq-slots">' + placed + empties + '</div>' +
+      (hall.pct >= 50 ? '<div class="hq-hall-ok">зал приносит пыль</div>' : '<div class="hq-hall-off">соберите 50 %, чтобы зал приносил пыль</div>') +
+    '</div>';
+  }).join('');
+
+  let picker = '';
+  if(hqPickFam){
+    const list = hqOwnedSkins().filter(x => hqFam(x.skin.w) === hqPickFam && !x.it.hall)
+      .sort((a, b) => b.val - a.val).slice(0, 30);
+    picker = '<div class="hq-picker"><div class="hq-picker-h"><b>Что поставить?</b>' +
+      '<button type="button" data-hq-pick="">✕</button></div>' +
+      (list.length ? '<div class="hq-picker-grid">' + list.map(x =>
+        '<button type="button" class="hq-pick" data-hq-place="' + x.uid + '">' +
+          '<span>' + svgWeapon(x.skin, {simple:true}) + '</span>' +
+          '<i>' + escHtml(x.skin.n) + '</i><u>' + x.val + '</u></button>').join('') + '</div>'
+        : '<div class="hq-empty">В этой категории у вас нет свободных скинов</div>') +
+      '</div>';
+  }
+
+  const wearHtml = HQ_WEAR.map(w =>
+    '<div class="hq-medal ' + (wear[w.k] ? 'got' : '') + '"><span>' + (wear[w.k] ? '★' : '☆') + '</span>' +
+    '<i>' + escHtml(w.n) + '</i></div>').join('');
+
+  const sets = hqSets().filter(s => s.n >= 2).slice(0, 8).map(s => {
+    const pct = Math.min(100, Math.round(s.n * 100 / s.need));
+    return '<div class="hq-set"><div class="hq-set-h"><b>' + escHtml(s.name) + '</b><i>' + s.n + '/3</i></div>' +
+      '<div class="hq-bar"><i style="width:' + pct + '%"></i></div></div>';
+  }).join('') || '<div class="hq-empty">Соберите три скина одной палитры — начнётся сет</div>';
+
+  return '' +
+    '<div class="hq-card hq-dust">' +
+      '<div><b>Пыль музея</b><i>Закрытый зал приносит пыль раз в день. Кредитов не даёт — экономика кейсов не страдает.</i></div>' +
+      '<div class="hq-dust-right"><span id="hqDustNum">' + dust + '</span>' +
+      (dust > 0 ? '<button type="button" class="hq-cta sm" data-hq-claimdust="1">Забрать</button>'
+                : '<small>сегодня всё</small>') + '</div>' +
+    '</div>' +
+    picker +
+    '<div class="hq-sec">Залы</div>' + hallsHtml +
+    '<div class="hq-sec">Коллекция износа · ' + wearN + ' из 5</div>' +
+    '<div class="hq-medals">' + wearHtml + '</div>' +
+    (wearN === 5 && h.claimed.indexOf('wear') < 0
+      ? '<button type="button" class="hq-cta" data-hq-wearclaim="1">Все состояния собраны · +80 пыли</button>' : '') +
+    '<div class="hq-sec">Сеты палитр</div>' + sets;
+}
+
+/* ---------- вкладка «Оружейная» ---------- */
+function hqHtmlArmory(){
+  const h = hqS();
+  const mast = hqMastList().slice(0, 14);
+  const focus = hqFocusLeft();
+  let pips = '';
+  for(let i = 0; i < hqFocusMax() / HQ_FOCUS_COST; i++){
+    pips += '<i class="' + (i < Math.floor(focus / HQ_FOCUS_COST) ? 'on' : '') + '"></i>';
+  }
+  const mastHtml = mast.length ? mast.map(m => {
+    const prev = HQ_MAST_LV[m.lv] || 0;
+    const pct = m.nextAt > prev ? Math.round((m.n - prev) * 100 / (m.nextAt - prev)) : 100;
+    return '<div class="hq-mast">' +
+      '<div class="hq-mast-h"><b>' + escHtml(m.name) + '</b><span>ур. ' + m.lv + '</span></div>' +
+      '<div class="hq-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="hq-mast-c">' + m.n + ' использований' + (m.lv < 10 ? ' · до ур. ' + (m.lv + 1) + ': ' + (m.nextAt - m.n) : ' · максимум') + '</div>' +
+    '</div>';
+  }).join('') : '<div class="hq-empty">Поиграйте в режимах — мастерство растёт само, за каждый выстрел этим стволом</div>';
+
+  const chal = hqChallenges().map(c => {
+    const pct = Math.min(100, Math.round(c.cur * 100 / Math.max(1, c.need)));
+    const can = c.done && !c.claimed && focus >= HQ_FOCUS_COST;
+    return '<div class="hq-chal ' + (c.claimed ? 'done' : '') + '">' +
+      '<div class="hq-chal-h"><span>' + c.ic + '</span><b>' + escHtml(c.t) + '</b><i>' + Math.min(c.cur, c.need) + '/' + c.need + '</i></div>' +
+      '<div class="hq-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<button type="button" class="hq-cta sm" ' + (can ? 'data-hq-chal="' + c.id + '"' : 'disabled') + '>' +
+        (c.claimed ? 'забрано' : (c.done ? '+' + c.dust + ' пыли' : 'в процессе')) + '</button>' +
+    '</div>';
+  }).join('');
+
+  return '' +
+    '<div class="hq-card hq-focus">' +
+      '<div><b>Фокус дня</b><i>Одна энергия на все испытания вместо трёх разных стен. Обновляется в полночь.</i></div>' +
+      '<div class="hq-pips">' + pips + '</div>' +
+      '<div class="hq-focus-n">' + focus + ' из ' + hqFocusMax() + '</div>' +
+    '</div>' +
+    '<div class="hq-sec">Испытания дня</div>' + chal +
+    '<div class="hq-sec">Мастерство стволов</div>' +
+    '<div class="hq-note">Мастерство даёт только титул и рамку — к шансам дропа оно не прибавляет ничего.</div>' +
+    mastHtml;
+}
+
+/* ---------- вкладка «Склад» ---------- */
+function hqHtmlStock(){
+  const h = hqS();
+  const r = h.rules;
+  const calc = hqStockCandidates();
+  const dups = hqDupByRar().filter(x => x.extra >= 5);
+  const dream = hqDreamInfo();
+
+  const rarOpts = ['common', 'uncommon', 'rare', 'epic', 'legend', 'myth'].map(k =>
+    '<option value="' + k + '"' + (r.maxRar === k ? ' selected' : '') + '>' +
+    ((RAR[k] && RAR[k].name) || k) + ' и дешевле</option>').join('');
+
+  const dupHtml = dups.length ? dups.map(d =>
+    '<div class="hq-dup"><div><b>' + ((RAR[d.r] && RAR[d.r].name) || d.r) + '</b>' +
+    '<i>лишних: ' + d.extra + ' · обмен на ' + ((RAR[d.nextR] && RAR[d.nextR].name) || d.nextR) + '</i></div>' +
+    '<button type="button" class="hq-cta sm" data-hq-dup="' + d.r + '">5 → 1</button></div>').join('')
+    : '<div class="hq-empty">Пять лишних скинов одной редкости — и можно обменять их на ранг выше</div>';
+
+  let dreamHtml = '';
+  if(!dream){
+    dreamHtml = '<button type="button" class="hq-cta" data-hq-dreamopen="1">Выбрать скин мечты</button>' +
+      (hqDreamOpen ? hqDreamPicker() : '');
+  } else {
+    dreamHtml = '<div class="hq-dream">' +
+      '<div class="hq-dream-art">' + svgWeapon(dream.sk, {simple:true}) + '</div>' +
+      '<div class="hq-dream-tx"><b>' + escHtml(dream.sk.n) + '</b>' +
+        '<i>' + ((RAR[dream.sk.r] && RAR[dream.sk.r].name) || dream.sk.r) + ' · ' + dream.price.toLocaleString('ru-RU') + ' кр</i>' +
+        '<span>' + (dream.have ? 'уже у вас в коллекции' :
+          (dream.need ? 'не хватает ' + dream.need.toLocaleString('ru-RU') + ' кр' : 'кредитов хватает — можно брать кейс')) + '</span>' +
+        '<span class="hq-dim">падает из: ' + (dream.cases.length ? dream.cases.slice(0, 3).map(c => escHtml(c.n)).join(', ') : 'только крафт') + '</span>' +
+      '</div>' +
+      '<div class="hq-dream-btns"><button type="button" class="hq-cta sm" data-hq-setdream="">сменить</button></div>' +
+    '</div>' +
+    (hqDreamOpen ? hqDreamPicker() : '');
+  }
+
+  return '' +
+    '<div class="hq-card hq-dream-card"><div class="hq-sec first">Цель мечты</div>' + dreamHtml + '</div>' +
+    '<div class="hq-card">' +
+      '<div class="hq-sec first">Разбор склада</div>' +
+      '<div class="hq-rules">' +
+        '<label>Продавать до<select data-hq-rule="maxRar">' + rarOpts + '</select></label>' +
+        '<label>Цена не выше<input type="range" min="100" max="20000" step="100" value="' + (r.maxVal | 0) + '" data-hq-rule="maxVal"><b id="hqMaxVal">' + (r.maxVal | 0).toLocaleString('ru-RU') + '</b></label>' +
+        '<label class="hq-chk"><input type="checkbox" data-hq-rule="best"' + (r.best ? ' checked' : '') + '> оставлять лучший по износу</label>' +
+        '<label class="hq-chk"><input type="checkbox" data-hq-rule="fav"' + (r.fav ? ' checked' : '') + '> не трогать избранное и музей</label>' +
+      '</div>' +
+      '<div class="hq-preview">' +
+        '<div><span id="hqPn">' + calc.kill.length + '</span><i>скинов</i></div>' +
+        '<div><span id="hqPc">' + calc.credits.toLocaleString('ru-RU') + '</span><i>кредитов</i></div>' +
+        '<div><span id="hqPd">' + calc.dust + '</span><i>пыли</i></div>' +
+      '</div>' +
+      '<button type="button" class="hq-cta big" data-hq-apply="1"' + (calc.kill.length ? '' : ' disabled') + '>' +
+        (calc.kill.length ? 'Разобрать и получить' : 'Нечего разбирать') + '</button>' +
+      '<div class="hq-note">Сначала превью — потом кнопка. Ничего не исчезнет, пока вы не нажмёте.</div>' +
+    '</div>' +
+    '<div class="hq-card"><div class="hq-sec first">Лотерея дублей</div>' + dupHtml + '</div>';
+}
+
+function hqDreamPicker(){
+  const list = SKINS.filter(s => !s.excl && (s.r === 'legend' || s.r === 'myth'))
+    .sort((a, b) => (b.val || 0) - (a.val || 0)).slice(0, 40);
+  return '<div class="hq-picker"><div class="hq-picker-h"><b>Куда стремимся?</b>' +
+    '<button type="button" data-hq-dreamopen="">✕</button></div>' +
+    '<div class="hq-picker-grid">' + list.map(s =>
+      '<button type="button" class="hq-pick" data-hq-dream="' + s.id + '">' +
+        '<span>' + svgWeapon(s, {simple:true}) + '</span>' +
+        '<i>' + escHtml(s.n) + '</i><u>' + ((RAR[s.r] && RAR[s.r].name) || s.r) + '</u></button>').join('') +
+    '</div></div>';
+}
+
+/* =========================================================
+   6. СОБЫТИЯ
+   ========================================================= */
+function hqRankClaim(idx){
+  const h = hqS();
+  const key = 'rank:' + idx;
+  if(h.claimed.indexOf(key) >= 0) return;
+  if(storyDone() < idx) return;
+  h.claimed.push(key);
+  const dust = idx * 60;
+  try{ addDust(dust); }catch(e){}
+  const titles = (STORY_RANKS || [])[idx] || '';
+  if(titles && h.titles.indexOf(titles) < 0) h.titles.push(titles);
+  save();
+  try{ SFX.bonus(); }catch(e){}
+  toast('Ранг «' + titles + '»: +' + dust + ' пыли и титул');
+  hqRender();
+}
+function hqWearClaim(){
+  const h = hqS();
+  if(h.claimed.indexOf('wear') >= 0) return;
+  if(Object.keys(hqWearSeen()).length < 5) return;
+  h.claimed.push('wear');
+  try{ addDust(80); }catch(e){}
+  save();
+  try{ SFX.bonus(); }catch(e){}
+  toast('Коллекция износа собрана: +80 пыли');
+  hqRender();
+}
+
+function hqClick(e){
+  const t = e.target;
+  const btn = t && t.closest ? t.closest('[data-hq-tab],[data-hq-close],[data-hq-place],[data-hq-unplace],[data-hq-pick],[data-hq-claimdust],[data-hq-chal],[data-hq-rankclaim],[data-hq-wearclaim],[data-hq-apply],[data-hq-dup],[data-hq-dream],[data-hq-dreamopen],[data-hq-setdream],[data-dir]') : null;
+  if(!btn) return;
+  const d = btn.dataset || {};
+  if(d.hqTab){ hqS().tab = d.hqTab; hqPickFam = ''; hqDreamOpen = false; hqRender(); return; }
+  if(d.hqClose !== undefined){ hqClose(); return; }
+  if(d.hqPlace){ hqPlace(d.hqPlace); hqPickFam = ''; hqRender(); return; }
+  if(d.hqUnplace){ hqUnplace(d.hqUnplace); return; }
+  if(d.hqPick !== undefined){ hqPickFam = d.hqPick; hqRender(); return; }
+  if(d.hqClaimdust){ hqDustClaim(); return; }
+  if(d.hqChal){ hqChallengeClaim(d.hqChal); return; }
+  if(d.hqRankclaim){ hqRankClaim(+d.hqRankclaim); return; }
+  if(d.hqWearclaim){ hqWearClaim(); return; }
+  if(d.hqApply){ hqStockApply(); return; }
+  if(d.hqDup){ hqDupRoll(d.hqDup); return; }
+  if(d.hqDream){ hqS().dreamId = d.hqDream; hqDreamOpen = false; save(); hqRender(); return; }
+  if(d.hqDreamopen !== undefined){ hqDreamOpen = !hqDreamOpen; hqRender(); return; }
+  if(d.hqSetdream !== undefined){ hqS().dreamId = ''; hqDreamOpen = true; save(); hqRender(); return; }
+  if(d.dir !== undefined){ hqGoto(d.dir); return; }
+}
+
+/* переход по подсказке режиссёра */
+function hqGoto(act){
+  hqClose();
+  if(typeof act !== 'string') return;
+  if(act.indexOf('hq:') === 0){ hqOpen(act.slice(3)); return; }
+  if(act === 'cases'){ try{ switchTab('cases'); }catch(e){} return; }
+  if(act === 'rew'){ try{ switchTab('rew'); }catch(e){} return; }
+  if(act === 'album'){ try{ switchTab('album'); }catch(e){} return; }
+  if(act === 'inv'){ try{ switchTab('inv'); }catch(e){} return; }
+  if(act === 'story'){
+    try{
+      const m = document.querySelector('.st-modal');
+      if(m && typeof window !== 'undefined'){ /* экран карьеры открывает своя кнопка */ }
+      const b = document.querySelector('[data-story-open], #btnStory');
+      if(b){ b.click(); return; }
+      hqOpen('path');
+    }catch(e){ hqOpen('path'); }
+  }
+}
+
+/* кнопка входа: держится слева снизу, над навигацией */
+function hqFab(){
+  if(document.getElementById('hqFab')) return;
+  const b = document.createElement('button');
+  b.id = 'hqFab';
+  b.type = 'button';
+  b.className = 'hq-fab';
+  b.setAttribute('aria-label', 'Штаб');
+  b.innerHTML = '<span>◆</span><i>ШТАБ</i><b id="hqFabDot" hidden></b>';
+  document.body.appendChild(b);
+  b.addEventListener('click', function(){ hqOpen(); });
+}
+function hqFabUpdate(){
+  const dot = document.getElementById('hqFabDot');
+  if(!dot) return;
+  const has = hqDustAvailable() > 0 || hqChallenges().some(c => c.done && !c.claimed);
+  dot.hidden = !has;
+}
+
+/* ---------- подключаемся к игре ---------- */
+(function hqBoot(){
+  try{
+    hqS();
+    hqFab();
+    hqRenderDirector();
+    hqFabUpdate();
+    /* клики по карточке режиссёра */
+    document.addEventListener('click', function(e){
+      const t = e.target;
+      const b = t && t.closest ? t.closest('[data-dir],[data-hq-jump]') : null;
+      if(!b) return;
+      if(b.dataset && b.dataset.dir !== undefined){ e.preventDefault(); hqGoto(b.dataset.dir); return; }
+      if(b.dataset && b.dataset.hqJump){ e.preventDefault(); hqOpen(b.dataset.hqJump); }
+    }, true);
+    /* обновляем подсказки, когда игрок меняет раздел или что-то делает */
+    const refresh = function(){
+      try{ hqRenderDirector(); hqFabUpdate(); }catch(err){}
+      try{ if(document.getElementById('hqModal').classList.contains('on')) hqRender(); }catch(err){}
+    };
+    document.addEventListener('click', function(){ setTimeout(refresh, 260); }, true);
+    setInterval(refresh, 4000);
+    refresh();
+  }catch(e){
+    try{ if(typeof errLogAdd === 'function') errLogAdd('hq-boot', String(e && e.message || e), 'hqBoot'); }catch(_){}
+  }
+})();
+
+/* =========================================================
+   4.70.0 · НАСЛЕДИЕ (пакет 5)
+   1) Перерождение с талантами — осколки вместо пустого сброса
+   2) Наследие в витрине: реликвии не идут в worth и не продаются
+   3) Архив сезонов: что было в каждом прошлом цикле
+   4) Галерея реликвий с датой и номером перерождения
+   Денежных множителей нет ни в одном таланте — RTP не двигается.
+   ========================================================= */
+
+const LEG_TAL = [
+  {k:'xp',    ic:'📈', n:'Опытная рука',     d:'Опыт за кейсы, апгрейды и продажи', per:'+12 % опыта'},
+  {k:'dust',  ic:'✨', n:'Пылевой след',     d:'Пыль отовсюду: музей, склад, испытания', per:'+10 % пыли'},
+  {k:'focus', ic:'🎯', n:'Твёрдый график',   d:'Фокус дня — больше дел за сутки', per:'+2 фокуса'},
+  {k:'hall',  ic:'🖼', n:'Просторный зал',   d:'На каждую полку музея влезает больше', per:'+1 место'},
+  {k:'relic', ic:'🏛', n:'Хранитель',        d:'Сколько скинов уходит в галерею наследия', per:'+1 реликвия'},
+  {k:'vault', ic:'🗄', n:'Осторожный разбор', d:'Склад оставляет ещё один дорогой скин', per:'+1 скин'}
+];
+const LEG_COST = [2, 4, 7];        /* осколков за 1-й, 2-й и 3-й уровень таланта */
+const LEG_RELIC_BASE = 3;          /* сколько реликвий забирает перерождение без таланта */
+const LEG_SEASON_CAP = 20;         /* сколько сезонов держим в архиве */
+
+function legS(){
+  const h = hqS();
+  if(typeof h.shards !== 'number' || !isFinite(h.shards)) h.shards = 0;
+  if(!h.tal || typeof h.tal !== 'object') h.tal = {};
+  if(!Array.isArray(h.relics)) h.relics = [];
+  if(!Array.isArray(h.seasons)) h.seasons = [];
+  return h;
+}
+function legLv(k){
+  const h = legS();
+  const v = h.tal[k] | 0;
+  return Math.max(0, Math.min(3, v));
+}
+function legMul(kind){
+  if(kind === 'xp') return 1 + 0.12 * legLv('xp');
+  if(kind === 'dust') return 1 + 0.10 * legLv('dust');
+  return 1;
+}
+function legFocusBonus(){ return 2 * legLv('focus'); }
+function legHallBonus(){ return legLv('hall'); }
+function legRelicMax(){ return LEG_RELIC_BASE + legLv('relic'); }
+function legVault(){ return legLv('vault'); }
+/* база + талант: на эти функции завязаны музей и фокус */
+function hqFocusMax(){ return HQ_FOCUS_DAY + legFocusBonus(); }
+function hqHallMax(){ return HQ_HALL_MAX + legHallBonus(); }
+function legNextCost(k){
+  const lv = legLv(k);
+  return lv >= 3 ? null : LEG_COST[lv];
+}
+function legTalByKey(k){
+  return LEG_TAL.filter(t => t.k === k)[0] || null;
+}
+function legBuy(k){
+  const h = legS();
+  const cost = legNextCost(k);
+  const t = legTalByKey(k);
+  if(!t){ return; }
+  if(cost === null){ toast('Талант уже на максимуме'); return; }
+  if((h.shards | 0) < cost){ toast('Нужно ' + cost + ' осколков, у вас ' + (h.shards | 0)); return; }
+  h.shards = (h.shards | 0) - cost;
+  h.tal[k] = legLv(k) + 1;
+  save();
+  try{ SFX.bonus(); }catch(e){}
+  toast(t.n + ': уровень ' + h.tal[k]);
+  hqRender();
+}
+
+/* ---------- сколько осколков даст текущий забег ---------- */
+function legShardsFor(){
+  const lvl = state.lvl | 0;
+  const opened = state.opened | 0;
+  const best = state.bestDrop | 0;
+  let worth = 0;
+  try{ (state.inv || []).forEach(it => { worth += itemVal(it) || 0; }); }catch(e){}
+  let chapters = 0;
+  try{ chapters = storyDone() | 0; }catch(e){}
+  /* формула нарочно плоская: первый переход на 25-м уровне даёт ~10–14 осколков,
+     то есть первый талант — сразу, второй — после ещё одного цикла */
+  const n = 1 + Math.floor(lvl / 12) + Math.floor(opened / 120) +
+            Math.floor(best / 3000) + Math.floor(worth / 15000) + Math.floor(chapters / 3);
+  return Math.max(1, Math.min(40, n));
+}
+
+/* ---------- что уйдёт в галерею ---------- */
+function legRelicPreview(){
+  const n = legRelicMax();
+  let list = [];
+  try{
+    list = inventorySkins().slice().sort((a, b) => (b.val | 0) - (a.val | 0)).slice(0, n);
+  }catch(e){ list = []; }
+  return list.map(x => ({uid: String(x.uid), id: x.id, fl: x.fl, val: x.val, skin: x.skin}));
+}
+
+/* ---------- перерождение: запись наследия ----------
+   Вызывается из doRebirth ДО сброса состояния: читает текущий забег,
+   дописывает осколки, реликвии и сезон в state.hq. */
+function legCommit(){
+  const h = legS();
+  const num = (rebCount() | 0) + 1;
+  const shards = legShardsFor();
+  const relics = legRelicPreview().map(x => ({
+    id: x.id, fl: Number(x.fl) || 0, n: num,
+    d: legDate(), v: x.val | 0
+  }));
+  let worth = 0;
+  try{ (state.inv || []).forEach(it => { worth += itemVal(it) || 0; }); }catch(e){}
+
+  h.shards = (h.shards | 0) + shards;
+  /* реликвии не копятся бесконечно: держим последние 12 (или меньше) */
+  h.relics = relics.concat(h.relics || []).slice(0, 12);
+  h.seasons = (h.seasons || []).slice(0, LEG_SEASON_CAP - 1);
+  h.seasons.unshift({
+    n: num, d: legDate(), lvl: state.lvl | 0, opened: state.opened | 0,
+    sold: state.sold | 0, best: state.bestDrop | 0, worth: worth,
+    shards: shards, relics: relics.length
+  });
+  return {shards: shards, relics: relics, num: num};
+}
+function legDate(){
+  try{ return new Date().toLocaleDateString('ru-RU'); }catch(e){ return ''; }
+}
+
+/* ---------- вкладка «Наследие» в Штабе ---------- */
+function hqHtmlLegacy(){
+  const h = legS();
+  const shards = h.shards | 0;
+  const r = rebCount() | 0;
+  const ready = (state.lvl | 0) >= MIN_REB_LVL;
+  const will = legShardsFor();
+  const relics = legRelicPreview();
+  const seasons = h.seasons || [];
+
+  /* бонусы одной строкой */
+  const bons = [];
+  if(legLv('xp')) bons.push('+' + (12 * legLv('xp')) + ' % опыта');
+  if(legLv('dust')) bons.push('+' + (10 * legLv('dust')) + ' % пыли');
+  if(legLv('focus')) bons.push('+' + legFocusBonus() + ' фокуса');
+  if(legLv('hall')) bons.push('+' + legHallBonus() + ' место на полке');
+  if(legLv('relic')) bons.push('+' + legLv('relic') + ' реликвия');
+  if(legLv('vault')) bons.push('+' + legVault() + ' скин в разборе');
+
+  const talHtml = LEG_TAL.map(t => {
+    const lv = legLv(t.k);
+    const cost = legNextCost(t.k);
+    let stars = '';
+    for(let i = 0; i < 3; i++) stars += '<i class="' + (i < lv ? 'on' : '') + '"></i>';
+    const can = cost !== null && shards >= cost;
+    return '<div class="leg-tal ' + (lv >= 3 ? 'maxed' : '') + '">' +
+      '<div class="leg-tal-h"><span>' + t.ic + '</span><b>' + escHtml(t.n) + '</b>' +
+        '<i class="leg-stars">' + stars + '</i></div>' +
+      '<div class="leg-tal-d">' + escHtml(t.d) + ' · <b>' + escHtml(t.per) + '</b>/ур.</div>' +
+      (cost === null
+        ? '<div class="leg-tal-x">максимум</div>'
+        : '<button type="button" class="hq-cta sm leg-buy" data-leg-buy="' + t.k + '"' + (can ? '' : ' disabled') + '>' +
+            'Взять · ' + cost + ' ◆</button>') +
+    '</div>';
+  }).join('');
+
+  const relHtml = (h.relics || []).length ? '<div class="leg-grid">' + (h.relics || []).map(x => {
+    const sk = skinById(x.id);
+    if(!sk) return '';
+    return '<div class="leg-relic" title="' + escHtml(sk.n) + '">' +
+      '<span>' + svgWeapon(sk, {simple:true}) + '</span>' +
+      '<b>' + escHtml(sk.n) + '</b><i>из перерождения ' + (x.n | 0) + ' · ' + escHtml(x.d || '') + '</i></div>';
+  }).join('') + '</div>'
+    : '<div class="hq-empty">Пока пусто. Первое перерождение заберёт в галерею ' +
+      legRelicMax() + ' самых дорогих скина — они останутся здесь навсегда.</div>';
+
+  const seHtml = seasons.length ? seasons.map(s =>
+    '<div class="leg-season">' +
+      '<div class="leg-season-h"><b>Перерождение ' + (s.n | 0) + '</b><i>' + escHtml(s.d || '') + '</i></div>' +
+      '<div class="leg-season-r">' +
+        '<span><b>' + (s.lvl | 0) + '</b><i>уровень</i></span>' +
+        '<span><b>' + (s.opened | 0) + '</b><i>кейсов</i></span>' +
+        '<span><b>' + Math.round((s.worth | 0) / 1000) + 'K</b><i>инвентарь</i></span>' +
+        '<span><b>+' + (s.shards | 0) + ' ◆</b><i>осколков</i></span>' +
+      '</div>' +
+    '</div>').join('')
+    : '<div class="hq-empty">Архив пуст — он начнётся с первого перерождения</div>';
+
+  return '' +
+    '<div class="hq-card leg-hero">' +
+      '<div class="leg-hero-top">' +
+        '<div class="leg-shards"><b id="legShards">' + shards + '</b><i>◆ осколков</i></div>' +
+        '<div class="leg-hero-tx">' +
+          '<b>Наследие рода</b>' +
+          '<i>' + (r ? 'перерождений: ' + r : 'вы ещё не перерождались') + '</i>' +
+          '<span>' + (bons.length ? bons.join(' · ') : 'таланты не взяты ни одного') + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hq-bar"><i style="width:' + Math.min(100, Math.round(shards * 100 / 40)) + '%"></i></div>' +
+      '<button type="button" class="hq-cta big" data-leg-rebor="1">' + (ready
+        ? 'Переродиться · +' + will + ' ◆ осколков'
+        : 'Перерождение с ' + MIN_REB_LVL + '-го уровня · сейчас ' + (state.lvl | 0)) + '</button>' +
+      '<div class="hq-note">Осколки даёт только перерождение. Ни один талант не множит кредиты и не двигает шансы дропа — это правило экономики, а не забывчивость.</div>' +
+    '</div>' +
+    '<div class="hq-sec">Таланты</div>' + talHtml +
+    '<div class="hq-sec">Галерея наследия · ' + (h.relics || []).length + ' из 12</div>' + relHtml +
+    '<div class="hq-note">Реликвии — это витрина: ни в стоимость инвентаря, ни в продажу они не идут. Скин остаётся памятью, а не капиталом.</div>' +
+    '<div class="hq-sec">Архив сезонов · ' + seasons.length + '</div>' + seHtml;
+}
+
+/* ---------- кнопка «переродиться» из Штаба ---------- */
+function legOpenRebirth(){
+  try{
+    openRebirth();
+    return;
+  }catch(e){}
+  try{ toast('Окно перерождения недоступно'); }catch(e2){}
+}
+
+/* ---------- события (свой делегат, чтобы не трогать hqClick) ---------- */
+document.addEventListener('click', function(e){
+  const t = e.target;
+  if(!t || !t.closest) return;
+  const buy = t.closest('[data-leg-buy]');
+  if(buy){ e.preventDefault(); legBuy(buy.getAttribute('data-leg-buy')); return; }
+  const rb = t.closest('[data-leg-rebor]');
+  if(rb){
+    e.preventDefault();
+    if((state.lvl | 0) < MIN_REB_LVL){
+      toast('Перерождение откроется на ' + MIN_REB_LVL + '-м уровне');
+      return;
+    }
+    legOpenRebirth();
+  }
+}, true);
+
 /* ---------- 4.68.4: ЧТО ВИДНО СНАРУЖИ ----------
    Раньше window.__sr отдавал ВСЁ: openCase, goldSpawn, goldTake, setQty,
    upAgainGo, dropTest, saveNow. Строка в консоли — и предметы начислены.
@@ -33404,6 +34631,7 @@ try{
   function sellSkin(uid) {
     const it = state.inv.find((x) => x.uid === uid);
     if (!it) return null;
+    try{ if(hqOnHall(it.uid)){ toast('Скин на полке музея — продать нельзя'); return null; } }catch(e){}
     state.inv = state.inv.filter((x) => x.uid !== uid);
     const value = itemVal(it);
     state.coins = (state.coins || 0) + value;
@@ -42466,6 +43694,377 @@ body.thm-neon .hud-thm3 button{ background:#070912 !important; border:1px solid 
   box-shadow:0 0 8px -3px #12f7ff !important }
 body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
   box-shadow:0 0 4px #ff2bd6, 0 0 14px -4px #ff2bd6 !important }
+
+/* =========================================================
+   4.69.0 · ШТАБ — оформление (на токенах темы, три темы сразу)
+   ========================================================= */
+.hq-fab{ position:fixed; left:12px; bottom:calc(88px + var(--sab,0px)); z-index:60;
+  display:flex; align-items:center; gap:6px; height:40px; padding:0 13px 0 11px;
+  border-radius:14px; cursor:pointer; border:1px solid rgba(var(--w-rgb),.16);
+  background:linear-gradient(160deg,rgba(30,36,50,.94),rgba(14,18,26,.94));
+  color:var(--ink); font-size:11px; font-weight:900; letter-spacing:.08em;
+  box-shadow:0 12px 26px -16px #000, 0 0 0 1px rgba(var(--accent-rgb),.14);
+  -webkit-tap-highlight-color:transparent; transition:transform .12s ease }
+.hq-fab:active{ transform:scale(.95) }
+.hq-fab span{ color:var(--accent2); font-size:13px }
+.hq-fab b{ position:absolute; top:-4px; right:-4px; width:10px; height:10px; border-radius:99px;
+  background:var(--accent); box-shadow:0 0 8px var(--accent) }
+
+.dir-card{ margin:10px 0 12px; padding:10px 11px; border-radius:16px;
+  background:linear-gradient(150deg,rgba(255,138,40,.13),rgba(20,24,34,.9) 42%,rgba(14,18,26,.95));
+  border:1px solid rgba(var(--accent-rgb),.28); box-shadow:0 10px 26px -20px #000 }
+.dir-head{ display:flex; align-items:center; gap:7px; margin-bottom:8px; font-size:10px;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:800 }
+.dir-dot{ width:6px; height:6px; border-radius:99px; background:#6ee7a0; box-shadow:0 0 8px #6ee7a0;
+  animation:hqPulse 2s infinite }
+@keyframes hqPulse{0%,100%{opacity:.45}50%{opacity:1}}
+.dir-hq{ margin-left:auto; background:none; border:0; color:var(--accent2); font:inherit;
+  font-size:10px; font-weight:900; cursor:pointer; padding:2px 4px }
+.dir-main{ display:flex; align-items:center; gap:9px; width:100%; text-align:left; cursor:pointer;
+  padding:9px 10px; border-radius:12px; border:1px solid rgba(var(--w-rgb),.1);
+  background:rgba(var(--w-rgb),.045); color:var(--ink); font:inherit }
+.dir-main:active{ transform:scale(.99) }
+.dir-ic{ font-size:18px; flex:0 0 auto }
+.dir-tx{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 }
+.dir-tx b{ font-size:12.5px; font-weight:800; color:#fff }
+.dir-tx i{ font-size:10.5px; font-style:normal; color:var(--muted); line-height:1.3 }
+.dir-go{ flex:0 0 auto; font-size:10px; font-weight:900; color:#2a1c00; padding:5px 9px;
+  border-radius:9px; background:linear-gradient(180deg,#ffd06a,#e9a316) }
+.dir-rest{ display:flex; gap:6px; margin-top:7px; flex-wrap:wrap }
+.dir-mini{ display:flex; align-items:center; gap:5px; padding:5px 8px; border-radius:9px;
+  border:1px solid rgba(var(--w-rgb),.1); background:rgba(var(--w-rgb),.03);
+  color:var(--ink2); font:inherit; font-size:10px; cursor:pointer }
+.dir-mini span{ font-size:11px }
+
+/* ---- экран ---- */
+.hq-wrap{ position:fixed; inset:0; z-index:130; display:none; align-items:flex-end;
+  justify-content:center; background:rgba(4,6,11,.72) }
+.hq-wrap.on{ display:flex; animation:hqFade .18s ease-out }
+@keyframes hqFade{from{opacity:0}to{opacity:1}}
+.hq-sheet{ width:min(100%,720px); height:min(92dvh,100%); display:flex; flex-direction:column;
+  border-radius:20px 20px 0 0; overflow:hidden;
+  background:linear-gradient(180deg,#141a24,#0b0f16 60%);
+  border:1px solid rgba(var(--w-rgb),.12); border-bottom:0;
+  box-shadow:0 -26px 60px -20px #000;
+  animation:hqUp .26s cubic-bezier(.2,.9,.25,1) }
+@keyframes hqUp{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+.hq-top{ display:flex; align-items:center; gap:10px; padding:12px 14px 8px; flex:0 0 auto }
+.hq-title{ display:flex; align-items:center; gap:8px; min-width:0 }
+.hq-title b{ font-size:14px; font-weight:900; letter-spacing:.12em; color:#fff }
+.hq-title i{ font-size:10px; font-style:normal; color:var(--muted); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis }
+.hq-logo{ color:var(--accent2); font-size:14px }
+.hq-x{ margin-left:auto; width:32px; height:32px; border-radius:11px; cursor:pointer;
+  border:1px solid rgba(var(--w-rgb),.14); background:rgba(var(--w-rgb),.06);
+  color:var(--ink2); font-size:13px; flex:0 0 auto }
+.hq-tabs{ display:flex; gap:5px; padding:0 12px 10px; flex:0 0 auto; overflow-x:auto;
+  scrollbar-width:none }
+.hq-tabs::-webkit-scrollbar{ display:none }
+.hq-tabs button{ display:flex; align-items:center; gap:5px; padding:7px 11px; border-radius:11px;
+  border:1px solid rgba(var(--w-rgb),.1); background:rgba(var(--w-rgb),.04);
+  color:var(--ink2); font:inherit; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap }
+.hq-tabs button.on{ color:#fff; border-color:var(--accent2);
+  background:linear-gradient(180deg,rgba(255,176,46,.22),rgba(255,138,40,.08));
+  box-shadow:0 0 0 1px rgba(var(--accent2-rgb),.4), 0 8px 20px -12px var(--accent2) }
+.hq-body{ flex:1; overflow-y:auto; padding:0 12px calc(22px + var(--sab,0px));
+  -webkit-overflow-scrolling:touch }
+
+.hq-card{ padding:12px; border-radius:16px; margin-bottom:10px;
+  background:rgba(var(--w-rgb),.045); border:1px solid rgba(var(--w-rgb),.09) }
+.hq-sec{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+  font-weight:800; margin:14px 0 7px }
+.hq-sec.first{ margin-top:0 }
+.hq-empty{ padding:12px; text-align:center; color:var(--muted); font-size:11.5px }
+.hq-note{ font-size:10.5px; color:var(--muted); line-height:1.45; margin-top:6px }
+.hq-dim{ opacity:.72 }
+.hq-bar{ height:7px; border-radius:99px; background:rgba(var(--w-rgb),.09); overflow:hidden }
+.hq-bar i{ display:block; height:100%; border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  box-shadow:0 0 10px -2px var(--accent2); transition:width .5s cubic-bezier(.2,.9,.25,1) }
+.hq-bar.big{ height:10px }
+
+.hq-hero{ background:linear-gradient(150deg,rgba(255,138,40,.16),rgba(20,24,34,.9)) ;
+  border-color:rgba(var(--accent-rgb),.3) }
+.hq-hero-top{ display:flex; align-items:center; gap:8px; margin-bottom:9px }
+.hq-hero-top b{ font-size:15px; font-weight:900; color:#fff }
+.hq-badge{ font-size:9px; font-weight:900; letter-spacing:.1em; padding:3px 7px; border-radius:7px;
+  background:rgba(var(--w-rgb),.1); color:var(--accent2); border:1px solid rgba(var(--accent-rgb),.35) }
+.hq-hero-cap{ margin-top:6px; font-size:10.5px; color:var(--muted) }
+.hq-ranks{ display:flex; gap:4px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none }
+.hq-ranks::-webkit-scrollbar{ display:none }
+.hq-rank{ flex:0 0 auto; min-width:74px; padding:7px 8px; border-radius:11px; text-align:center;
+  border:1px solid rgba(var(--w-rgb),.08); background:rgba(var(--w-rgb),.03); position:relative }
+.hq-rank span{ display:block; font-size:9px; color:var(--muted); font-weight:900 }
+.hq-rank b{ display:block; font-size:9.5px; color:var(--ink2); font-weight:700; line-height:1.25;
+  margin-top:2px; white-space:normal }
+.hq-rank.got{ border-color:rgba(110,231,160,.35); background:rgba(110,231,160,.08) }
+.hq-rank.got b{ color:#a9f0c6 }
+.hq-rank.now{ border-color:var(--accent2); background:rgba(255,176,46,.13);
+  box-shadow:0 0 0 1px rgba(var(--accent2-rgb),.4), 0 8px 18px -12px var(--accent2) }
+.hq-rank.now b{ color:#fff }
+.hq-rank i{ position:absolute; top:3px; right:5px; font-style:normal; font-size:9px; color:var(--accent2) }
+.hq-chap{ padding:9px 10px; border-radius:12px; margin-bottom:7px;
+  background:rgba(var(--w-rgb),.035); border:1px solid rgba(var(--w-rgb),.07) }
+.hq-chap.now{ border-color:rgba(var(--accent-rgb),.35); background:rgba(255,138,40,.07) }
+.hq-chap.done{ opacity:.75 }
+.hq-chap-h{ display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-bottom:5px }
+.hq-chap-h b{ color:var(--ink); font-weight:800 }
+.hq-chap-h span{ color:var(--accent2); font-weight:900; font-size:10.5px }
+.hq-chap-d{ font-size:10px; color:var(--muted); margin-top:5px; line-height:1.4 }
+
+.hq-hint{ display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; cursor:pointer;
+  padding:9px 10px; border-radius:12px; margin-bottom:6px; font:inherit;
+  border:1px solid rgba(var(--w-rgb),.08); background:rgba(var(--w-rgb),.03); color:var(--ink2) }
+.hq-hint span{ font-size:15px }
+.hq-hint b{ font-size:11.5px; color:#fff }
+.hq-hint i{ font-size:10px; font-style:normal; color:var(--muted) }
+
+/* музей */
+.hq-dust{ display:flex; align-items:center; gap:10px }
+.hq-dust b{ font-size:12.5px; color:#fff; display:block; margin-bottom:3px }
+.hq-dust i{ font-size:10px; font-style:normal; color:var(--muted); line-height:1.35; display:block }
+.hq-dust-right{ margin-left:auto; text-align:center; flex:0 0 auto }
+.hq-dust-right span{ display:block; font-size:20px; font-weight:900; color:#c9b6ff;
+  text-shadow:0 0 14px rgba(169,112,255,.6) }
+.hq-dust-right small{ font-size:9.5px; color:var(--muted) }
+.hq-hall{ position:relative; padding:11px 11px 11px 11px; border-radius:16px; margin-bottom:9px;
+  background:linear-gradient(160deg,rgba(var(--w-rgb),.06),rgba(var(--w-rgb),.025));
+  border:1px solid rgba(var(--w-rgb),.09) }
+.hq-hall-h{ display:flex; align-items:center; gap:6px; font-size:11.5px; margin-bottom:8px }
+.hq-hall-h b{ color:#fff; font-weight:800 }
+.hq-hall-h i{ margin-left:auto; font-style:normal; font-size:10px; color:var(--muted); font-weight:800 }
+.hq-ring{ position:absolute; right:11px; top:34px; width:44px; height:44px; border-radius:99px;
+  display:flex; align-items:center; justify-content:center;
+  background:conic-gradient(var(--accent2) calc(var(--p) * 1%), rgba(var(--w-rgb),.08) 0);
+  box-shadow:0 0 12px -6px var(--accent2) }
+.hq-ring b{ width:34px; height:34px; border-radius:99px; display:flex; align-items:center;
+  justify-content:center; background:#0e1219; font-size:9.5px; color:#fff; font-weight:900 }
+.hq-slots{ display:flex; gap:6px }
+.hq-slot{ width:64px; height:56px; border-radius:11px; cursor:pointer; flex:0 0 auto;
+  border:1px dashed rgba(var(--w-rgb),.18); background:rgba(var(--w-rgb),.025);
+  color:var(--muted); font-size:16px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:1px; padding:2px }
+.hq-slot.filled{ border-style:solid; border-color:rgba(var(--accent2-rgb),.45);
+  background:rgba(255,176,46,.08) }
+.hq-slot-art{ display:block; width:58px; height:30px }
+.hq-slot-art svg, .hq-slot-art img{ width:100%; height:100%; object-fit:contain; display:block }
+.hq-slot i{ font-size:8px; font-style:normal; color:var(--ink2); max-width:60px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hq-hall-ok{ position:absolute; right:11px; bottom:10px; font-size:9px; color:#8ff0b8; font-weight:800 }
+.hq-hall-off{ position:absolute; right:11px; bottom:10px; font-size:9px; color:var(--muted); max-width:120px; text-align:right; line-height:1.2 }
+.hq-medals{ display:flex; gap:5px; flex-wrap:wrap }
+.hq-medal{ flex:1 1 30%; min-width:88px; padding:8px; border-radius:11px; text-align:center;
+  border:1px solid rgba(var(--w-rgb),.08); background:rgba(var(--w-rgb),.03); opacity:.55 }
+.hq-medal.got{ opacity:1; border-color:rgba(var(--accent2-rgb),.45); background:rgba(255,176,46,.1) }
+.hq-medal span{ display:block; font-size:14px; color:var(--accent2) }
+.hq-medal i{ display:block; font-size:8.5px; font-style:normal; color:var(--ink2); margin-top:3px }
+.hq-set{ margin-bottom:8px }
+.hq-set-h{ display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px }
+.hq-set-h b{ color:var(--ink2); font-weight:700 }
+.hq-set-h i{ font-style:normal; color:var(--accent2); font-weight:900 }
+
+/* выбор скина */
+.hq-picker{ padding:10px; border-radius:14px; margin-bottom:10px;
+  background:rgba(255,176,46,.06); border:1px solid rgba(var(--accent2-rgb),.3) }
+.hq-picker-h{ display:flex; align-items:center; margin-bottom:8px; font-size:11.5px; color:#fff }
+.hq-picker-h button{ margin-left:auto; width:26px; height:26px; border-radius:9px; cursor:pointer;
+  border:1px solid rgba(var(--w-rgb),.14); background:rgba(var(--w-rgb),.06); color:var(--ink2) }
+.hq-picker-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:6px;
+  max-height:236px; overflow-y:auto }
+.hq-pick{ padding:5px; border-radius:10px; cursor:pointer; text-align:center;
+  border:1px solid rgba(var(--w-rgb),.1); background:rgba(var(--w-rgb),.04); color:var(--ink2) }
+.hq-pick span{ display:block; height:32px }
+.hq-pick span svg, .hq-pick span img{ width:100%; height:100%; object-fit:contain; display:block }
+.hq-pick i{ display:block; font-size:8.5px; font-style:normal; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; margin-top:2px }
+.hq-pick u{ display:block; font-size:8px; text-decoration:none; color:var(--accent2); font-weight:800 }
+
+/* оружейная */
+.hq-focus{ display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.hq-focus b{ font-size:12.5px; color:#fff; display:block }
+.hq-focus i{ font-size:10px; font-style:normal; color:var(--muted); line-height:1.35; display:block }
+.hq-pips{ display:flex; gap:4px; margin-left:auto }
+.hq-pips i{ width:11px; height:11px; border-radius:4px; background:rgba(var(--w-rgb),.1);
+  border:1px solid rgba(var(--w-rgb),.14) }
+.hq-pips i.on{ background:linear-gradient(180deg,#8ce99a,#37b24d); border-color:#37b24d;
+  box-shadow:0 0 8px -1px #37b24d }
+.hq-focus-n{ width:100%; font-size:10px; color:var(--muted) }
+.hq-chal{ padding:10px; border-radius:12px; margin-bottom:8px;
+  background:rgba(var(--w-rgb),.035); border:1px solid rgba(var(--w-rgb),.08) }
+.hq-chal.done{ opacity:.6 }
+.hq-chal-h{ display:flex; align-items:center; gap:6px; font-size:11.5px; margin-bottom:6px }
+.hq-chal-h b{ color:#fff; font-weight:800 }
+.hq-chal-h i{ margin-left:auto; font-style:normal; font-size:10px; color:var(--accent2); font-weight:900 }
+.hq-mast{ margin-bottom:9px }
+.hq-mast-h{ display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px }
+.hq-mast-h b{ color:var(--ink2); font-weight:700 }
+.hq-mast-h span{ color:var(--accent2); font-weight:900; font-size:10px }
+.hq-mast-c{ font-size:9.5px; color:var(--muted); margin-top:4px }
+
+/* склад */
+.hq-rules{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px }
+.hq-rules label{ display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ink2) }
+.hq-rules select{ margin-left:auto; padding:6px 8px; border-radius:9px; font:inherit; font-size:11px;
+  background:#141a24; color:var(--ink); border:1px solid rgba(var(--w-rgb),.14) }
+.hq-rules input[type=range]{ flex:1; min-width:80px; accent-color:var(--accent2) }
+.hq-rules b{ font-size:10.5px; color:var(--accent2); min-width:52px; text-align:right }
+.hq-chk{ font-size:10.5px !important }
+.hq-chk input{ accent-color:var(--accent2); width:16px; height:16px }
+.hq-preview{ display:flex; gap:8px; margin:10px 0 }
+.hq-preview > div{ flex:1; text-align:center; padding:9px 4px; border-radius:12px;
+  background:rgba(var(--w-rgb),.04); border:1px solid rgba(var(--w-rgb),.08) }
+.hq-preview span{ display:block; font-size:16px; font-weight:900; color:#fff; font-variant-numeric:tabular-nums }
+.hq-preview i{ display:block; font-size:9px; font-style:normal; color:var(--muted); margin-top:2px; text-transform:uppercase; letter-spacing:.08em }
+.hq-dup{ display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:12px;
+  margin-bottom:7px; background:rgba(var(--w-rgb),.035); border:1px solid rgba(var(--w-rgb),.08) }
+.hq-dup b{ font-size:11.5px; color:#fff; display:block }
+.hq-dup i{ font-size:10px; font-style:normal; color:var(--muted) }
+.hq-dup .hq-cta{ margin-left:auto }
+.hq-dream{ display:flex; align-items:center; gap:10px }
+.hq-dream-art{ width:96px; height:52px; flex:0 0 auto }
+.hq-dream-art svg, .hq-dream-art img{ width:100%; height:100%; object-fit:contain; display:block }
+.hq-dream-tx{ min-width:0; flex:1 }
+.hq-dream-tx b{ display:block; font-size:12.5px; color:#fff; font-weight:800 }
+.hq-dream-tx i{ display:block; font-size:10px; font-style:normal; color:var(--accent2); margin:2px 0 3px }
+.hq-dream-tx span{ display:block; font-size:10.5px; color:var(--ink2); line-height:1.35 }
+.hq-dream-btns{ flex:0 0 auto }
+
+/* кнопки */
+.hq-cta{ display:block; width:100%; margin-top:8px; padding:10px 12px; border-radius:12px;
+  cursor:pointer; border:0; font:inherit; font-size:12px; font-weight:900;
+  background:linear-gradient(180deg,#ffd06a,#e9a316); color:#2a1c00;
+  box-shadow:0 8px 18px -12px #e9a316 }
+.hq-cta:active{ transform:scale(.99) }
+.hq-cta.sm{ width:auto; padding:7px 11px; font-size:10.5px; margin-top:0 }
+.hq-cta.big{ font-size:13px; padding:13px }
+.hq-cta[disabled]{ opacity:.45; box-shadow:none; cursor:default }
+
+/* ---- темы ---- */
+body.thm-toon .hq-sheet{ background:#fffaf0; border:3px solid #171021; border-radius:20px 20px 0 0 }
+body.thm-toon .hq-wrap{ background:rgba(23,16,33,.55) }
+body.thm-toon .hq-title b, body.thm-toon .hq-hero-top b, body.thm-toon .hq-dust b,
+body.thm-toon .hq-hall-h b, body.thm-toon .hq-chal-h b, body.thm-toon .hq-dream-tx b,
+body.thm-toon .hq-preview span, body.thm-toon .hq-dup b{ color:#171021 !important }
+body.thm-toon .hq-tabs button{ background:#fff !important; border:2px solid #171021 !important; color:#171021 !important }
+body.thm-toon .hq-tabs button.on{ background:#ffe066 !important; box-shadow:0 3px 0 #171021 !important }
+body.thm-toon .hq-card, body.thm-toon .hq-hall, body.thm-toon .hq-chap,
+body.thm-toon .hq-chal, body.thm-toon .hq-medal, body.thm-toon .hq-rank{
+  background:#fff !important; border:2px solid #171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.2) !important }
+body.thm-toon .hq-hero{ background:#fff8e8 !important }
+body.thm-toon .hq-cta{ border:2px solid #171021; box-shadow:0 3px 0 #171021 }
+body.thm-toon .hq-rank b, body.thm-toon .hq-chap-h b, body.thm-toon .hq-hint b,
+body.thm-toon .hq-mast-h b, body.thm-toon .hq-set-h b{ color:#171021 !important }
+body.thm-toon .hq-ring b{ background:#fff; color:#171021 }
+body.thm-toon .dir-card{ background:#fff8e8 !important; border:3px solid #171021 !important;
+  box-shadow:0 4px 0 rgba(23,16,33,.25) !important }
+body.thm-toon .dir-tx b{ color:#171021 }
+body.thm-toon .hq-fab{ background:#fff !important; border:2px solid #171021 !important; color:#171021 }
+body.thm-toon .hq-fab span{ color:#d8156b }
+body.thm-neon .hq-sheet{ background:#05060a; border:2px solid #12f7ff;
+  box-shadow:0 0 6px #12f7ff, 0 -20px 60px -20px #12f7ff }
+body.thm-neon .hq-card, body.thm-neon .hq-hall{ border:1px solid rgba(18,247,255,.45);
+  box-shadow:0 0 14px -8px #12f7ff }
+body.thm-neon .hq-tabs button.on{ border-color:#ff2bd6; color:#fff;
+  background:rgba(255,43,214,.14); box-shadow:0 0 10px -3px #ff2bd6 }
+body.thm-neon .hq-cta{ background:linear-gradient(180deg,#ff2bd6,#9d1a86); color:#fff;
+  box-shadow:0 0 12px -4px #ff2bd6 }
+body.thm-neon .hq-fab{ background:#070912; border:1px solid #12f7ff; color:#dffbff;
+  box-shadow:0 0 10px -4px #12f7ff }
+@media (prefers-reduced-motion:reduce){
+  .hq-sheet, .hq-wrap.on, .dir-dot{ animation:none !important }
+}
+
+/* =========================================================
+   4.70.0 · НАСЛЕДИЕ (пятая вкладка Штаба + окно перерождения)
+   ========================================================= */
+.leg-hero{ background:linear-gradient(150deg,rgba(180,120,255,.20),rgba(20,24,34,.92) 55%);
+  border-color:rgba(180,120,255,.42) }
+.leg-hero-top{ display:flex; align-items:center; gap:11px; margin-bottom:9px }
+.leg-shards{ flex:0 0 auto; width:64px; height:64px; border-radius:16px; display:flex;
+  flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 30%,rgba(200,150,255,.35),rgba(60,30,110,.5));
+  border:1px solid rgba(200,150,255,.5); box-shadow:0 0 18px -8px #b478ff }
+.leg-shards b{ font-size:20px; font-weight:900; color:#f0e4ff; line-height:1;
+  font-variant-numeric:tabular-nums }
+.leg-shards i{ font-size:8.5px; font-style:normal; color:#c8a6ff; margin-top:2px; letter-spacing:.06em }
+.leg-hero-tx{ min-width:0; flex:1 }
+.leg-hero-tx b{ display:block; font-size:13.5px; font-weight:900; color:#fff }
+.leg-hero-tx i{ display:block; font-size:10px; font-style:normal; color:#c8a6ff; margin:2px 0 3px }
+.leg-hero-tx span{ display:block; font-size:10.5px; color:var(--ink2); line-height:1.35 }
+
+.leg-tal{ padding:10px; border-radius:13px; margin-bottom:8px;
+  background:rgba(var(--w-rgb),.04); border:1px solid rgba(var(--w-rgb),.09) }
+.leg-tal.maxed{ border-color:rgba(180,120,255,.45); background:rgba(180,120,255,.1) }
+.leg-tal-h{ display:flex; align-items:center; gap:7px; margin-bottom:4px }
+.leg-tal-h > span{ font-size:15px; flex:0 0 auto }
+.leg-tal-h b{ font-size:11.5px; font-weight:800; color:#fff }
+.leg-stars{ margin-left:auto; display:flex; gap:3px; font-style:normal }
+.leg-stars i{ width:9px; height:9px; border-radius:3px; background:rgba(var(--w-rgb),.12);
+  border:1px solid rgba(var(--w-rgb),.16) }
+.leg-stars i.on{ background:linear-gradient(180deg,#d7b4ff,#9b5cf6); border-color:#9b5cf6;
+  box-shadow:0 0 8px -1px #9b5cf6 }
+.leg-tal-d{ font-size:10px; color:var(--muted); line-height:1.4; margin-bottom:7px }
+.leg-tal-d b{ color:#d7b4ff; font-weight:800 }
+.leg-tal .leg-buy{ margin-top:0 }
+.leg-tal-x{ font-size:9.5px; font-weight:900; color:#b478ff; letter-spacing:.08em; text-transform:uppercase }
+
+.leg-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:7px }
+.leg-relic{ padding:6px; border-radius:11px; text-align:center;
+  background:linear-gradient(160deg,rgba(180,120,255,.14),rgba(var(--w-rgb),.03));
+  border:1px solid rgba(180,120,255,.32) }
+.leg-relic span{ display:block; height:38px }
+.leg-relic span svg, .leg-relic span img{ width:100%; height:100%; object-fit:contain; display:block }
+.leg-relic b{ display:block; font-size:9px; font-weight:800; color:#fff; margin-top:3px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.leg-relic i{ display:block; font-size:7.5px; font-style:normal; color:#c8a6ff; line-height:1.25; margin-top:1px }
+
+.leg-season{ padding:9px 10px; border-radius:12px; margin-bottom:7px;
+  background:rgba(var(--w-rgb),.035); border:1px solid rgba(var(--w-rgb),.08) }
+.leg-season-h{ display:flex; justify-content:space-between; font-size:11px; margin-bottom:6px }
+.leg-season-h b{ color:#fff; font-weight:800 }
+.leg-season-h i{ font-style:normal; font-size:9.5px; color:var(--muted) }
+.leg-season-r{ display:flex; gap:6px }
+.leg-season-r > span{ flex:1; text-align:center; padding:5px 2px; border-radius:9px;
+  background:rgba(var(--w-rgb),.04) }
+.leg-season-r b{ display:block; font-size:11px; font-weight:900; color:#e6d4ff;
+  font-variant-numeric:tabular-nums }
+.leg-season-r i{ display:block; font-size:8px; font-style:normal; color:var(--muted); margin-top:1px }
+
+/* окно перерождения */
+.leg-reb-box{ margin-top:12px; padding:10px 11px; border-radius:12px;
+  background:rgba(180,120,255,.10); border:1px solid rgba(180,120,255,.38) }
+.leg-reb-row{ display:flex; justify-content:space-between; font-size:11.5px; color:#cfd6e4; margin-bottom:5px }
+.leg-reb-row b{ color:#e6d4ff; font-weight:900 }
+.leg-reb-relics{ display:flex; gap:5px; margin:6px 0 4px; flex-wrap:wrap }
+.leg-reb-relic{ width:64px; text-align:center }
+.leg-reb-relic svg, .leg-reb-relic img{ width:100%; height:30px; object-fit:contain; display:block }
+.leg-reb-relic i{ display:block; font-size:7.5px; font-style:normal; color:#c8a6ff;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.leg-reb-note{ font-size:9.5px; color:var(--muted); line-height:1.35 }
+
+/* темы */
+body.thm-toon .leg-hero{ background:#f6ecff !important; border:3px solid #171021 !important;
+  box-shadow:0 4px 0 rgba(23,16,33,.25) !important }
+body.thm-toon .leg-hero-tx b, body.thm-toon .leg-tal-h b, body.thm-toon .leg-relic b,
+body.thm-toon .leg-season-h b{ color:#171021 !important }
+body.thm-toon .leg-shards, body.thm-toon .leg-tal, body.thm-toon .leg-relic,
+body.thm-toon .leg-season, body.thm-toon .leg-reb-box{
+  border:2px solid #171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.18) !important }
+body.thm-toon .leg-shards{ background:#fff !important }
+body.thm-toon .leg-shards b{ color:#4b1f96 }
+body.thm-neon .leg-hero{ border:1px solid #b478ff; box-shadow:0 0 16px -8px #b478ff }
+body.thm-neon .leg-shards{ border-color:#b478ff; box-shadow:0 0 12px -4px #b478ff }
+body.thm-neon .leg-tal, body.thm-neon .leg-relic{ border-color:rgba(180,120,255,.45) }
+@media (prefers-reduced-motion:reduce){ .leg-shards{ animation:none !important } }
+
+@media (max-width:520px){
+  .hq-fab{ width:42px; height:42px; padding:0; justify-content:center }
+  .hq-fab i{ display:none }
+  .hq-fab span{ font-size:15px }
+}
+@media (min-width:900px){
+  .hq-fab{ left:22px; bottom:26px }
+}
 </style>
 <script id="themeFixJS2">
 /* 4.68.1: кнопки тем в шапке. Тема ставится тем же setTheme, что и в «О игре»,
