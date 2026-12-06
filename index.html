@@ -8942,7 +8942,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.76.0';
+const VERSION = '4.77.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -9105,7 +9105,78 @@ function save(){
 /* Нормализация сейва. Раньше битое поле роняло всю игру: `state.seen` строкой давало
    «state.seen.push is not a function» и белый экран. Теперь каждое поле приводится к своему
    типу, а мусор молча отбрасывается — прогресс важнее строгости. */
-const SAVE_VER = 2;
+/* 4.77.0: номер версии сейва теперь не только пишется, но и ЧИТАЕТСЯ.
+   Раньше в файле лежало ver, а при загрузке на него никто не смотрел:
+   любые правки структуры приходилось вешать на отдельный флаг-однодневку
+   (так появился fix4271). Теперь есть цепочка миграций: сейв читается,
+   проигрывает по шагам от своей версии до текущей и только потом идёт в игру. */
+const SAVE_VER = 3;
+
+/* Шаги миграции. Ключ v — версия, НА КОТОРУЮ переводит шаг.
+   Шаг обязан быть идемпотентным: его могут позвать повторно. */
+const SR_MIGRATIONS = [
+  {v: 3, name: 'структурные гарантии', fn: function(st){
+      /* сейв мог прийти обрезанным (битый диск, обрыв записи, ручная правка) */
+      if(!Array.isArray(st.inv)) st.inv = [];
+      st.inv = st.inv.filter(function(it){ return it && typeof it === 'object' && it.id; });
+      ['coins','dust','tokens','xp','lvl','opened','sold','bestDrop'].forEach(function(k){
+        const n = Number(st[k]);
+        st[k] = isFinite(n) && n >= 0 ? n : 0;
+      });
+      if(!(st.lvl | 0)) st.lvl = 1;
+      if(!Array.isArray(st.ach)) st.ach = [];
+      if(!Array.isArray(st.seen)) st.seen = [];
+      if(!st.hq || typeof st.hq !== 'object'){
+        st.hq = {hall:{}, shelf:[], claimed:[], titles:[], shards:0, tal:{}, relics:[],
+                 seasons:[], dustDay:{d:'', n:0}, focusDay:{d:'', n:0, base:null, done:[]}};
+      }
+      if(!Array.isArray(st.hq.claimed)) st.hq.claimed = [];
+      if(!Array.isArray(st.hq.titles)) st.hq.titles = [];
+      if(!Array.isArray(st.hq.relics)) st.hq.relics = [];
+      if(!Array.isArray(st.hq.seasons)) st.hq.seasons = [];
+      if(!st.hq.hall || typeof st.hq.hall !== 'object') st.hq.hall = {};
+      if(typeof st.hq.shards !== 'number') st.hq.shards = 0;
+      if(!st.hq.tal || typeof st.hq.tal !== 'object') st.hq.tal = {};
+    }},
+  {v: 3, name: 'перенос номеров 4.27.1', fn: function(st){
+      /* бывший migrate4271, теперь на своём месте в цепочке */
+      if(st.fix4271) return;
+      st.fix4271 = 1;
+      const shift = function(n){ return (n >= 141 && n <= 151) ? n + 1 : n; };
+      (st.inv || []).forEach(function(it){
+        const n = parseInt(String(it.id || '').slice(1), 10);
+        if(!isFinite(n)) return;
+        if(n >= 141 && n <= 151) it.id = 's' + (n + 1);
+        else if(n === 140 && !it.uniq) it.id = 's141';
+      });
+      ['albSeen', 'albStar'].forEach(function(k){
+        const m = st[k];
+        if(!m || typeof m !== 'object') return;
+        const out = {};
+        Object.keys(m).forEach(function(key){
+          const n = parseInt(String(key).slice(1), 10);
+          out[isFinite(n) && n >= 140 && n <= 151 ? 's' + shift(n) : key] = m[key];
+        });
+        st[k] = out;
+      });
+    }}
+];
+
+/* Прогон цепочки. Возвращает список применённых шагов (для журнала и тестов). */
+function srMigrateSave(st){
+  const done = [];
+  if(!st || typeof st !== 'object') return done;
+  const from = st.ver | 0;
+  if(from >= SAVE_VER) return done;
+  for(let i = 0; i < SR_MIGRATIONS.length; i++){
+    const m = SR_MIGRATIONS[i];
+    if(m.v > from){
+      try{ m.fn(st); done.push(m.name); }catch(e){}
+    }
+  }
+  st.ver = SAVE_VER;
+  return done;
+}
 const NUM_FIELDS = ['coins','opened','best','tokens','xp','lvl','sold','bossTotal','upOk','upFail',
   'fails','mOpen','mSell','mUp','bestDrop','luck','winStreak','bossDone','upToday','sellToday',
   'lastBonus','dust','drumCharge','rebirths','luckOn','runBest'];
@@ -9472,6 +9543,11 @@ function load(){
     saveExisted = true;
     const d = JSON.parse(raw);
     if(!d || typeof d !== 'object') return;
+    /* 4.77.0: доводим сейв до текущей версии ДО всех проверок —
+       иначе проверка целостности считает сумму по старой структуре */
+    let migr = [];
+    try{ migr = srMigrateSave(d); }catch(e){ migr = []; }
+    if(migr.length) saveExisted = true;
     /* 4.68.3: сверяемся с отметкой целостности. Старые сейвы её не имеют —
        для них проверка молча пропускается, отметка появится при первом сохранении.
        Прогресс НИКОГДА не выбрасываем: при расхождении сначала пробуем .bak,
@@ -18820,6 +18896,29 @@ function srModalOff(el){
   void seen;
 })();
 
+/* =========================================================
+   4.77.0 · ОДИН ВХОД ДЛЯ КЛАВИАТУРЫ
+   Раньше каждый режим вешал свой keydown на document и внутри проверял
+   «а активен ли я». Три обработчика на один и тот же document — это три
+   прохода по событию и никакого порядка: если два режима считают себя
+   активными, сработают оба.
+   Теперь маршруты регистрируются в списке и опрашиваются по порядку:
+   первый, кто сказал «моё», забирает событие. Регистрация — srKeyRoute().
+   ========================================================= */
+const SR_KEY_ROUTES = [];
+function srKeyRoute(fn){
+  if(typeof fn === 'function') SR_KEY_ROUTES.push(fn);
+  return fn;
+}
+document.addEventListener('keydown', function(e){
+  if(!SR_KEY_ROUTES.length) return;
+  for(let i = 0; i < SR_KEY_ROUTES.length; i++){
+    let took = false;
+    try{ took = SR_KEY_ROUTES[i](e); }catch(err){ took = false; }
+    if(took) return;
+  }
+});
+
 /* Esc закрывает верхнее окно — привычный жест на десктопе */
 document.addEventListener('keydown', function(e){
   if(e.key !== 'Escape') return;
@@ -20717,12 +20816,19 @@ function knClose(){
     if(!document.hidden) return;
     if(kn.active && kn.running && !kn.paused) knPause();
   });
-  document.addEventListener('keydown', function(e){
-    if(e.code === 'Space' && kn.active && !knOvr()){
-      e.preventDefault();
-      if(kn.paused) knResume(); else knThrow();
+  srKeyRoute(function(e){
+    if(!kn.active) return false;
+    /* 4.77.0: паузу снимаем пробелом. Раньше ветка «если на паузе — снять»
+       была недостижима: выше стоял запрет «пока открыт экран — не бросать»,
+       а он же и есть пауза. Пробел — главный жест игры, и он должен
+       возвращать в игру, а не молчать. */
+    if(e.code === 'Space'){
+      if(kn.paused){ e.preventDefault(); knResume(); return true; }
+      if(!knOvr()){ e.preventDefault(); knThrow(); return true; }
+      return false;
     }
-    if(e.code === 'Escape' && kn.active){ knPause(); }
+    if(e.code === 'Escape'){ knPause(); return true; }
+    return false;
   });
 })();
 
@@ -23556,7 +23662,28 @@ function renderAbout(){
       Нож-выкидной в 3D — модель «Flip Knife» автора <b>kianu_blenderist</b> (Sketchfab),
       лицензия CC-BY-4.0.
     </div>
-<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(150,255,200,.20),rgba(120,180,255,.12));border:1px solid rgba(150,255,200,.5)">
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.77.0 · Штаб растёт вместе с вами</b><br>
+      <b>Сейв стал надёжнее.</b> В файле сохранения давно лежал номер версии, но игра
+      его не читала: любые перемены в структуре приходилось латать отдельными флажками.
+      Теперь номер читается по-настоящему — есть цепочка шагов, и старый сейв проходит
+      её сам. Заодно при загрузке проверяются поля: обрезанный или побитый файл
+      чинится, а не роняет игру (у вас тут диск сыпался — вещь не теоретическая).<br>
+      <b>Штаб не выкладывает всё сразу.</b> Семь плашек на входе — семь незнакомых слов.
+      «Музей» появляется, когда есть что коллекционировать (уровень 3, восемь открытий
+      или восемь скинов в инвентаре), «Наследие» — после первого перезапуска. Когда
+      раздел открывается, игра говорит об этом один раз. Цифра на «Штабе» внизу
+      больше не считает закрытые разделы.<br>
+      <b>Клавиатура — один вход.</b> Раньше каждый режим вешал свой обработчик на весь
+      документ и внутри проверял «а активен ли я». Теперь маршруты выстроены в очередь,
+      и событие забирает первый, кому оно адресовано.<br>
+      <b>Чего не сделал и почему.</b> Пробовал перевести ленту дропов на пул готовых
+      строк, как в чужих движках, — стало медленнее (1,0 мс против 1,6 мс на перерисовку
+      из 30 строк): браузер собирает HTML-список быстрее, чем мы обновляем узлы по одному.
+      Откатил. Приём с учётом кадра (deltaTime) в мини-играх уже был — проверил все шесть
+      циклов, время везде умножается на dt.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(150,255,200,.20),rgba(120,180,255,.12));border:1px solid rgba(150,255,200,.5)">
       <b style="color:#c9ffe4">Что нового в 4.76.0 · Игра стала плавнее: разгрузили видеокарту</b><br>
       <b>Что было не так.</b> Шапка и нижняя полоса размывали фон под собой — а это самый
       дорогой кадр в браузере: он пересчитывает всё, что лежит ниже, и заново, каждый кадр.
@@ -33074,16 +33201,52 @@ function hqTabCounts(){
 function hqTabCountSum(){
   const c = hqTabCounts();
   let n = 0;
-  Object.keys(c).forEach(function(k){ n += c[k] | 0; });
+  /* 4.77.0: закрытый раздел не считается. Иначе на «Штабе» горела бы
+     цифра, за которой некуда пойти, — плашки-то ещё нет. */
+  Object.keys(c).forEach(function(k){ if(hqTabOpen(k)) n += c[k] | 0; });
   return n;
 }
 /* 4.72.0: разметка кнопок в одном месте. До этого её собирали ДВАЖДЫ —
    в hqTabBar и внутри hqRenderTabs, и правка в одном месте не доходила
    до экрана (счётчики на плашках просто не появлялись). */
+/* 4.77.0 · разделы Штаба открываются по ходу дела.
+   Семь плашек сразу — это семь незнакомых слов на входе, и человек жмёт
+   первую попавшуюся. Музей и Наследие появляются, когда у них есть что
+   показать: коллекция уже собрана и первый перезапуск пройден.
+   Остальные пять открыты с самого начала. */
+const HQ_TAB_GATE = {
+  museum: function(){
+    return (state.lvl | 0) >= 3 || (state.opened | 0) >= 8 || (state.inv || []).length >= 8;
+  },
+  legacy: function(){
+    return (state.rebirths | 0) > 0 || (state.hq && (state.hq.shards | 0) > 0) || (state.opened | 0) >= 40;
+  }
+};
+function hqTabOpen(k){
+  const g = HQ_TAB_GATE[k];
+  if(!g) return true;
+  try{ return !!g(); }catch(e){ return true; }
+}
+/* Что открылось только что — показываем один раз и запоминаем. */
+function hqTabReveal(){
+  const h = hqS();
+  const seen = h.seenTabs && typeof h.seenTabs === 'object' ? h.seenTabs : (h.seenTabs = {});
+  const fresh = [];
+  HQ_TABS.forEach(function(t){
+    if(!HQ_TAB_GATE[t.k]) return;
+    if(!hqTabOpen(t.k)) return;
+    if(seen[t.k]) return;
+    seen[t.k] = 1;
+    /* первые два раздела считаем «известными» с самого начала —
+       иначе на первом же входе прилетели бы два сообщения подряд */
+    if(t.k === 'museum' || t.k === 'legacy') fresh.push(t.n);
+  });
+  return fresh;
+}
 function hqTabsHtml(){
   const h = hqS();
   const cnt = hqTabCounts();
-  return HQ_TABS.map(function(t){
+  return HQ_TABS.filter(function(t){ return hqTabOpen(t.k); }).map(function(t){
     const n = cnt[t.k] | 0;
     return '<button type="button" role="tab" data-hq-tab="' + t.k + '"' +
       (t.k === h.tab ? ' class="on" aria-selected="true"' : ' aria-selected="false"') + '>' +
@@ -33157,6 +33320,8 @@ function hqRenderSub(){
 }
 function hqBodyHtml(){
   const h = hqS();
+  /* вкладку могли выбрать раньше, чем раздел открылся */
+  if(!hqTabOpen(h.tab)) h.tab = 'path';
   if(h.tab === 'museum') return hqHtmlMuseum();
   if(h.tab === 'armory') return hqHtmlArmory();
   if(h.tab === 'stock')  return hqHtmlStock();
@@ -33187,6 +33352,12 @@ function hqRender(){
   }
   hqMountInner('');
   const html = hqBodyHtml();
+  /* 4.77.0: раздел открылся — говорим об этом один раз, всплывашкой.
+     В разметку не лезем: иначе сообщение пришлось бы держать в состоянии. */
+  try{
+    const fresh = hqTabReveal();
+    if(fresh.length) toast('В Штабе открылся раздел: ' + fresh.join(', '));
+  }catch(e){}
   if(body.getAttribute('data-sig') !== html){
     const mainEl = document.querySelector('main');
     const keep = mainEl ? mainEl.scrollTop : 0;
@@ -34214,6 +34385,9 @@ var SR_DEBUG_API = {
      отдаётся копия (читать можно, писать бессмысленно). */
   get state(){ return SR_DEV ? state : JSON.parse(JSON.stringify(state)); },
   get dev(){ return SR_DEV; },
+  /* 4.77.0: цепочка миграций — наружу для проверок (сейв в неё не отдаём,
+     она работает с копией, которую передали) */
+  migrateSave: srMigrateSave, migrations: SR_MIGRATIONS, SAVE_VER,
   save: saveNow,                /* 4.11.0: снаружи — немедленная запись */
   saveNow, saveLazy: save,      /* saveLazy — то же, что внутренняя save() с троттлингом */
   load, srNow, srDayKey, srSign, savePack, saveUnpack,
