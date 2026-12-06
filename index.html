@@ -8931,7 +8931,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.73.0';
+const VERSION = '4.74.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -23540,6 +23540,18 @@ function renderAbout(){
       Нож-выкидной в 3D — модель «Flip Knife» автора <b>kianu_blenderist</b> (Sketchfab),
       лицензия CC-BY-4.0.
     </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(140,200,255,.20),rgba(255,176,46,.10));border:1px solid rgba(140,200,255,.5)">
+      <b style="color:#cfe4ff">Что нового в 4.74.0 · Настоящие портреты заказчиков и кнопка «кейс под заказ»</b><br>
+      <b>Портреты.</b> У семи заказчиков теперь фото-рендеры, а не рисунок: инструктор тира
+      с пистолетом, скупщик с окраины, курьер из порта, оценщик аукциона, трофейщик из джунглей,
+      оператор в шлеме и Безликий. Работает как с оружием: картинка грузится с сайта, а если
+      её нет (нет сети, старый APK) — остаётся нарисованный вектор, Штаб не ломается.<br>
+      <b>Кнопка «Открыть кейс» в каждой главе.</b> Сразу в карточке заказа видно, какой кейс
+      лучше всего подходит под этот заказ и с какой вероятностью за одно открытие выпадет нужное.
+      Нажатие переводит в раздел «Играть», включает нужный кейс и листает витрину на его страницу.<br>
+      <b>Ряд заказчиков над главами убран</b> — он дублировал то же самое, что и карточки.<br>
+      <b>Заголовки разделов и подсказки в «Пути»</b> больше не липнут к левому краю.
+    </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,150,90,.20),rgba(160,120,255,.12));border:1px solid rgba(255,150,90,.5)">
       <b style="color:#ffcfae">Что нового в 4.73.0 · Заказчики: у каждой главы своё лицо</b><br>
       <b>Главы «Пути» больше не строки текста.</b> У каждой теперь карточка заказчика:
@@ -28471,13 +28483,13 @@ const STORY_RANKS = [
    потом быстрые, потом основной калибр, потом снайперка, АК и ножи как финал. */
 const STORY_CHAPTERS = [
   {k:'pistols', n:'Первая партия',
-   who:'Бармен с Пятой линии',
-   ask:'Пистолеты — расходник. Мне нужны все, что есть в городе, до одного.',
-   done:'Бармен молча ставит на стойку ключ от подсобки. Теперь у тебя есть точка.'},
+   who:'Инструктор тира',
+   ask:'Пистолеты — расходник. Собери все, что есть в городе, до одного.',
+   done:'Инструктор молча ставит на стойку ключ от подсобки. Теперь у тебя есть точка.'},
   {k:'shotguns', n:'Грязная работа',
-   who:'Хозяйка тира',
+   who:'Скупщик с окраины',
    ask:'Дробовики. Короткие, громкие, без вопросов. Все до одного.',
-   done:'Хозяйка вытирает руки: «С тобой можно иметь дело». В тире теперь твой угол.'},
+   done:'Скупщик пересчитывает стволы дважды и кивает: «С тобой можно иметь дело».'},
   {k:'smg', n:'Быстрые деньги',
    who:'Курьер из порта',
    ask:'Пистолеты-пулемёты, полный ряд. Не подведи — я подведу график.',
@@ -28487,15 +28499,15 @@ const STORY_CHAPTERS = [
    ask:'Автоматы и снайперки. Это уже серьёзные деньги, стажёр. Собери линейку.',
    done:'Оценщик впервые называет тебя по имени, а не «эй». Стол с табличкой — твой.'},
   {k:'awp', n:'Снайперский заказ',
-   who:'Заказчик без имени',
+   who:'Трофейщик из джунглей',
    ask:'Одна винтовка у меня есть. Мне нужны все. Не спрашивай зачем.',
-   done:'Заказчик платит вперёд и не торгуется. Это либо очень хорошо, либо очень плохо.'},
+   done:'Трофейщик платит вперёд и не торгуется. Это либо очень хорошо, либо очень плохо.'},
   {k:'ak47', n:'Арсенал',
-   who:'Хозяин аукциона',
+   who:'Оператор в шлеме',
    ask:'АК-47. Все. Если соберёшь линейку — будешь вести мой зал.',
-   done:'Хозяин ставит перед тобой печать аукциона. Теперь ты не мальчик на побегушках.'},
+   done:'Оператор ставит перед тобой печать аукциона. Теперь ты не мальчик на побегушках.'},
   {k:'knives', n:'Клинки',
-   who:'Хозяин аукциона',
+   who:'Безликий',
    ask:'Последнее. Ножи. После них — либо мой кабинет, либо забудь, что мы знакомы.',
    done:'Дверь кабинета открыта. Ты — хранитель аукциона.'}
 ];
@@ -32424,6 +32436,8 @@ const HQ_IC_PATH = {
   museum:  '<path d="M2.5 9 12 3.2 21.5 9"/><path d="M4.5 21V9M9.5 21V9M14.5 21V9M19.5 21V9"/><path d="M2.5 21h19"/>',
   armory:  '<path d="M12 2.6 20 6.2v5.9c0 4.9-3.4 8.4-8 9.3-4.6-.9-8-4.4-8-9.3V6.2z"/><path d="m12 7.6 1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/>',
   stock:   '<path d="M3.4 7.6 12 3l8.6 4.6v8.8L12 21l-8.6-4.6z"/><path d="M3.4 7.6 12 12.2l8.6-4.6M12 12.2V21"/>',
+  /* 4.74.0: ящик — для кнопки «открыть кейс» в карточке заказа */
+  box:     '<path d="M3.4 7.2h17.2v12.4a1.4 1.4 0 0 1-1.4 1.4H4.8a1.4 1.4 0 0 1-1.4-1.4z"/><path d="M3.4 7.2 5.6 3.2h12.8l2.2 4"/><path d="M12 3.2v17.8M3.4 11.6h17.2"/>',
   legacy:  '<path d="M20.4 12a8.4 8.4 0 1 1-2.5-6"/><path d="M20.6 3.4V9h-5.6"/><path d="M12 8.4v7.2M8.4 12h7.2"/>',
   rewards: '<rect x="3" y="8.6" width="18" height="4.1" rx="1.1"/><path d="M12 8.6V21M19 12.7V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6.3"/><path d="M7.6 8.6a2.5 2.5 0 0 1 0-5C11 3.6 12 8.6 12 8.6s1-5 4.4-5a2.5 2.5 0 0 1 0 5"/>',
   trials:  '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.1"/><path d="M12 1.6v3.2M12 19.2v3.2M1.6 12h3.2M19.2 12h3.2"/>',
@@ -33219,6 +33233,7 @@ function hqHtmlPath(){
         '<div class="hq-chap-who">' + escHtml(c.who || '') + '</div>' +
         '<div class="hq-chap-d">' + escHtml(c.ask || '') + '</div>' +
         '<div class="hq-bar"><i style="width:' + share + '%"></i></div>' +
+        (share >= 100 ? '' : hqCaseBtn(c.k)) +
       '</div>' +
     '</div>';
   });
@@ -33226,16 +33241,6 @@ function hqHtmlPath(){
   const dirs = srDirector().map(x =>
     '<button type="button" class="hq-hint" data-dir="' + x.act + '"><span>' + hqIc(x.ic) + '</span>' +
     '<b>' + escHtml(x.t) + '</b><i>' + escHtml(x.d) + '</i></button>').join('');
-
-  /* 4.73.0: полоса заказчиков — все семь лиц сразу, как ряд оперативников
-     в референсе. Пройденные с галочкой, текущий подсвечен, будущие притушены. */
-  let strip = '';
-  chapters.forEach(function(c, i){
-    const fk = HQ_FACE_OF_CHAPTER[c.k] || 'barmen';
-    const cl = i < done ? 'done' : (i === done ? 'now' : 'lock');
-    strip += '<button type="button" class="hq-client ' + cl + '" data-hq-client="' + i + '" title="' +
-      escHtml(c.n + ' · ' + c.who) + '">' + hqPortrait(fk) + '</button>';
-  });
 
   /* текущий заказчик крупно: чей заказ ты выполняешь прямо сейчас */
   const cur = chapters[Math.min(done, chapters.length - 1)] || null;
@@ -33256,12 +33261,103 @@ function hqHtmlPath(){
       '<div class="hq-hero-cap">' + done + ' из ' + total + ' глав карьеры · ' + pct + '%</div>' +
       reward +
     '</div>' +
-    '<div class="hq-sec">Заказчики</div>' +
-    '<div class="hq-clients">' + strip + '</div>' +
     '<div class="hq-sec">Лестница рангов</div>' +
     '<div class="hq-ranks">' + ranks + '</div>' +
     '<div class="hq-sec">Главы</div>' + chap +
     '<div class="hq-sec">Подсказки</div>' + dirs;
+}
+
+/* ---------- 4.74.0: кейс под заказ ----------
+   У каждой главы свой тип предметов. Ищем кейс, где нужное выпадает чаще
+   всего — не «где таких скинов больше в пуле», а именно вероятность за одно
+   открытие: сумма по редкостям (шанс редкости × доля нужных в этой редкости).
+   Считаем один раз на семейство и запоминаем: CASES и пулы не меняются. */
+const HQ_CASE_HIT = {
+  pistols:  function(sk){ return hqFam(sk.w) === 'pistols'; },
+  shotguns: function(sk){ return hqFam(sk.w) === 'shotguns'; },
+  smg:      function(sk){ return hqFam(sk.w) === 'smg'; },
+  rifles:   function(sk){ return hqFam(sk.w) === 'rifles' || hqFam(sk.w) === 'snipers'; },
+  awp:      function(sk){ return sk.w === 'awp'; },
+  ak47:     function(sk){ return sk.w === 'ak47'; },
+  knives:   function(sk){ return hqFam(sk.w) === 'knives'; }
+};
+let hqCaseCache = {};
+function hqBestCase(fam){
+  if(Object.prototype.hasOwnProperty.call(hqCaseCache, fam)) return hqCaseCache[fam];
+  let best = null, bestP = 0;
+  try{
+    const hit = HQ_CASE_HIT[fam];
+    if(hit && typeof CASES !== 'undefined'){
+      CASES.forEach(function(c){
+        let pool = [];
+        try{ pool = casePoolOf(c) || []; }catch(e){ pool = []; }
+        if(!pool.length) return;
+        const byR = {};
+        pool.forEach(function(sk){ if(sk && sk.r) (byR[sk.r] = byR[sk.r] || []).push(sk); });
+        let p = 0;
+        oddsSorted(c.odds).forEach(function(o){
+          const arr = byR[o.r] || [];
+          if(!arr.length) return;
+          let n = 0;
+          arr.forEach(function(sk){ if(hit(sk)) n++; });
+          p += (o.p / 100) * (n / arr.length);
+        });
+        /* при равной вероятности берём кейс дешевле: заказ не должен разорять */
+        if(p > bestP + 1e-9 || (Math.abs(p - bestP) < 1e-9 && best && c.price < best.price)){
+          bestP = p; best = c;
+        }
+      });
+    }
+  }catch(e){}
+  hqCaseCache[fam] = {c: best, p: bestP};
+  return hqCaseCache[fam];
+}
+/* кнопка в карточке главы: ведёт в «Играть» с уже выбранным нужным кейсом */
+function hqCaseBtn(fam){
+  const b = hqBestCase(fam);
+  if(!b || !b.c) return '';
+  const pct = Math.round(b.p * 1000) / 10;
+  return '<button type="button" class="hq-cta sm hq-case-go" data-hq-case="' + fam + '">' +
+    hqIc('box', 'hq-case-ic') + 'Открыть кейс · шанс ' + pct.toLocaleString('ru-RU') + ' %</button>' +
+    '<div class="hq-case-nm">лучший для заказа: «' + escHtml(b.c.name) + '»</div>';
+}
+function hqOpenCase(fam){
+  const b = hqBestCase(fam);
+  if(!b || !b.c){ toast('Под этот заказ кейса пока нет'); return; }
+  const target = b.c;
+  const nav = document.querySelector('#bottomNav .bn-item[data-sec-go="play"]');
+  if(nav) nav.click();
+  setTimeout(function(){
+    /* 4.74.1: мало найти карточку в DOM — список мог не пересобраться (гид
+       показывал один «Стартовый», фильтр мог скрыть нужный). Ставим выбор
+       напрямую и перерисовываем список тем же путём, что и кнопка в кейсах. */
+    try{
+      const all = document.querySelector('#caseFilter [data-f="all"]');
+      if(all && !all.classList.contains('on')) all.click();
+    }catch(e){}
+    try{
+      selCase = target;
+      /* 4.74.1: витрина листается страницами по два ряда — нужный кейс мог
+         оказаться на другой странице, поэтому сначала ставим её номер */
+      const listNow = casesFiltered();
+      let idx = -1;
+      for(let i = 0; i < listNow.length; i++){ if(listNow[i].id === target.id){ idx = i; break; } }
+      if(idx >= 0){
+        const per = CASES_PER_ROW() * 2;
+        casesPage = Math.floor(idx / per);
+      }
+      renderCases(); renderOdds(); idleTrack(); updateOpenBtn();
+    }catch(e){}
+    setTimeout(function(){
+      const el = document.querySelector('#casesList .case[data-id="' + target.id + '"]');
+      if(el){
+        try{ el.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){ el.scrollIntoView(); }
+      } else {
+        toast('Кейс «' + target.name + '» откроется по ходу игры');
+      }
+      try{ SFX.click(); }catch(e){}
+    }, 240);
+  }, 240);
 }
 
 /* ---------- вкладка «Музей» ---------- */
@@ -33273,18 +33369,32 @@ function hqHtmlPath(){
    Рисунок — чистый SVG внутри страницы: ни файлов, ни сети, ни canvas.
    ========================================================= */
 const HQ_FACES = {
+  /* 4.74.0: у каждого заказчика свой рендер на сайте (clients/<img>.webp).
+     Если картинка не загрузилась — показывается нарисованный вектор ниже. */
+  /* Инструктор тира: пистолет в руке, гарнитура, пустыня */
+  range:    {img:'cl-range', skin:'#f0c7a6', skin2:'#d3a17c', hair:'#5a3524', acc:'#f2a33c', acc2:'#9c5f13', bg1:'#3d2a10', bg2:'#150e06',
+             hairStyle:'short', head:'cap', face:'stubble', wear:'jacket', shirt:'#2c3442', tie:'#f2a33c'},
+  /* Скупщик с окраины: лысый, серая куртка, разгрузка */
+  broker:   {img:'cl-broker', skin:'#e8c3a0', skin2:'#c79c76', hair:'#8a8d94', acc:'#9fb4c9', acc2:'#41505f', bg1:'#1d242b', bg2:'#0a0e12',
+             hairStyle:'bald', head:'none', face:'stubble', wear:'jacket', shirt:'#3a4550', tie:'#9fb4c9'},
+  /* Курьер из порта: капюшон, рюкзак с антенной */
+  courier:  {img:'cl-courier', skin:'#c08b62', skin2:'#9d6c47', hair:'#171512', acc:'#4ec9a8', acc2:'#1f7c66', bg1:'#0f3230', bg2:'#08161a',
+             hairStyle:'buzz', head:'hood', face:'stubble', wear:'hoodie', shirt:'#20303a', tie:'#4ec9a8'},
+  /* Оценщик аукциона: лысина, рубашка с галстуком, разгрузка */
+  appraiser:{img:'cl-appraiser', skin:'#e8c3a0', skin2:'#c79c76', hair:'#6b6b70', acc:'#6aa8e8', acc2:'#2b5f96', bg1:'#16283d', bg2:'#080e16',
+             hairStyle:'bald', head:'none', face:'none', wear:'suit', shirt:'#eef1f6', tie:'#2b5f96'},
+  /* Трофейщик из джунглей: маска, зелёный камуфляж */
+  hunter:   {img:'cl-hunter', skin:'#5d7a52', skin2:'#435c3a', hair:'#22301c', acc:'#8bff5a', acc2:'#2b6b1e', bg1:'#0f2a14', bg2:'#05100a',
+             hairStyle:'none', head:'balaclava', face:'none', wear:'jacket', shirt:'#1d2a1c', tie:'#8bff5a'},
+  /* Оператор в шлеме: балаклава, оранжевый автомат */
+  operator: {img:'cl-operator', skin:'#3a3f4a', skin2:'#2a2e36', hair:'#2a2e36', acc:'#ff8a28', acc2:'#6a3410', bg1:'#2a1a0e', bg2:'#100a05',
+             hairStyle:'none', head:'balaclava', face:'none', wear:'coat', shirt:'#232833', tie:'#ff8a28'},
+  /* Безликий: белая маска, белая рубашка */
+  faceless: {img:'cl-faceless', skin:'#e9e6e0', skin2:'#c9c5be', hair:'#c9c5be', acc:'#e0455f', acc2:'#8f2138', bg1:'#2a1420', bg2:'#0e0810',
+             hairStyle:'none', head:'none', face:'none', wear:'suit', shirt:'#f2f0ec', tie:'#c8324a'},
   /* Бармен с Пятой линии: жилет, бабочка, зализанные волосы */
   barmen:   {skin:'#e3b18a', skin2:'#c8936a', hair:'#231a16', acc:'#e0455f', acc2:'#8f2138', bg1:'#3a1420', bg2:'#140910',
              hairStyle:'slick', head:'none', face:'moustache', wear:'suit', shirt:'#e8eaf0', tie:'#c8324a'},
-  /* Хозяйка тира: кепка, наушники, очки, куртка */
-  range:    {skin:'#f0c7a6', skin2:'#d3a17c', hair:'#5a3524', acc:'#f2a33c', acc2:'#9c5f13', bg1:'#3d2a10', bg2:'#150e06',
-             hairStyle:'long', head:'cap', face:'none', wear:'jacket', shirt:'#2c3442', tie:'#f2a33c'},
-  /* Курьер из порта: капюшон, гарнитура */
-  courier:  {skin:'#c08b62', skin2:'#9d6c47', hair:'#171512', acc:'#4ec9a8', acc2:'#1f7c66', bg1:'#0f3230', bg2:'#08161a',
-             hairStyle:'buzz', head:'hood', face:'stubble', wear:'hoodie', shirt:'#20303a', tie:'#4ec9a8'},
-  /* Оценщик аукциона: лысина, очки, галстук, пиджак */
-  appraiser:{skin:'#e8c3a0', skin2:'#c79c76', hair:'#6b6b70', acc:'#6aa8e8', acc2:'#2b5f96', bg1:'#16283d', bg2:'#080e16',
-             hairStyle:'bald', head:'none', face:'beard', wear:'suit', shirt:'#eef1f6', tie:'#2b5f96'},
   /* Заказчик без имени: балаклава, никаких примет */
   unknown:  {skin:'#3a3f4a', skin2:'#2a2e36', hair:'#2a2e36', acc:'#b06ad6', acc2:'#6a3490', bg1:'#2a1436', bg2:'#12081a',
              hairStyle:'none', head:'balaclava', face:'none', wear:'coat', shirt:'#232833', tie:'#b06ad6'},
@@ -33297,8 +33407,8 @@ const HQ_FACES = {
 };
 /* какой заказчик у главы */
 const HQ_FACE_OF_CHAPTER = {
-  pistols:'barmen', shotguns:'range', smg:'courier', rifles:'appraiser',
-  awp:'unknown', ak47:'boss', knives:'keeper'
+  pistols:'range', shotguns:'broker', smg:'courier', rifles:'appraiser',
+  awp:'hunter', ak47:'operator', knives:'faceless'
 };
 
 function hqFaceParts(f){
@@ -33397,10 +33507,21 @@ function hqFaceParts(f){
 }
 
 /* Портрет в рамке: цветная плитка, фигура, блик. `size` — сторона плитки. */
+/* 4.74.0: у заказчиков появились настоящие рендеры. Работает как с оружием:
+   сначала пробуем картинку с сайта, не пришла — остаётся нарисованный вектор.
+   Поэтому в APK без сети и на медленном канале Штаб не ломается. */
+const CLIENT_ART_BASE = 'https://arsi3000.github.io/RushPWA/';
+const CLIENT_ART_V = 1;
 function hqPortrait(key, cls){
   const f = HQ_FACES[key] || HQ_FACES.barmen;
   const id = 'pf' + key;
-  return '<svg class="hq-port ' + (cls || '') + '" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+  const img = f.img
+    ? '<img class="hq-port hq-port-img" src="' + CLIENT_ART_BASE + 'clients/' + f.img + '.webp?v=' + CLIENT_ART_V + '"' +
+      ' alt="" loading="lazy" decoding="async" draggable="false"' +
+      ' onerror="this.classList.add(&#39;off&#39;)">'
+    : '';
+  return '<span class="pf' + (cls ? ' ' + cls : '') + '">' + img +
+  '<svg class="hq-port hq-port-vec" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
     '<defs>' +
       '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="' + (f.bg1 || '#1a1f2b') + '"/>' +
@@ -33416,7 +33537,7 @@ function hqPortrait(key, cls){
     '<path d="M0 96 h100" stroke="' + f.acc + '" stroke-opacity=".18" stroke-width="1"/>' +
     hqFaceParts(f) +
     '<rect width="100" height="120" fill="none" stroke="' + f.acc + '" stroke-opacity=".22" stroke-width="1"/>' +
-  '</svg>';
+  '</svg></span>';
 }
 
 /* Рамка заказчика: инициалы + устойчивый оттенок от имени.
@@ -33644,7 +33765,7 @@ function hqWearClaim(){
 
 function hqClick(e){
   const t = e.target;
-  const btn = t && t.closest ? t.closest('[data-hq-tab],[data-hq-close],[data-hq-place],[data-hq-unplace],[data-hq-pick],[data-hq-claimdust],[data-hq-chal],[data-hq-rankclaim],[data-hq-wearclaim],[data-hq-apply],[data-hq-dup],[data-hq-dream],[data-hq-dreamopen],[data-hq-setdream],[data-dir]') : null;
+  const btn = t && t.closest ? t.closest('[data-hq-tab],[data-hq-close],[data-hq-place],[data-hq-unplace],[data-hq-pick],[data-hq-claimdust],[data-hq-chal],[data-hq-rankclaim],[data-hq-case],[data-hq-wearclaim],[data-hq-apply],[data-hq-dup],[data-hq-dream],[data-hq-dreamopen],[data-hq-setdream],[data-dir]') : null;
   if(!btn) return;
   const d = btn.dataset || {};
   if(d.hqTab){
@@ -33667,6 +33788,7 @@ function hqClick(e){
   if(d.hqPick !== undefined){ hqPickFam = d.hqPick; hqRender(); return; }
   if(d.hqClaimdust){ hqDustClaim(); return; }
   if(d.hqChal){ hqChallengeClaim(d.hqChal); return; }
+  if(d.hqCase){ hqOpenCase(d.hqCase); return; }
   if(d.hqRankclaim){ hqRankClaim(+d.hqRankclaim); return; }
   if(d.hqWearclaim){ hqWearClaim(); return; }
   if(d.hqApply){ hqStockApply(); return; }
@@ -44519,7 +44641,12 @@ body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
 /* 4.73.0: плитка заказчика — как карточка оперативника в референсе */
 .hq-chap-face{ position:relative; width:74px; height:96px; border-radius:11px; overflow:hidden;
   background:#0e1219; border:1px solid rgba(var(--w-rgb),.12) }
-.hq-chap-face .hq-port{ display:block; width:100%; height:100% }
+.pf{ position:absolute; inset:0; display:block }
+.pf .hq-port{ position:absolute; inset:0; width:100%; height:100%; display:block }
+/* 4.74.0: рендер лежит поверх вектора. Не пришёл с сайта — класса off нет,
+   вектор под ним виден, как и раньше. object-position держит голову в кадре. */
+.pf .hq-port-img{ object-fit:cover; object-position:50% 12%; z-index:2; transition:opacity .2s ease }
+.pf .hq-port-img.off{ opacity:0; pointer-events:none }
 .hq-chap-ok{ position:absolute; right:3px; top:3px; width:18px; height:18px; border-radius:99px;
   display:flex; align-items:center; justify-content:center; background:#2fbf71; color:#07130c }
 .hq-chap-ok svg{ width:11px; height:11px; stroke-width:3 }
@@ -44532,13 +44659,24 @@ body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
 .hq-chap-d{ font-size:10px; color:var(--muted); line-height:1.35; margin-bottom:auto;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 .hq-chap .hq-bar{ margin-top:6px }
-/* 4.73.0: текущий заказчик в шапке «Пути» — портрет + заказ одной карточкой */
+/* 4.74.0: кнопка «открыть кейс» прямо в карточке заказа */
+.hq-case-go{ width:100%; margin-top:7px; display:flex; align-items:center; justify-content:center; gap:6px;
+  min-height:32px }
+.hq-case-go .hq-case-ic{ width:15px; height:15px; flex:0 0 auto }
+.hq-case-nm{ margin-top:4px; font-size:9.5px; color:var(--muted); line-height:1.3;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+/* 4.74.0: заголовки разделов и подсказки «Пути» липли к самому левому краю —
+   отодвигаем на 12 px (три шага по 4), иначе текст читается как обрезанный */
+#hqBody .hq-sec{ padding-left:12px }
+#hqBody .hq-hint{ padding-left:16px }
+body.thm-toon #hqBody .hq-hint{ padding-left:16px }
 .hq-hero-client{ display:grid; grid-template-columns:62px minmax(0,1fr); gap:10px; align-items:center;
   margin:10px 0 2px; padding:8px; border-radius:12px;
   background:rgba(0,0,0,.22); border:1px solid rgba(var(--w-rgb),.10) }
 .hq-hero-face{ width:62px; height:78px; border-radius:10px; overflow:hidden; background:#0e1219;
   border:1px solid rgba(var(--w-rgb),.14) }
-.hq-hero-face .hq-port{ display:block; width:100%; height:100% }
+.hq-hero-face{ position:relative }
+.hq-hero-face .hq-port-img{ object-position:50% 10% }
 .hq-hero-tx{ min-width:0; display:flex; flex-direction:column; gap:2px }
 .hq-hero-tx i{ font-style:normal; font-size:9px; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); font-weight:800 }
 .hq-hero-tx b{ font-size:12px; color:#fff; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -44546,22 +44684,6 @@ body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 body.thm-toon .hq-hero-client{ background:rgba(255,255,255,.7) !important; border:2px solid #171021 !important }
 body.thm-toon .hq-hero-face{ border:2px solid #171021 }
-/* 4.73.0: полоса заказчиков — плитки-портреты в ряд с прокруткой */
-.hq-clients{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px;
-  scrollbar-width:none; -webkit-overflow-scrolling:touch }
-.hq-clients::-webkit-scrollbar{ display:none }
-.hq-client{ position:relative; flex:0 0 auto; width:58px; height:72px; padding:0; cursor:pointer;
-  border-radius:11px; overflow:hidden; border:1px solid rgba(var(--w-rgb),.14);
-  background:#0e1219; -webkit-tap-highlight-color:transparent;
-  transition:transform .16s ease, border-color .16s ease, opacity .16s ease }
-.hq-client .hq-port{ display:block; width:100%; height:100% }
-.hq-client.now{ border-color:var(--accent2); box-shadow:0 0 0 2px rgba(var(--accent2-rgb),.45), 0 6px 14px -10px var(--accent2) }
-.hq-client.lock{ opacity:.42 }
-.hq-client.done{ opacity:.9 }
-.hq-client.done::after{ content:''; position:absolute; right:3px; top:3px; width:14px; height:14px;
-  border-radius:99px; background:#2fbf71;
-  box-shadow:inset 0 0 0 2px #07130c }
-.hq-client:active{ transform:scale(.96) }
 
 .hq-hint{ display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; cursor:pointer;
   padding:9px 10px; border-radius:12px; margin-bottom:6px; font:inherit;
@@ -44728,8 +44850,6 @@ body.thm-toon .hq-chal, body.thm-toon .hq-medal, body.thm-toon .hq-rank{
   background:#fff !important; border:2px solid #171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.2) !important }
 body.thm-toon .hq-hero{ background:#fff8e8 !important }
 body.thm-toon .hq-chap-face{ border:2px solid #171021; border-radius:11px }
-body.thm-toon .hq-client{ border:2px solid #171021 }
-body.thm-toon .hq-client.lock{ opacity:.5 }
 body.thm-toon .hq-chap{ border:2px solid #171021 !important }
 /* 4.72.1: шкаф музея в TOON — светлый корпус с толстой обводкой, иначе на бумаге
    висела чёрная плита посреди белого Штаба */
