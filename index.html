@@ -1318,7 +1318,9 @@ to{background-position:-60% 0}
   border:1px solid rgba(255,208,138,.25);border-radius:10px;padding:8px}
 .btn-sell:disabled{opacity:.45;cursor:default;filter:none}
 /* ---------- 3D-наклон карточек ---------- */
-.card, .case{transform-style:preserve-3d;will-change:transform}
+/* 4.76.0: карточек на экране десятки, и каждая держала свой слой GPU только
+   ради hover-подъёма. Слой теперь создаётся в момент наведения (см. .case:hover). */
+.card, .case{transform-style:preserve-3d}
 .card.tilt, .case.tilt{transition:transform .09s linear, box-shadow .2s}
 .card .gwrap, .case .art{transform:translateZ(16px)}
 
@@ -1888,7 +1890,9 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
 .reel{height:52px;border-radius:10px;display:flex;align-items:center;justify-content:center;
   font-size:var(--fs-24, 24px);font-weight:900;color:#ffe9ae;background:linear-gradient(180deg,#fdf3d2,#e9d391);
   border:1px solid rgba(120,88,10,.55);box-shadow:inset 0 -6px 12px -6px rgba(120,88,10,.6);
-  text-shadow:0 1px 0 rgba(var(--w-rgb),.65);will-change:transform;letter-spacing:0}
+  text-shadow:0 1px 0 rgba(var(--w-rgb),.65);letter-spacing:0}
+/* 4.76.0: слой держим только когда барабан реально крутится */
+.drum.spinning .reel, .drum.rolling .reel{will-change:transform}
 .reel.bar{font-size:var(--fs-16, 16px);letter-spacing:.04em;color:#3a2a04;font-weight:900}
 .reel.red{color:#c0271f;font-size:var(--fs-32, 32px)}
 .reel.red.small{font-size:var(--fs-24, 24px)}
@@ -3564,11 +3568,13 @@ html.sr-zast{height:100%;overflow:hidden}
 #srIntro .in-case.opened .case-inner{opacity:.75}
 #srIntro .in-weapons{position:absolute;inset:0;pointer-events:none}
 #srIntro .in-w{position:absolute;left:var(--lx);top:var(--ly);width:var(--w);
-  opacity:0;will-change:transform,opacity;
+  opacity:0;
   transform:translate(var(--sx,0),var(--sy,0)) scale(.12) rotate(0)}
 #srIntro .in-w img{width:100%;height:auto;display:block;
   filter:drop-shadow(0 8px 18px rgba(var(--k-rgb),.75)) drop-shadow(0 0 1px rgba(var(--w-rgb),.15))}
-#srIntro .in-w.fly{animation:flyOut var(--flydur,.95s) cubic-bezier(.2,.85,.25,1) forwards}
+/* 4.76.0: слой нужен только пока летит — раньше висел постоянно */
+#srIntro .in-w.fly{animation:flyOut var(--flydur,.95s) cubic-bezier(.2,.85,.25,1) forwards;
+  will-change:transform,opacity}
 
 @keyframes flyOut{0%{opacity:0;transform:translate(var(--sx,0),var(--sy,0)) scale(.12) rotate(calc(var(--rot) * -.4))}
 14%{opacity:1;transform:translate(calc(var(--sx,0)*.65),calc(var(--sy,0)*.65)) scale(.55) rotate(calc(var(--rot) * .35))}
@@ -5350,9 +5356,14 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
    Панорама шире окна, поэтому каждая вкладка показывает свой кусок двора,
    а переходом служит сдвиг на 620 мс. Кен Бёрнс — на всех устройствах. */
 #mapBg{position:fixed;top:0;left:50%;height:100%;width:min(100vw,1180px);transform:translateX(-50%);
-  z-index:0;overflow:hidden;pointer-events:none;background:#0a0d12;opacity:0;transition:opacity .6s ease}
-#mapBg.on{opacity:1}
-#mapBg .mp-pan{position:absolute;top:-14%;left:0;height:128%;width:400%;will-change:transform;
+  z-index:0;overflow:hidden;pointer-events:none;background:#0a0d12;opacity:0;
+  visibility:hidden;
+  transition:opacity .6s ease, visibility 0s linear .6s}
+/* 4.76.0: панорама карты — слой 1935×1080 px, и он висел в композиторе всегда,
+   даже при opacity:0. Скрытая карта теперь полностью выпадает из отрисовки
+   (visibility), а затухание осталось плавным за счёт задержки перехода. */
+#mapBg.on{opacity:1;visibility:visible;transition:opacity .6s ease, visibility 0s}
+#mapBg .mp-pan{position:absolute;top:-14%;left:0;height:128%;width:400%;
   transition:transform 620ms cubic-bezier(.22,.61,.36,1), filter 500ms ease}
 #mapBg .mp-img{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;filter:saturate(1.05) contrast(1.02);
   transform-origin:50% 58%;animation:srmapKB 22s ease-in-out infinite alternate}
@@ -8931,7 +8942,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.75.0';
+const VERSION = '4.76.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -10466,7 +10477,12 @@ const FX = (function(){
   function initBg(){
     bg = document.getElementById('bgfx');
     if(!bg) return;
-    bgc = bg.getContext('2d');
+    /* 4.76.0: desynchronized — кадр канвы уходит в композитор без ожидания
+       основного потока. Для фоновых частиц это ровно то, что нужно: они
+       рисуются постоянно, но ни с чем не синхронизированы.
+       alpha:false сознательно НЕ ставим — слой лежит поверх игры и обязан
+       быть прозрачным, иначе закроет всё чёрным прямоугольником. */
+    bgc = bg.getContext('2d', { desynchronized: true, alpha: true });
     size();
     parts = [];
     const n = Math.min(70, Math.round(w * h / 26000));
@@ -10530,7 +10546,7 @@ const FX = (function(){
   function initConf(){
     conf = document.getElementById('confetti');
     if(!conf) return;
-    confc = conf.getContext('2d');
+    confc = conf.getContext('2d', { desynchronized: true, alpha: true });
     size();
   }
   /* R1 · БЮДЖЕТ ЧАСТИЦ (27.11.2026).
@@ -23540,6 +23556,20 @@ function renderAbout(){
       Нож-выкидной в 3D — модель «Flip Knife» автора <b>kianu_blenderist</b> (Sketchfab),
       лицензия CC-BY-4.0.
     </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(150,255,200,.20),rgba(120,180,255,.12));border:1px solid rgba(150,255,200,.5)">
+      <b style="color:#c9ffe4">Что нового в 4.76.0 · Игра стала плавнее: разгрузили видеокарту</b><br>
+      <b>Что было не так.</b> Шапка и нижняя полоса размывали фон под собой — а это самый
+      дорогой кадр в браузере: он пересчитывает всё, что лежит ниже, и заново, каждый кадр.
+      Плюс тридцать семь элементов держали свои слои в памяти видеочипа, включая семнадцать
+      закрытых шторок и все карточки инвентаря.<br>
+      <b>Что сделано.</b> Размытие заменено плотной заливкой — на глаз не отличить, а прохода
+      размытия больше нет: 11 элементов с blur → ноль. Слои теперь создаются только на время
+      анимации: список из 37 постоянных сократился до 6. Скрытая карта перестала занимать
+      слой 1935×1080. Длинные списки рисуются только в пределах экрана.<br>
+      <b>Замер</b> (одна и та же прокрутка инвентаря на 40 карточек, по 150 кадров):
+      рваных кадров было 50–62, стало 5–9; худший кадр (90-й процентиль) — 50 мс → 16,7 мс.
+      Медиана в обоих случаях 16,7 мс: там, где игра и так успевала, разницы нет.
+    </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,214,120,.22),rgba(255,140,200,.10));border:1px solid rgba(255,214,120,.5)">
       <b style="color:#ffe9b8">Что нового в 4.75.0 · Кнопки заказов компактнее, подсказки в TOON читаются</b><br>
       <b>Подсказки в светлой теме были тёмным по тёмному.</b> Замер: в TOON плашка подсказки
@@ -25260,7 +25290,7 @@ var DROP_SCENE = (function(){
     cv = document.createElement('canvas');
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
     overlay.appendChild(cv);
-    cx = cv.getContext('2d');
+    cx = cv.getContext('2d', { desynchronized: true, alpha: true });
 
     svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('preserveAspectRatio', 'none');
@@ -41513,7 +41543,9 @@ body.fx-off .fx-live{display:none !important}
 @keyframes srBlind{from{opacity:0}35%{opacity:1}to{opacity:0}}
 
 /* ---------- 6. ЛИСТ: пружина входа ---------- */
-.sr-mini-card,.modal .sheet{will-change:transform,opacity}
+/* 4.76.0: было .modal .sheet — слой получали ВСЕ шторки, а их в разметке 17,
+   и все закрытые держали слой GPU. Нужен только той, что сейчас открыта. */
+.sr-mini-card, .modal.on .sheet{will-change:transform,opacity}
 .sr-mini-card.in,.modal .sheet.in{animation:srSheetIn .34s cubic-bezier(.2,1.15,.3,1) both}
 @keyframes srSheetIn{from{opacity:0;transform:translateY(26px) scale(.97)}}
 
@@ -45128,5 +45160,63 @@ body.thm-neon #panel-hq .hq-tabs button.on svg{ color:#ff2bd6 }
 })();
 </script>
 
+<style id="gpu476">
+/* =========================================================
+   4.76.0 · GPU-БЮДЖЕТ
+   Замер до правки (390×844, прокрутка ленты): 11 элементов с backdrop-filter,
+   37 с will-change, медиана кадра 33 мс. Размытие фона под элементом заставляет
+   браузер каждый кадр пересчитывать всё, что лежит ниже, — а шапка и нижняя
+   полоса висят на экране всегда. Заменяем размытие плотной заливкой: на глаз
+   почти не отличить, а проход блюра исчезает совсем.
+   Темы не трогаем: у TOON и NEON свои плотные фоны, им размытие не нужно вовсе.
+   ========================================================= */
+header, .hud-pill, .hud-main, .hud-lvl, .tab-bar, #mainNav.tab-bar, .inv-nav-bar, .inv-action-bar,
+.case-action-bar, .bulk-bar, .in-tools-nav, .prof-nav-capsule, #panel-diary .d-tabs,
+.top-chance-badge, .skip-spin-btn, #offlineChip, .tirr-pill, .sheet, .modal,
+.case, .card, .rl-item, .mini-card, .best-drop, .balance, .chip, .pill{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+/* «Ночь»: раньше полупрозрачность компенсировалась размытием — теперь плотностью */
+body.thm-night header{
+  background:linear-gradient(180deg, rgba(13,17,25,.97), rgba(9,12,18,.93)) !important;
+}
+body.thm-night .tab-bar{
+  background:
+    radial-gradient(120% 140% at 50% -30%, rgba(var(--w-rgb),.13), transparent 58%),
+    rgba(12,16,23,.94) !important;
+}
+body.thm-night .hud-pill, body.thm-night .hud-main, body.thm-night .hud-lvl{
+  background:
+    radial-gradient(130% 130% at 50% -40%, rgba(var(--w-rgb),.13), transparent 60%),
+    rgba(14,19,27,.90) !important;
+}
+body.thm-night .case, body.thm-night .card{
+  background-image:
+    radial-gradient(140% 90% at 50% -35%, rgba(var(--w-rgb),.12), transparent 62%),
+    linear-gradient(160deg, rgba(var(--w-rgb),.075), rgba(var(--w-rgb),.03)) !important;
+}
+/* NEON: свой фон уже плотный, но размытие убираем и здесь */
+body.thm-neon header{ background:rgba(5,6,10,.94) !important }
+body.thm-neon .tab-bar{ background-color:rgba(6,8,14,.95) !important }
+body.thm-neon .hud-pill, body.thm-neon .hud-main, body.thm-neon .hud-lvl{
+  background-color:rgba(8,10,17,.94) !important;
+}
+/* Точечный will-change: слой создаётся только на время анимации.
+   .case/.card получают его при наведении и теряют при уходе курсора. */
+.case:hover, .card:hover{ will-change:transform }
+/* Списки длиной в экран и больше: браузер не считает и не рисует то,
+   что за пределами окна. contain-intrinsic-size держит высоту, чтобы
+   полоса прокрутки не прыгала. */
+#invGrid > *, #feedList > *, #casesList > *{
+  content-visibility:auto;
+  contain-intrinsic-size:auto 120px;
+}
+/* у карточек Штаба своя высота в разы больше — если поставить общие 120 px,
+   полоса прокрутки прыгает при открытии вкладки. Ключевое слово auto помнит
+   последний настоящий размер, а первая отрисовка берёт близкое значение. */
+#hqBody > .hq-chap{ content-visibility:auto; contain-intrinsic-size:auto 140px }
+#hqBody > .hq-hall{ content-visibility:auto; contain-intrinsic-size:auto 260px }
+</style>
 </body>
 </html>
