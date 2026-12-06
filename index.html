@@ -8931,7 +8931,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.72.1';
+const VERSION = '4.73.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -23540,6 +23540,21 @@ function renderAbout(){
       Нож-выкидной в 3D — модель «Flip Knife» автора <b>kianu_blenderist</b> (Sketchfab),
       лицензия CC-BY-4.0.
     </div>
+<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,150,90,.20),rgba(160,120,255,.12));border:1px solid rgba(255,150,90,.5)">
+      <b style="color:#ffcfae">Что нового в 4.73.0 · Заказчики: у каждой главы своё лицо</b><br>
+      <b>Главы «Пути» больше не строки текста.</b> У каждой теперь карточка заказчика:
+      портрет на цветной плитке, имя, сам заказ и полоса прогресса. Семь персонажей —
+      бармен с Пятой линии, хозяйка тира, курьер из порта, оценщик аукциона, заказчик
+      без имени в балаклаве, хозяин аукциона в шляпе и хранитель — у каждого свой силуэт,
+      своя палитра и своя деталь: бабочка, кепка с наушниками, капюшон, очки, шляпа.<br>
+      <b>Полоса заказчиков.</b> Над главами — все семь лиц в ряд: пройденные с галочкой,
+      текущий подсвечен, будущие притушены. Видно, сколько ещё людей ждут своей очереди,
+      не заходя в каждую главу.<br>
+      <b>Заказ «сейчас»</b> вынесен в шапку «Пути»: чей заказ ты выполняешь прямо сейчас
+      и что именно этот человек просит.<br>
+      <b>Портреты нарисованы кодом</b> — это чистый SVG внутри страницы: ни файлов,
+      ни сети, ни чужих картинок. Вес — ноль килобайт.
+    </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(180,255,214,.18),rgba(255,176,46,.10));border:1px solid rgba(140,255,190,.45)">
       <b style="color:#c9ffe0">Что нового в 4.72.1 · Шкаф музея в светлой теме</b><br>
       Выпуск 4.72.0 принёс шкаф в музей, но в TOON он нарисовался тёмной плитой
@@ -33191,11 +33206,20 @@ function hqHtmlPath(){
     try{ pr = storyProgress(c.k) || pr; }catch(e){}
     const share = pr.all ? Math.round(pr.got * 100 / pr.all) : 0;
     const state_ = share >= 100 ? 'done' : (i === done ? 'now' : '');
+    /* 4.73.0: глава — карточка заказчика, как в референсе: цветная плитка
+       с портретом слева, имя, заказ и полоса прогресса справа. Портрет свой,
+       нарисован кодом (hqPortrait), чужих артов в игре нет. */
+    const fk = HQ_FACE_OF_CHAPTER[c.k] || 'barmen';
     chap += '<div class="hq-chap ' + state_ + '">' +
-      '<div class="hq-chap-h">' + hqFace(c.who) +
-        '<b>' + (i + 1) + '. ' + escHtml(c.n) + '</b><span>' + pr.got + '/' + pr.all + '</span></div>' +
-      '<div class="hq-bar"><i style="width:' + share + '%"></i></div>' +
-      '<div class="hq-chap-d">' + escHtml(c.who || '') + ' · ' + escHtml(c.ask || '') + '</div>' +
+      '<div class="hq-chap-face">' + hqPortrait(fk) +
+        (share >= 100 ? '<i class="hq-chap-ok">' + hqIc('check') + '</i>' : '') +
+      '</div>' +
+      '<div class="hq-chap-body">' +
+        '<div class="hq-chap-h"><b>' + (i + 1) + '. ' + escHtml(c.n) + '</b><span>' + pr.got + '/' + pr.all + '</span></div>' +
+        '<div class="hq-chap-who">' + escHtml(c.who || '') + '</div>' +
+        '<div class="hq-chap-d">' + escHtml(c.ask || '') + '</div>' +
+        '<div class="hq-bar"><i style="width:' + share + '%"></i></div>' +
+      '</div>' +
     '</div>';
   });
 
@@ -33203,14 +33227,37 @@ function hqHtmlPath(){
     '<button type="button" class="hq-hint" data-dir="' + x.act + '"><span>' + hqIc(x.ic) + '</span>' +
     '<b>' + escHtml(x.t) + '</b><i>' + escHtml(x.d) + '</i></button>').join('');
 
+  /* 4.73.0: полоса заказчиков — все семь лиц сразу, как ряд оперативников
+     в референсе. Пройденные с галочкой, текущий подсвечен, будущие притушены. */
+  let strip = '';
+  chapters.forEach(function(c, i){
+    const fk = HQ_FACE_OF_CHAPTER[c.k] || 'barmen';
+    const cl = i < done ? 'done' : (i === done ? 'now' : 'lock');
+    strip += '<button type="button" class="hq-client ' + cl + '" data-hq-client="' + i + '" title="' +
+      escHtml(c.n + ' · ' + c.who) + '">' + hqPortrait(fk) + '</button>';
+  });
+
+  /* текущий заказчик крупно: чей заказ ты выполняешь прямо сейчас */
+  const cur = chapters[Math.min(done, chapters.length - 1)] || null;
+  const curFace = cur ? hqPortrait(HQ_FACE_OF_CHAPTER[cur.k] || 'barmen') : '';
+  const curBlock = cur ? (
+    '<div class="hq-hero-client">' +
+      '<div class="hq-hero-face">' + curFace + '</div>' +
+      '<div class="hq-hero-tx"><i>заказ сейчас</i><b>' + escHtml(cur.who) + '</b>' +
+        '<span>' + escHtml(cur.ask || '') + '</span></div>' +
+    '</div>') : '';
+
   return '' +
     '<div class="hq-card hq-hero">' +
       '<div class="hq-hero-top"><span class="hq-badge">РАНГ ' + (done + 1) + '</span>' +
         '<b>' + escHtml(rankName) + '</b></div>' +
+      curBlock +
       '<div class="hq-bar big"><i style="width:' + pct + '%"></i></div>' +
       '<div class="hq-hero-cap">' + done + ' из ' + total + ' глав карьеры · ' + pct + '%</div>' +
       reward +
     '</div>' +
+    '<div class="hq-sec">Заказчики</div>' +
+    '<div class="hq-clients">' + strip + '</div>' +
     '<div class="hq-sec">Лестница рангов</div>' +
     '<div class="hq-ranks">' + ranks + '</div>' +
     '<div class="hq-sec">Главы</div>' + chap +
@@ -33218,6 +33265,160 @@ function hqHtmlPath(){
 }
 
 /* ---------- вкладка «Музей» ---------- */
+/* =========================================================
+   4.73.0 · ЗАКАЗЧИКИ — свои портреты
+   Референс: карточки оперативников (цветная плитка, крупная фигура,
+   подпись внизу). Чужой арт брать нельзя — рисуем своё: плоские
+   векторные бюсты, по одному силуэту и своей палитре на персонажа.
+   Рисунок — чистый SVG внутри страницы: ни файлов, ни сети, ни canvas.
+   ========================================================= */
+const HQ_FACES = {
+  /* Бармен с Пятой линии: жилет, бабочка, зализанные волосы */
+  barmen:   {skin:'#e3b18a', skin2:'#c8936a', hair:'#231a16', acc:'#e0455f', acc2:'#8f2138', bg1:'#3a1420', bg2:'#140910',
+             hairStyle:'slick', head:'none', face:'moustache', wear:'suit', shirt:'#e8eaf0', tie:'#c8324a'},
+  /* Хозяйка тира: кепка, наушники, очки, куртка */
+  range:    {skin:'#f0c7a6', skin2:'#d3a17c', hair:'#5a3524', acc:'#f2a33c', acc2:'#9c5f13', bg1:'#3d2a10', bg2:'#150e06',
+             hairStyle:'long', head:'cap', face:'none', wear:'jacket', shirt:'#2c3442', tie:'#f2a33c'},
+  /* Курьер из порта: капюшон, гарнитура */
+  courier:  {skin:'#c08b62', skin2:'#9d6c47', hair:'#171512', acc:'#4ec9a8', acc2:'#1f7c66', bg1:'#0f3230', bg2:'#08161a',
+             hairStyle:'buzz', head:'hood', face:'stubble', wear:'hoodie', shirt:'#20303a', tie:'#4ec9a8'},
+  /* Оценщик аукциона: лысина, очки, галстук, пиджак */
+  appraiser:{skin:'#e8c3a0', skin2:'#c79c76', hair:'#6b6b70', acc:'#6aa8e8', acc2:'#2b5f96', bg1:'#16283d', bg2:'#080e16',
+             hairStyle:'bald', head:'none', face:'beard', wear:'suit', shirt:'#eef1f6', tie:'#2b5f96'},
+  /* Заказчик без имени: балаклава, никаких примет */
+  unknown:  {skin:'#3a3f4a', skin2:'#2a2e36', hair:'#2a2e36', acc:'#b06ad6', acc2:'#6a3490', bg1:'#2a1436', bg2:'#12081a',
+             hairStyle:'none', head:'balaclava', face:'none', wear:'coat', shirt:'#232833', tie:'#b06ad6'},
+  /* Хозяин аукциона: седая борода, шляпа, пальто */
+  boss:     {skin:'#dcae8b', skin2:'#b98a68', hair:'#b9bcc4', acc:'#ffb02e', acc2:'#a86a10', bg1:'#3a2a0e', bg2:'#150f05',
+             hairStyle:'short', head:'hat', face:'beard', wear:'coat', shirt:'#2a2f3a', tie:'#ffb02e'},
+  /* Хранитель аукциона: тот же, но без шляпы и в тёмном — «свой человек» */
+  keeper:   {skin:'#dcae8b', skin2:'#b98a68', hair:'#8f939c', acc:'#8fe0b0', acc2:'#2f7a55', bg1:'#122e22', bg2:'#08150f',
+             hairStyle:'slick', head:'none', face:'beard', wear:'jacket', shirt:'#1e2732', tie:'#8fe0b0'}
+};
+/* какой заказчик у главы */
+const HQ_FACE_OF_CHAPTER = {
+  pistols:'barmen', shotguns:'range', smg:'courier', rifles:'appraiser',
+  awp:'unknown', ak47:'boss', knives:'keeper'
+};
+
+function hqFaceParts(f){
+  const s = f.skin, s2 = f.skin2, hr = f.hair;
+  let out = '';
+  /* --- плечи и одежда (рисуются первыми: голова ложится сверху) --- */
+  const OL = ' stroke="#0a0c11" stroke-width="1.3"';
+  if(f.wear === 'suit'){
+    out += '<path d="M4 120 C6 98 24 86 50 86 C76 86 94 98 96 120 Z" fill="' + f.shirt + '"' + OL + '/>' +
+           '<path d="M12 120 C14 100 30 89 50 89 L38 106 L26 120 Z" fill="' + f.acc2 + '"/>' +
+           '<path d="M88 120 C86 100 70 89 50 89 L62 106 L74 120 Z" fill="' + f.acc2 + '"/>' +
+           '<path d="M50 89 L45 108 L50 116 L55 108 Z" fill="' + f.tie + '"/>';
+  } else if(f.wear === 'jacket'){
+    out += '<path d="M4 120 C6 97 24 85 50 85 C76 85 94 97 96 120 Z" fill="' + f.acc2 + '"' + OL + '/>' +
+           '<path d="M50 86 L41 120 L59 120 Z" fill="' + f.shirt + '"/>' +
+           '<path d="M50 88 L50 120" stroke="' + f.acc + '" stroke-width="2"/>' +
+           '<path d="M30 92 L22 108 L34 104 Z" fill="' + f.acc + '" opacity=".85"/>';
+  } else if(f.wear === 'hoodie'){
+    out += '<path d="M4 120 C6 97 24 85 50 85 C76 85 94 97 96 120 Z" fill="' + f.acc2 + '"' + OL + '/>' +
+           '<path d="M28 88 C34 100 66 100 72 88 C66 84 34 84 28 88 Z" fill="' + f.acc + '" opacity=".55"/>' +
+           '<path d="M44 92 L42 112 M56 92 L58 112" stroke="' + f.shirt + '" stroke-width="2.2" stroke-linecap="round"/>';
+  } else if(f.wear === 'coat'){
+    out += '<path d="M2 120 C4 95 24 84 50 84 C76 84 96 95 98 120 Z" fill="' + f.acc2 + '"' + OL + '/>' +
+           '<path d="M50 84 L40 120 L60 120 Z" fill="' + f.shirt + '"/>' +
+           '<path d="M38 90 L22 120 M62 90 L78 120" stroke="' + f.acc + '" stroke-width="1.6" opacity=".6"/>';
+  }
+  /* --- шея --- */
+  out += '<path d="M42 62 h16 v22 h-16 z" fill="' + s2 + '"/>';
+  /* --- голова --- */
+  if(f.head === 'balaclava'){
+    out += '<ellipse cx="50" cy="50" rx="20.5" ry="23.5" fill="' + s + '"' + OL + '/>' +
+           '<path d="M50 27 C36 27 29 38 29 51 C29 64 37 74 50 74 C63 74 71 64 71 51 C71 38 64 27 50 27 Z" fill="' + f.acc2 + '"/>' +
+           '<rect x="35" y="45" width="30" height="12" rx="4" fill="' + s2 + '" opacity=".55"/>' +
+           '<ellipse cx="43" cy="51" rx="3.2" ry="2" fill="#f3f6ff"/>' +
+           '<ellipse cx="57" cy="51" rx="3.2" ry="2" fill="#f3f6ff"/>';
+    return out;
+  }
+  out += '<ellipse cx="50" cy="50" rx="20.5" ry="23.5" fill="' + s + '"' + OL + '/>' +
+         '<ellipse cx="29.5" cy="53" rx="3.2" ry="4.8" fill="' + s2 + '"' + OL + '/>' +
+         '<ellipse cx="70.5" cy="53" rx="3.2" ry="4.8" fill="' + s2 + '"' + OL + '/>';
+  /* --- волосы --- */
+  if(f.hairStyle === 'slick'){
+    out += '<path d="M28 47 C28 28 38 22 51 22 C64 22 72 29 72 47 C67 37 59 32 50 32 C41 32 33 37 28 47 Z" fill="' + hr + '"/>' +
+           '<path d="M52 25 C58 26 63 29 66 33" stroke="' + s + '" stroke-width="1.1" opacity=".5" fill="none"/>';
+  } else if(f.hairStyle === 'buzz'){
+    out += '<path d="M29.5 45 C29.5 28 39 23 50 23 C61 23 70.5 28 70.5 45 C65 37 58 33.5 50 33.5 C42 33.5 35 37 29.5 45 Z" fill="' + hr + '"/>';
+  } else if(f.hairStyle === 'short'){
+    out += '<path d="M28.5 46 C28.5 27 38.5 22 50 22 C61.5 22 71.5 27 71.5 46 C66 38 58 34 50 34 C42 34 34 38 28.5 46 Z" fill="' + hr + '"/>' +
+           '<path d="M30 44 C28 50 28 56 30 60 L34 58 C32.5 54 32.5 49 33 46 Z" fill="' + hr + '" opacity=".85"/>' +
+           '<path d="M70 44 C72 50 72 56 70 60 L66 58 C67.5 54 67.5 49 67 46 Z" fill="' + hr + '" opacity=".85"/>';
+  } else if(f.hairStyle === 'long'){
+    out += '<path d="M27 46 C27 27 38 21 50 21 C62 21 73 27 73 46 L73 66 C70 56 68 46 66 41 C60 35 40 35 34 41 C32 46 30 56 27 66 Z" fill="' + hr + '"/>';
+  } else if(f.hairStyle === 'bald'){
+    out += '<path d="M31 40 C33 32 40 29 50 29 C58 29 64 31 68 35" stroke="' + hr + '" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>';
+  }
+  /* --- брови и глаза --- */
+  out += '<path d="M38 43.5 L46 42.5 M54 42.5 L62 43.5" stroke="' + hr + '" stroke-width="2" stroke-linecap="round" opacity=".85"/>' +
+         '<ellipse cx="42.5" cy="49" rx="2.7" ry="3.1" fill="#1d2027"/>' +
+         '<ellipse cx="57.5" cy="49" rx="2.7" ry="3.1" fill="#1d2027"/>' +
+         '<circle cx="43.6" cy="48" r=".9" fill="#fff" opacity=".8"/>' +
+         '<circle cx="58.6" cy="48" r=".9" fill="#fff" opacity=".8"/>' +
+         /* нос и рот */
+         '<path d="M50 51 L49 58 L52 58" stroke="' + s2 + '" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+         '<path d="M45 63.5 C48 65.5 52 65.5 55 63.5" stroke="' + s2 + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  /* --- растительность --- */
+  if(f.face === 'moustache'){
+    out += '<path d="M41 61.5 C45 59.5 55 59.5 59 61.5 C55 64.5 45 64.5 41 61.5 Z" fill="' + hr + '"/>' +
+           '<path d="M46 60.5 h8" stroke="' + hr + '" stroke-width="1.6" stroke-linecap="round"/>';
+  } else if(f.face === 'beard'){
+    out += '<path d="M30 52 C30 74 39 81 50 81 C61 81 70 74 70 52 C67 68 60 74 50 74 C40 74 33 68 30 52 Z" fill="' + hr + '" opacity=".92"/>' +
+           '<path d="M44 60 C47 59 53 59 56 60 C54 66 46 66 44 60 Z" fill="' + hr + '"/>';
+  } else if(f.face === 'stubble'){
+    out += '<path d="M32 54 C32 74 41 79 50 79 C59 79 68 74 68 54 C65 69 59 73 50 73 C41 73 35 69 32 54 Z" fill="' + hr + '" opacity=".28"/>';
+  }
+  /* --- головные уборы --- */
+  if(f.head === 'cap'){
+    out += '<path d="M28 42 C28 26 38 20 50 20 C62 20 72 26 72 42 Z" fill="' + f.acc + '"/>' +
+           '<path d="M28 41 C28 26 38 20 50 20 C56 20 61 21.5 65 24 C58 24 48 27 42 33 C36 38 32 41 28 41 Z" fill="' + f.acc2 + '" opacity=".55"/>' +
+           '<rect x="24" y="39" width="34" height="6" rx="3" fill="' + f.acc2 + '"/>' +
+           '<circle cx="50" cy="24" r="2" fill="' + f.acc2 + '"/>';
+  } else if(f.head === 'hood'){
+    out += '<path d="M22 98 C18 60 28 26 50 17 C72 26 82 60 78 98 L66 98 C70 66 66 42 50 34 C34 42 30 66 34 98 Z" fill="' + f.acc2 + '"/>' +
+           '<path d="M30 44 C32 32 39 27 50 27 C61 27 68 32 70 44 C64 37 58 34 50 34 C42 34 36 37 30 44 Z" fill="' + f.acc + '" opacity=".25"/>';
+  } else if(f.head === 'hat'){
+    out += '<rect x="31" y="12" width="38" height="18" rx="5" fill="' + f.acc2 + '"/>' +
+           '<rect x="31" y="22" width="38" height="5" fill="' + f.acc + '" opacity=".8"/>' +
+           '<rect x="17" y="28" width="66" height="7.5" rx="3.7" fill="' + f.acc2 + '"/>' +
+           '<rect x="17" y="33" width="66" height="2.5" rx="1.2" fill="#000" opacity=".25"/>';
+  }
+  /* гарнитура курьера */
+  if(f.head === 'hood'){
+    out += '<path d="M30 52 C27 55 27 60 30 62" stroke="' + f.acc + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+           '<circle cx="30" cy="63" r="2.6" fill="' + f.acc + '"/>';
+  }
+  return out;
+}
+
+/* Портрет в рамке: цветная плитка, фигура, блик. `size` — сторона плитки. */
+function hqPortrait(key, cls){
+  const f = HQ_FACES[key] || HQ_FACES.barmen;
+  const id = 'pf' + key;
+  return '<svg class="hq-port ' + (cls || '') + '" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+    '<defs>' +
+      '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + (f.bg1 || '#1a1f2b') + '"/>' +
+        '<stop offset="1" stop-color="' + (f.bg2 || '#0a0d12') + '"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="' + id + 'g" cx="50" cy="42" r="46" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0" stop-color="' + f.acc + '" stop-opacity=".34"/>' +
+        '<stop offset="1" stop-color="' + f.acc + '" stop-opacity="0"/>' +
+      '</radialGradient>' +
+    '</defs>' +
+    '<rect width="100" height="120" fill="url(#' + id + ')"/>' +
+    '<rect width="100" height="120" fill="url(#' + id + 'g)"/>' +
+    '<path d="M0 96 h100" stroke="' + f.acc + '" stroke-opacity=".18" stroke-width="1"/>' +
+    hqFaceParts(f) +
+    '<rect width="100" height="120" fill="none" stroke="' + f.acc + '" stroke-opacity=".22" stroke-width="1"/>' +
+  '</svg>';
+}
+
 /* Рамка заказчика: инициалы + устойчивый оттенок от имени.
    Предмет заказа — иконка категории главы. */
 function hqFace(who){
@@ -44309,14 +44510,58 @@ body.thm-neon .hud-thm3 button.on{ border-color:#ff2bd6 !important;
   box-shadow:0 0 0 1px rgba(var(--accent2-rgb),.4), 0 8px 18px -12px var(--accent2) }
 .hq-rank.now b{ color:#fff }
 .hq-rank i{ position:absolute; top:3px; right:5px; font-style:normal; font-size:9px; color:var(--accent2) }
-.hq-chap{ padding:9px 10px; border-radius:12px; margin-bottom:7px;
+.hq-chap{ display:grid; grid-template-columns:74px minmax(0,1fr); gap:10px; align-items:stretch;
+  padding:8px; border-radius:14px; margin-bottom:8px;
   background:rgba(var(--w-rgb),.035); border:1px solid rgba(var(--w-rgb),.07) }
-.hq-chap.now{ border-color:rgba(var(--accent-rgb),.35); background:rgba(255,138,40,.07) }
-.hq-chap.done{ opacity:.75 }
-.hq-chap-h{ display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-bottom:5px }
-.hq-chap-h b{ color:var(--ink); font-weight:800 }
-.hq-chap-h span{ color:var(--accent2); font-weight:900; font-size:10.5px }
-.hq-chap-d{ font-size:10px; color:var(--muted); margin-top:5px; line-height:1.4 }
+.hq-chap.now{ border-color:rgba(var(--accent-rgb),.42); background:rgba(255,138,40,.09);
+  box-shadow:0 0 0 1px rgba(var(--accent-rgb),.16) }
+.hq-chap.done{ opacity:.8 }
+/* 4.73.0: плитка заказчика — как карточка оперативника в референсе */
+.hq-chap-face{ position:relative; width:74px; height:96px; border-radius:11px; overflow:hidden;
+  background:#0e1219; border:1px solid rgba(var(--w-rgb),.12) }
+.hq-chap-face .hq-port{ display:block; width:100%; height:100% }
+.hq-chap-ok{ position:absolute; right:3px; top:3px; width:18px; height:18px; border-radius:99px;
+  display:flex; align-items:center; justify-content:center; background:#2fbf71; color:#07130c }
+.hq-chap-ok svg{ width:11px; height:11px; stroke-width:3 }
+.hq-chap-body{ display:flex; flex-direction:column; min-width:0; padding:2px 2px 2px 0 }
+.hq-chap-h{ display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-bottom:2px }
+.hq-chap-h b{ color:var(--ink); font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hq-chap-h span{ color:var(--accent2); font-weight:900; font-size:10.5px; flex:0 0 auto }
+.hq-chap-who{ font-size:10px; font-weight:800; color:var(--accent2); margin-bottom:3px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hq-chap-d{ font-size:10px; color:var(--muted); line-height:1.35; margin-bottom:auto;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.hq-chap .hq-bar{ margin-top:6px }
+/* 4.73.0: текущий заказчик в шапке «Пути» — портрет + заказ одной карточкой */
+.hq-hero-client{ display:grid; grid-template-columns:62px minmax(0,1fr); gap:10px; align-items:center;
+  margin:10px 0 2px; padding:8px; border-radius:12px;
+  background:rgba(0,0,0,.22); border:1px solid rgba(var(--w-rgb),.10) }
+.hq-hero-face{ width:62px; height:78px; border-radius:10px; overflow:hidden; background:#0e1219;
+  border:1px solid rgba(var(--w-rgb),.14) }
+.hq-hero-face .hq-port{ display:block; width:100%; height:100% }
+.hq-hero-tx{ min-width:0; display:flex; flex-direction:column; gap:2px }
+.hq-hero-tx i{ font-style:normal; font-size:9px; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); font-weight:800 }
+.hq-hero-tx b{ font-size:12px; color:#fff; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hq-hero-tx span{ font-size:10px; color:var(--ink2); line-height:1.35;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+body.thm-toon .hq-hero-client{ background:rgba(255,255,255,.7) !important; border:2px solid #171021 !important }
+body.thm-toon .hq-hero-face{ border:2px solid #171021 }
+/* 4.73.0: полоса заказчиков — плитки-портреты в ряд с прокруткой */
+.hq-clients{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px;
+  scrollbar-width:none; -webkit-overflow-scrolling:touch }
+.hq-clients::-webkit-scrollbar{ display:none }
+.hq-client{ position:relative; flex:0 0 auto; width:58px; height:72px; padding:0; cursor:pointer;
+  border-radius:11px; overflow:hidden; border:1px solid rgba(var(--w-rgb),.14);
+  background:#0e1219; -webkit-tap-highlight-color:transparent;
+  transition:transform .16s ease, border-color .16s ease, opacity .16s ease }
+.hq-client .hq-port{ display:block; width:100%; height:100% }
+.hq-client.now{ border-color:var(--accent2); box-shadow:0 0 0 2px rgba(var(--accent2-rgb),.45), 0 6px 14px -10px var(--accent2) }
+.hq-client.lock{ opacity:.42 }
+.hq-client.done{ opacity:.9 }
+.hq-client.done::after{ content:''; position:absolute; right:3px; top:3px; width:14px; height:14px;
+  border-radius:99px; background:#2fbf71;
+  box-shadow:inset 0 0 0 2px #07130c }
+.hq-client:active{ transform:scale(.96) }
 
 .hq-hint{ display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; cursor:pointer;
   padding:9px 10px; border-radius:12px; margin-bottom:6px; font:inherit;
@@ -44482,6 +44727,10 @@ body.thm-toon .hq-card, body.thm-toon .hq-hall, body.thm-toon .hq-chap,
 body.thm-toon .hq-chal, body.thm-toon .hq-medal, body.thm-toon .hq-rank{
   background:#fff !important; border:2px solid #171021 !important; box-shadow:0 3px 0 rgba(23,16,33,.2) !important }
 body.thm-toon .hq-hero{ background:#fff8e8 !important }
+body.thm-toon .hq-chap-face{ border:2px solid #171021; border-radius:11px }
+body.thm-toon .hq-client{ border:2px solid #171021 }
+body.thm-toon .hq-client.lock{ opacity:.5 }
+body.thm-toon .hq-chap{ border:2px solid #171021 !important }
 /* 4.72.1: шкаф музея в TOON — светлый корпус с толстой обводкой, иначе на бумаге
    висела чёрная плита посреди белого Штаба */
 body.thm-toon .hq-cabinet{ background:linear-gradient(180deg,#fff6e2,#ffe9c2) !important;
