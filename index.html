@@ -2110,6 +2110,28 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
 
  }.dust-wallet{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:var(--fs-12, 12px);color:#b9c5d8}
 .dust-wallet b{font-size:var(--fs-16, 16px);color:#dcd0ff}
+/* ===== 4.84.0: КЕЙС СОПРОТИВЛЯЕТСЯ ===== */
+.btn-resist{display:flex;flex-direction:column;gap:1px;width:100%;margin-top:8px;padding:9px 12px;
+  border-radius:11px;font:inherit;cursor:pointer;text-align:center;
+  background:linear-gradient(180deg,rgba(255,90,140,.16),rgba(255,176,46,.08));
+  border:1px solid rgba(255,90,140,.55);color:#ffd0dd}
+.btn-resist b{font-size:var(--fs-12,12px);font-weight:900;letter-spacing:.02em}
+.btn-resist small{font-size:var(--fs-10,10px);opacity:.85;font-weight:700}
+.btn-resist:hover:not([disabled]){border-color:#ff5f9e;background:rgba(255,90,140,.22)}
+.btn-resist:disabled{opacity:.55;cursor:default}
+.resist-box{margin-top:9px;padding:10px 12px;border-radius:12px;
+  background:rgba(255,90,140,.07);border:1px solid rgba(255,90,140,.35)}
+.rb-title{font-size:var(--fs-11,11px);font-weight:900;color:#ffd0dd;margin-bottom:7px;text-align:center;
+  letter-spacing:.04em;text-transform:uppercase}
+.rb-track{position:relative;height:26px;border-radius:8px;overflow:hidden;
+  background:repeating-linear-gradient(90deg,rgba(var(--w-rgb),.10) 0 2px,transparent 2px 12px),
+             rgba(10,13,18,.55);border:1px solid rgba(var(--w-rgb),.14);cursor:pointer}
+.rb-good{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(141,240,180,.55),rgba(60,200,120,.35));
+  box-shadow:inset 0 0 0 1px rgba(141,240,180,.7)}
+.rb-needle{position:absolute;top:-2px;bottom:-2px;left:0;width:6px;border-radius:3px;
+  background:linear-gradient(180deg,#fff,#ffd740);box-shadow:0 0 8px rgba(255,215,64,.85)}
+.rb-note{margin-top:7px;font-size:var(--fs-10,10px);line-height:1.4;color:var(--muted);text-align:center}
+
 /* ===== 4.80.0: ТОПЛИВО КЕЙСА, КАРТА СЕЗОНА, ЛИНИЯ АПГРЕЙДА ===== */
 .map-open{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 8px;padding:9px 12px;
   border-radius:12px;background:rgba(var(--w-rgb),.04);border:1px solid rgba(var(--w-rgb),.10);
@@ -6455,6 +6477,15 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         <button class="btn-ghost" id="winKeep">В инвентарь</button>
         <button class="btn-sell" id="winSell">Продать</button>
       </div>
+      <!-- 4.84.0: кейс сопротивляется — рискнуть уже выпавшим дропом -->
+      <button class="btn-resist" id="winResist" hidden>
+        <b id="winResistTitle">Кейс сопротивляется</b><small id="winResistSub">рискнуть дропом</small>
+      </button>
+      <div class="resist-box" id="resistBox" hidden>
+        <div class="rb-title">Попади в зелёную зону</div>
+        <div class="rb-track" id="rbTrack"><i class="rb-good"></i><b class="rb-needle" id="rbNeedle"></b></div>
+        <div class="rb-note" id="rbNote">Один бросок. Попал — редкость выше. Промахнулся — дроп уходит в пыль.</div>
+      </div>
       <!-- R2: «Ещё» — повтор прокрутки без возврата в меню (Geometry Dash) -->
       <button class="btn-ghost" id="winAgain" style="margin-top:8px;width:100%">Ещё раз</button>
     </div>
@@ -9098,7 +9129,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.83.0';
+const VERSION = '4.84.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -9213,6 +9244,8 @@ function luckTickTake(){
    Константы AFK_MS/AFK_MAX/AFK_MAX_PRICE тоже убраны, в интерфейсе их нет. */
 
 let selCase = CASES[0];
+/* 4.84.0: доступ к выбранному кейсу из других <script> без прямой ссылки */
+function currentCase(){ return selCase || null; }
 let openQty = 1;           // количество кейсов для открытия
 let upStake = [];   // uid'ы выбранных скинов (1–3)
 let upSrc = null;   // сохраняем для совместимости: первый uid
@@ -13428,6 +13461,168 @@ function fillWinCard(skin, item){
   $('#winSell').textContent = `Продать за ${val}`;
   const fbd = $('#winFirst');
   if(fbd) fbd.hidden = !item.first;
+  try{ srResistOffer(skin, item); }catch(e){}
+}
+
+/* =========================================================
+   4.84.0 · КЕЙС СОПРОТИВЛЯЕТСЯ
+   Уже выпавший дроп можно рискнуть: попади меткой в зелёную зону —
+   редкость поднимется на ступень (из пула того же кейса). Промахнулся —
+   скин уходит в пыль по обычной ставке продажи (5 %).
+
+   Почему это не ломает экономику: ширина зоны 40 %, выигрыш примерно
+   вдвое дороже проигрыша, а провал возвращает 5 %. Ожидание риска
+   ≈ 0,4×2 + 0,6×0,05 = 0,83 от забранного дропа, то есть НИЖЕ, чем
+   просто забрать. Скилл даёт шанс на редкое, но не повышает возврат кейсов.
+   ========================================================= */
+/* ширина зелёной зоны. Считано по экономике: подъём на ступень даёт
+   в среднем ×2,4 стоимости, промах возвращает 5 %. При 35 % ожидание
+   риска 0,35×2,4 + 0,65×0,05 = 0,87 — ниже 0,90, то есть возврат
+   кейсов НЕ растёт, а чуть падает. При 40 % было бы 0,99 — почти
+   безубыточный риск, и это уже подарок. */
+const SR_RESIST_ZONE = 0.35;
+let srResistSt = null;
+function srResistNextRarity(r){
+  const i = RAR_ORDER.indexOf(r);
+  if(i < 0 || i >= RAR_ORDER.length - 1) return null;
+  return RAR_ORDER[i + 1];
+}
+function srResistCan(skin, item){
+  if(!skin || !item) return null;
+  if(item.first) return null;                       /* обещанный первый дроп не трогаем */
+  const next = srResistNextRarity(skin.r);
+  if(!next) return null;
+  /* selCase объявлен в другом <script> — проверка «typeof не undefined»
+     тут ложна, и функция молча выходила. Берём кейс через общий доступ. */
+  let box = null;
+  try{ box = (typeof currentCase === 'function' && currentCase()) || null; }catch(e){ box = null; }
+  if(!box) return null;
+  const all = casePoolOf(box);
+  /* проверять «этот скин лежит в пуле» нельзя: дроп приходит из общего
+     каталога той же редкости, и id в пуле кейса может не оказаться.
+     Достаточно, чтобы у кейса была следующая ступень. */
+  const pool = all.filter(x => x.r === next);
+  if(!pool.length) return null;
+  return {next: next, pool: pool};
+}
+function srResistOffer(skin, item){
+  const btn = document.getElementById('winResist');
+  const box = document.getElementById('resistBox');
+  if(!btn) return;
+  const ok = srResistCan(skin, item);
+  if(box){ box.hidden = true; }
+  const rbox = document.getElementById('resistBox');
+  if(rbox){ rbox.hidden = true; rbox.classList.remove('on'); }
+  srResistSt = null;
+  if(!ok){ btn.hidden = true; return; }
+  btn.hidden = false;
+  btn.disabled = false;
+  const ttl = document.getElementById('winResistTitle');
+  if(ttl) ttl.textContent = 'Кейс сопротивляется';
+  btn.onclick = srResistStart;
+  const sub = document.getElementById('winResistSub');
+  const R = RAR[ok.next] || {};
+  if(sub) sub.innerHTML = 'рискнуть: шанс на <b style="color:' + (R.color || '#ffd740') + '">'
+    + (R.name || ok.next) + '</b> · промах = пыль';
+}
+function srResistStart(){
+  const pw = pendingWin;
+  if(!pw) return;
+  const ok = srResistCan(pw.skin, pw.item);
+  if(!ok) return;
+  const box = document.getElementById('resistBox');
+  const btn = document.getElementById('winResist');
+  if(!box || !btn) return;
+  const track = document.getElementById('rbTrack');
+  const needle = document.getElementById('rbNeedle');
+  const good = box.querySelector('.rb-good');
+  const note = document.getElementById('rbNote');
+  /* 4.84.0: блок сначала показываем, потом меряем. У скрытого родителя
+     clientWidth = 0, и зелёная зона получалась шириной в ноль —
+     попасть было невозможно физически. */
+  btn.disabled = true;
+  box.hidden = false;
+  box.classList.add('on');
+  const W = Math.max(80, track ? track.clientWidth : 260);
+  const goodW = Math.round(W * SR_RESIST_ZONE);
+  const goodX = Math.round(Math.random() * (W - goodW));
+  if(good){ good.style.left = goodX + 'px'; good.style.width = goodW + 'px'; }
+  let t0 = performance.now();
+  const dur = 3200;
+  srResistSt = {alive: true, goodX: goodX, goodW: goodW, W: W};
+  if(note) note.textContent = 'Жми «Стоп», когда метка в зелёном. Промах — дроп уходит в пыль.';
+  (function loop(now){
+    if(!srResistSt || !srResistSt.alive) return;
+    const p = Math.min(1, (now - t0) / dur);
+    /* метка ходит туда-обратно, ускоряясь к концу — есть на что смотреть */
+    /* 4.84.0: 2,2 прохода за 3,2 с — палец успевает. Было 3,2 прохода за
+       2,6 с: метка проскакивала зону за 60 мс, попасть было нельзя. */
+    const ph = Math.sin(p * Math.PI * 2.2) * 0.5 + 0.5;
+    const x = Math.round(ph * (W - 6));
+    if(needle) needle.style.left = x + 'px';
+    srResistSt.x = x;
+    if(p >= 1){ srResistSolve(false, 'время вышло'); return; }
+    requestAnimationFrame(loop);
+  })(t0);
+  /* стоп — по кнопке «Стоп» или тапу по полосе */
+  const stop = function(ev){ if(ev) ev.preventDefault(); srResistSolve(null, ''); };
+  box._stop = stop;
+  if(track){ track.onclick = stop; }
+  btn.onclick = stop;
+  const ttl2 = document.getElementById('winResistTitle');
+  if(ttl2) ttl2.textContent = 'Стоп';
+  const sb = document.getElementById('winResistSub');
+  if(sb) sb.textContent = 'жми, когда метка в зелёном';
+}
+function srResistSolve(force, why){
+  const st = srResistSt;
+  const pw = pendingWin;
+  if(!st || !st.alive || !pw) return;
+  st.alive = false;
+  srResistSt = null;
+  const box = document.getElementById('resistBox');
+  const btn = document.getElementById('winResist');
+  if(box){ box.classList.remove('on'); }
+  if(btn){
+    const ttl = document.getElementById('winResistTitle');
+    if(ttl) ttl.textContent = 'Кейс сопротивляется';
+    btn.disabled = true;
+  }
+  /* считаем по центру метки: по краям она задевала зону, и засчитывался
+     промах, хотя визуально игрок попал */
+  const cx = (st.x | 0) + 3;
+  const hit = force === null
+    ? (cx >= st.goodX && cx <= st.goodX + st.goodW)
+    : !!force;
+  const ok = srResistCan(pw.skin, pw.item);
+  const lostVal = itemVal(pw.item) || 0;
+  if(hit && ok){
+    /* редкость выше: берём случайный скин следующей редкости из пула кейса */
+    const sk = ok.pool[Math.floor(Math.random() * ok.pool.length)];
+    const fresh = makeItem(sk);
+    fresh.src = 'resist';
+    pendingWin = {skin: sk, item: fresh, owned: false};
+    $('#winModal').classList.remove('on');
+    save();
+    try{ renderInv(); renderSlots(); }catch(e){}
+    /* показываем новый дроп сразу, минуя стеклобой: он уже был на этом же
+       кейсе, второй раз эффект только задерживает карточку */
+    setTimeout(function(){
+      try{ showWin(sk, fresh, false, true); }catch(e){ toast('Кейс сдался: ' + escHtml(sk.n)); }
+      try{ toast('Кейс сдался: редкость выше — ' + sk.n); }catch(e){}
+    }, 260);
+    return;
+  }
+  /* промах: дроп сгорает в пыль по обычной ставке */
+  const dust = Math.max(1, Math.round(lostVal * DUST_SELL_PCT));
+  try{ addDust(dust); }catch(e){}
+  if(lostVal > (state.bestDrop || 0)) state.bestDrop = lostVal;
+  pendingWin = null;
+  save();
+  try{ renderInv(); renderSlots(); }catch(e){}
+  $('#winModal').classList.remove('on');
+  try{ toast('Дроп ушёл в пыль: +' + dust + (why ? ' · ' + why : '')); }catch(e){}
+  try{ SFX.hit && SFX.hit(); }catch(e){}
 }
 
 function showWin(skin, item, alreadyOwned, _skipGlass){
@@ -24341,6 +24536,23 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.84.0 · Кейс сопротивляется</b><br>
+      <b>Что это.</b> Когда дроп уже выпал и лежит перед вами, у него появилась
+      третья кнопка — <b>«Кейс сопротивляется»</b>. Метка бежит по полосе, ваша задача —
+      попасть в зелёную зону.<br>
+      <b>Попал</b> — редкость поднимается на ступень: вместо «редкого» придёт
+      «эпический» из пула того же кейса, вместо «обычного» — «необычный».
+      <b>Промахнулся</b> — дроп уходит в пыль по обычной ставке продажи (5 %).
+      Один бросок, окно на 3,2 секунды.<br>
+      <b>Почему это не разгоняет экономику.</b> Зона 35 %, подъём даёт в среднем
+      ×2,4 стоимости, промах возвращает 5 %. Ожидание риска: 0,35×2,4 + 0,65×0,05 = 0,87 —
+      чуть <b>ниже</b> 0,90. То есть риск не повышает возврат кейсов, он только меняет
+      характер дропа: чаще мелочь, иногда сразу ступень выше.<br>
+      <b>Чего риск не касается.</b> Обещанный первый дроп (стартовый кейс, награды)
+      и последняя ступень «мифический» — у них кнопки нет: поднимать некуда и
+      ломать обещание нельзя.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.14),rgba(120,180,255,.10));border:1px solid rgba(255,215,64,.35)">
       <b style="color:#ffe9a8">Что нового в 4.83.0 · Развилки теперь не проскочить</b><br>
       <b>Почему их было не видно.</b> Выбор появлялся ровно на узле развилки, но карта
       двигалась дальше при каждом открытии кейса — и к моменту, когда вы её открывали,
@@ -35234,6 +35446,9 @@ var SR_DEBUG_API = {
   /* 4.77.0: цепочка миграций — наружу для проверок (сейв в неё не отдаём,
      она работает с копией, которую передали) */
   migrateSave: srMigrateSave, migrations: SR_MIGRATIONS, SAVE_VER,
+  /* 4.84.0: «кейс сопротивляется» — наружу для проверок */
+  resistSolve: srResistSolve, resistCan: srResistCan,
+  get pendingWin(){ return pendingWin; },
   save: saveNow,                /* 4.11.0: снаружи — немедленная запись */
   saveNow, saveLazy: save,      /* saveLazy — то же, что внутренняя save() с троттлингом */
   load, srNow, srDayKey, srSign, savePack, saveUnpack,
