@@ -2146,10 +2146,19 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
 .srm-sub{font-size:var(--fs-11,11px);color:var(--muted);line-height:1.45;margin-bottom:10px}
 .srm-head{font-size:var(--fs-11,11px);color:var(--t-m4);margin-bottom:8px}
 .srm-head b{color:var(--money)}
-.srm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px;margin-bottom:10px}
+.srm-scroll{max-height:52vh;overflow:auto;padding-right:2px;margin-bottom:8px;overscroll-behavior:contain}
+.srm-region{position:relative;border-radius:12px;overflow:hidden;margin-bottom:8px;
+  border:1px solid rgba(var(--w-rgb),.08);background:#0a0d12}
+.srm-region.cur{border-color:rgba(255,176,46,.55);box-shadow:0 0 0 1px rgba(255,176,46,.18)}
+.srm-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.srm-region-h{position:relative;display:flex;align-items:baseline;gap:6px;padding:7px 10px 0}
+.srm-region-h b{font-size:var(--fs-11,11px);font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#e8ecf2}
+.srm-region-h span{font-size:var(--fs-10,10px);color:#8d9ab2;margin-left:auto}
+.srm-grid{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:6px 8px 8px}
 .srm-c{position:relative;display:flex;align-items:center;justify-content:center;
-  aspect-ratio:1;border-radius:11px;background:rgba(var(--w-rgb),.04);
-  border:1px solid rgba(var(--w-rgb),.10);font-size:var(--fs-11,11px);font-weight:800;color:var(--t-m5)}
+  aspect-ratio:1;border-radius:9px;background:rgba(10,13,18,.55);
+  border:1px solid rgba(var(--w-rgb),.14);font-size:var(--fs-10,10px);font-weight:800;color:#8d9ab2;
+  backdrop-filter:blur(1px)}
 .srm-c.done{background:rgba(141,240,180,.10);border-color:rgba(141,240,180,.45);color:#8df0b4}
 .srm-c.cur{background:rgba(255,176,46,.16);border-color:rgba(255,176,46,.75);color:var(--money);
   box-shadow:0 0 0 2px rgba(255,176,46,.18)}
@@ -9069,7 +9078,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.80.0';
+const VERSION = '4.81.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12597,9 +12606,61 @@ function srFuelSpend(){
    (7, 15) игрок выбирает, чем платить внимание: скидкой или шансом.
    Награды на 12 и 20 — пыль. Выбор — не деньги, а темп: бафф живёт 3 открытия.
    ========================================================= */
-const SR_MAP_LEN = 24;
-const SR_MAP_FORK = [7, 15];
-const SR_MAP_REWARD = {12: 30, 20: 45};
+/* 4.81.0: карта стала длинной. Двадцать четыре узла — это неделя игры,
+   дальше смотреть некуда. Шестьдесят узлов и шесть районов по десять:
+   маршрут на месяц, и у каждого участка своё имя, цвет и своя сцена. */
+const SR_MAP_LEN = 60;
+const SR_MAP_FORK = [13, 27, 41, 53];
+const SR_MAP_REWARD = {10:20, 20:25, 30:30, 40:35, 50:45, 60:80};
+const SR_MAP_REGIONS = [
+  {n:'Пыль II',  c:'#ffb02e', sky:'#241c15'},
+  {n:'Починки',  c:'#22e6ff', sky:'#152028'},
+  {n:'Военбаза', c:'#8df0b4', sky:'#16241c'},
+  {n:'Школа',    c:'#ff5f9e', sky:'#241520'},
+  {n:'Порт',     c:'#7fb4ff', sky:'#141c2b'},
+  {n:'Терминал', c:'#d9a6ff', sky:'#1e1526'}
+];
+function srMapRegion(i){
+  /* узел 1..60 → район 0..5 */
+  return Math.min(5, Math.floor((Math.max(1, i) - 1) / 10));
+}
+/* Сцена района: рисуем кодом, без внешних файлов и без лицензий.
+   Пустой картинки быть не может по построению — фигуры считаются
+   от номера района и номера узла. */
+function srMapScene(ri){
+  const R = SR_MAP_REGIONS[ri] || SR_MAP_REGIONS[0];
+  /* горизонт: три слоя холмов разной высоты */
+  let hills = '';
+  for(let layer = 0; layer < 3; layer++){
+    const base = 74 + layer * 9, amp = 16 - layer * 4, op = 0.10 + layer * 0.06;
+    let d = 'M0 ' + base;
+    for(let x = 0; x <= 120; x += 12){
+      const y = base - Math.abs(Math.sin((x + ri * 17 + layer * 31) / 26)) * amp;
+      d += ' L' + x + ' ' + y.toFixed(1);
+    }
+    d += ' L120 100 L0 100 Z';
+    hills += '<path d="' + d + '" fill="' + R.c + '" opacity="' + op.toFixed(2) + '"/>';
+  }
+  /* деревья/обломки: детерминированно от района */
+  let props = '';
+  for(let i = 0; i < 7; i++){
+    const x = 6 + ((ri * 13 + i * 17) % 106);
+    const y = 62 + ((ri * 7 + i * 11) % 20);
+    const h = 5 + ((i * 3 + ri) % 5);
+    props += i % 2
+      ? '<path d="M' + x + ' ' + y + ' l' + (h * 0.5) + ' -' + (h * 1.6) + ' l' + (h * 0.5) + ' ' + (h * 1.6) + ' Z" fill="' + R.c + '" opacity="0.22"/>'
+      : '<rect x="' + x + '" y="' + (y - h) + '" width="' + (h * 0.55).toFixed(1) + '" height="' + h + '" rx="1" fill="' + R.c + '" opacity="0.18"/>';
+  }
+  return '<svg class="srm-scene" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><linearGradient id="srmg' + ri + '" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="' + R.sky + '"/><stop offset="1" stop-color="#0a0d12"/>' +
+    '</linearGradient></defs>' +
+    '<rect width="120" height="100" fill="url(#srmg' + ri + ')"/>' +
+    hills +
+    '<path d="M-2 100 Q30 78 60 86 T122 74" fill="none" stroke="' + R.c + '" stroke-opacity="0.30" stroke-width="1.6" stroke-dasharray="3 3"/>' +
+    props +
+    '</svg>';
+}
 const SR_MAP_BUFF = {
   cheap: {n: 'Дешёвая тропа', d: '−10 % к цене кейса, 3 открытия', k: 0.9},
   rare:  {n: 'Редкая тропа',  d: 'верхние редкости +50 % веса, 3 открытия', k: 1}
@@ -12727,26 +12788,34 @@ function srMapRender(){
   const box = document.getElementById('srMapBody');
   if(!box) return;
   const m = srMapState();
-  let cells = '';
-  for(let i = 1; i <= SR_MAP_LEN; i++){
-    const done = i <= m.n;
-    const fork = SR_MAP_FORK.indexOf(i) >= 0;
-    const rew = !!SR_MAP_REWARD[i];
-    const cur = i === m.n;
-    /* ломаная линия: ряды по 4, чётные идут слева направо, нечётные — обратно */
-    const row = Math.floor((i - 1) / 4), col = (i - 1) % 4;
-    const c = row % 2 ? 3 - col : col;
-    cells += '<div class="srm-c' + (done ? ' done' : '') + (cur ? ' cur' : '') +
-      (fork ? ' fork' : '') + (rew ? ' rew' : '') + '" style="grid-row:' + (row + 1) +
-      ';grid-column:' + (c + 1) + '">' +
-      '<span>' + (rew ? '✨' : fork ? '🔀' : i) + '</span></div>';
+  const COL = 6;
+  /* сцены районов: по одной на каждые десять узлов */
+  let html = '';
+  for(let r = 0; r < SR_MAP_REGIONS.length; r++){
+    const from = r * 10 + 1, to = Math.min(SR_MAP_LEN, from + 9);
+    const cur = m.n >= from - 1 && m.n <= to;
+    html += '<div class="srm-region' + (cur ? ' cur' : '') + '">' +
+      srMapScene(r) +
+      '<div class="srm-region-h"><b>' + SR_MAP_REGIONS[r].n + '</b>' +
+      '<span>узлы ' + from + '–' + to + '</span></div>' +
+      '<div class="srm-grid">';
+    for(let i = from; i <= to; i++){
+      const done = i <= m.n;
+      const fork = SR_MAP_FORK.indexOf(i) >= 0;
+      const rew = !!SR_MAP_REWARD[i];
+      const isCur = i === m.n;
+      html += '<div class="srm-c' + (done ? ' done' : '') + (isCur ? ' cur' : '') +
+        (fork ? ' fork' : '') + (rew ? ' rew' : '') + '">' +
+        '<span>' + (rew ? '✨' : fork ? '🔀' : i) + '</span></div>';
+    }
+    html += '</div></div>';
   }
   const buffLine = m.buff
     ? 'Сейчас: <b>' + (SR_MAP_BUFF[m.buff.k] || {}).n + '</b> — ещё ' + (m.buff.n | 0) + ' открытий'
     : 'Баффа нет: развитие даёт выбор на развилках';
   box.innerHTML =
     '<div class="srm-head">Пройдено <b>' + m.n + ' из ' + SR_MAP_LEN + '</b> · одно открытие = один узел</div>' +
-    '<div class="srm-grid">' + cells + '</div>' +
+    '<div class="srm-scroll">' + html + '</div>' +
     '<div class="srm-buff">' + buffLine + '</div>' +
     (srMapNeedPick()
       ? '<div class="srm-pick"><b>Развилка. Выберите, как идти дальше:</b>' +
@@ -12755,7 +12824,13 @@ function srMapRender(){
       : '');
   box.querySelectorAll('[data-srm]').forEach(b =>
     b.addEventListener('click', () => srMapChoose(b.dataset.srm)));
+  /* текущий узел держим в поле зрения */
+  try{
+    const c = box.querySelector('.srm-region.cur') || box.querySelector('.srm-c.cur');
+    if(c) c.scrollIntoView({block:'center'});
+  }catch(e){}
 }
+
 function srMapOpen(){
   const el = document.getElementById('srMapModal');
   if(!el) return;
@@ -24203,6 +24278,18 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.81.0 · Карта сезона стала маршрутом</b><br>
+      <b>Было двадцать четыре узла — стало шестьдесят.</b> Двадцать четыре кончались
+      за неделю, и смотреть на карту становилось незачем. Теперь шесть районов по
+      десять узлов: Пыль, Починки, Военбаза, Школа, Порт, Терминал. Маршрут на месяц.<br>
+      <b>У каждого района своя сцена.</b> Не заливка, а нарисованный кодом пейзаж:
+      три слоя холмов, дорога, силуэты деревьев и обломков. Рисуется из номера района,
+      поэтому одинаковый у всех и не тянет ни одного файла из сети.<br>
+      <b>Развилки чаще.</b> Четыре штуки на маршрут (узлы 13, 27, 41, 53): дешёвая
+      тропа или редкая. Наградные узлы с пылью стоят каждые десять шагов, на финише —
+      восемьдесят пыли.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.14),rgba(120,180,255,.10));border:1px solid rgba(255,215,64,.35)">
       <b style="color:#ffe9a8">Что нового в 4.80.0 · Кейс, который вы собираете сами</b><br>
       <b>Топливо.</b> Под выбором кейса появился блок «Сборка». В кейс можно подкинуть
       дубли и пыль — они сгорают, зато верхние редкости получают до +80 % веса.
