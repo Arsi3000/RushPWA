@@ -2116,6 +2116,11 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
   color:var(--t-i4);font:inherit;font-size:var(--fs-12,12px);font-weight:700;cursor:pointer;text-align:left}
 .map-open b{margin-left:auto;color:var(--money);font-weight:900}
 .map-open:hover{border-color:rgba(255,176,46,.45);background:rgba(var(--w-rgb),.07)}
+.map-open.need{border-color:rgba(255,176,46,.85);background:rgba(255,176,46,.14);
+  animation:srmNeed 1.6s ease-in-out infinite}
+.map-open.need b{color:#ffd740}
+@keyframes srmNeed{0%,100%{box-shadow:0 0 0 0 rgba(255,176,46,.0)}50%{box-shadow:0 0 0 3px rgba(255,176,46,.28)}}
+@media(prefers-reduced-motion:reduce){.map-open.need{animation:none}}
 
 .fuel-box{margin:0 0 10px;padding:10px 12px;border-radius:12px;
   background:rgba(var(--w-rgb),.03);border:1px dashed rgba(var(--w-rgb),.12)}
@@ -2166,7 +2171,15 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
   aspect-ratio:1;border-radius:9px;background:rgba(10,13,18,.55);
   border:1px solid rgba(var(--w-rgb),.14);font-size:var(--fs-10,10px);font-weight:800;color:#8d9ab2;
   backdrop-filter:blur(1px)}
-.srm-c.done{background:rgba(141,240,180,.10);border-color:rgba(141,240,180,.45);color:#8df0b4}
+.srm-c.done{background:rgba(141,240,180,.10);border-color:rgba(141,240,180,.45);color:#8df0b4;overflow:hidden}
+/* 4.83.0: внутри открытого узла — кусок пейзажа района */
+.srm-thumb{position:absolute;inset:0;background-size:260% auto;background-repeat:no-repeat;
+  opacity:.85;filter:saturate(.9) brightness(.72)}
+.srm-c.done .srm-n{position:relative;z-index:2;font-size:var(--fs-10,10px);font-weight:900;
+  color:#eaf5ee;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.srm-c.done .srm-bd{position:absolute;top:1px;right:2px;z-index:2;font-style:normal;font-size:9px;line-height:1}
+.srm-c.done::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  border-radius:8px;box-shadow:inset 0 0 0 1px rgba(141,240,180,.55)}
 .srm-c.cur{background:rgba(255,176,46,.16);border-color:rgba(255,176,46,.75);color:var(--money);
   box-shadow:0 0 0 2px rgba(255,176,46,.18)}
 .srm-c.fork span{font-size:14px}
@@ -9085,7 +9098,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.82.0';
+const VERSION = '4.83.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12116,6 +12129,7 @@ function renderCases(){
     if(mn){ const m = srMapState(); mn.textContent = m.n + ' / ' + SR_MAP_LEN; }
     const mb = document.getElementById('mapOpen');
     if(mb && !mb.__wired){ mb.__wired = 1; mb.addEventListener('click', srMapOpen); }
+    try{ srMapMarkNeed(srMapNeedPick()); }catch(e){}
   }catch(e){}
   renderBestDrop();
   renderDropStats();
@@ -12708,7 +12722,12 @@ function srMapBuffUse(){
 }
 function srMapAdvance(qty){
   const m = srMapState();
+  let stopped = false;
   for(let i = 0; i < (qty || 1); i++){
+    /* 4.83.0: на развилке стоим. Раньше выбор просто проскакивал:
+       игрок открывал карту уже ЗА ней и никаких кнопок не видел —
+       отсюда «развилок как будто нет». */
+    if(srMapNeedPick()){ stopped = true; break; }
     srMapBuffUse();
     if(m.n >= SR_MAP_LEN){ m.done = 1; break; }
     m.n += 1;
@@ -12716,11 +12735,26 @@ function srMapAdvance(qty){
     if(rw){
       try{ addDust(rw); toast('Карта: узел ' + m.n + ' — +' + rw + ' пыли'); }catch(e){}
     }
-    if(SR_MAP_FORK.indexOf(m.n) >= 0) m.pick = '';   /* снова нужен выбор */
+    if(SR_MAP_FORK.indexOf(m.n) >= 0 && !m.pick){ stopped = true; break; }
   }
   if(m.n > (m.best | 0)) m.best = m.n;
   save();
   try{ srMapRender(); }catch(e){}
+  if(stopped && srMapNeedPick()){
+    try{ toast('Развилка на карте: выберите путь — он влияет на три открытия'); }catch(e){}
+    try{ srMapMarkNeed(true); }catch(e){}
+  }
+}
+/* кнопка карты мигает, пока выбор не сделан */
+function srMapMarkNeed(on){
+  const b = document.getElementById('mapOpen');
+  if(!b) return;
+  b.classList.toggle('need', !!on);
+  const n = document.getElementById('mapOpenN');
+  if(n){
+    const m = srMapState();
+    n.textContent = on ? 'нужен выбор' : (m.n + ' / ' + SR_MAP_LEN);
+  }
 }
 function srMapNeedPick(){
   const m = srMapState();
@@ -12731,6 +12765,7 @@ function srMapChoose(k){
   if(!SR_MAP_BUFF[k]) return;
   m.pick = k;
   m.buff = {k: k, n: 3};
+  try{ srMapMarkNeed(false); }catch(e){}
   save();
   try{ SFX.bonus && SFX.bonus(); }catch(e){}
   toast(SR_MAP_BUFF[k].n + ': ' + SR_MAP_BUFF[k].d);
@@ -12820,9 +12855,21 @@ function srMapRender(){
       const fork = SR_MAP_FORK.indexOf(i) >= 0;
       const rew = !!SR_MAP_REWARD[i];
       const isCur = i === m.n;
+      /* 4.83.0: открытый узел больше не пустая рамка с цифрой — внутри
+         виден кусок пейзажа своего района. Номер остаётся мелкой подписью:
+         без него не понять, где ты на маршруте. */
+      const R0 = SR_MAP_REGIONS[srMapRegion(i)] || SR_MAP_REGIONS[0];
+      const pos = 'background-position:' + (14 + (i * 37) % 72) + '% ' + (30 + (i * 23) % 55) + '%';
+      const thumb = done
+        ? '<span class="srm-thumb" style="background-image:url(\'' + SR_MAP_ART_BASE + R0.art + '.webp?v=' + SR_MAP_ART_V + '\');' + pos + '"></span>'
+        : '';
+      const badge = rew ? '✨' : (fork ? (done && m.pick ? (m.pick === 'cheap' ? '🧭' : '🎯') : '🔀') : '');
       html += '<div class="srm-c' + (done ? ' done' : '') + (isCur ? ' cur' : '') +
         (fork ? ' fork' : '') + (rew ? ' rew' : '') + '">' +
-        '<span>' + (rew ? '✨' : fork ? '🔀' : i) + '</span></div>';
+        thumb +
+        (done ? '<b class="srm-n">' + i + '</b>' : '<span>' + (rew ? '✨' : fork ? '🔀' : i) + '</span>') +
+        (done && badge ? '<i class="srm-bd">' + badge + '</i>' : '') +
+        '</div>';
     }
     html += '</div></div>';
   }
@@ -24294,6 +24341,17 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.83.0 · Развилки теперь не проскочить</b><br>
+      <b>Почему их было не видно.</b> Выбор появлялся ровно на узле развилки, но карта
+      двигалась дальше при каждом открытии кейса — и к моменту, когда вы её открывали,
+      развилка оставалась позади. Теперь маршрут <b>стоит на развилке</b>, пока вы не
+      выберете, а кнопка «Карта сезона» мигает и пишет «нужен выбор».<br>
+      <b>Открытые узлы больше не пустые.</b> Внутри каждого пройденного квадрата —
+      кусок пейзажа своего района, номер мелкой подписью поверх, а на особых узлах
+      значок: кошелёк или мишень у развилки, звёздочка у награды. Пройденный путь
+      читается как карта, а не как таблица с цифрами.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.14),rgba(120,180,255,.10));border:1px solid rgba(255,215,64,.35)">
       <b style="color:#ffe9a8">Что нового в 4.82.0 · Районы стали настоящими</b><br>
       <b>Шесть фотореалистичных сцен.</b> Вместо силуэтов из кода — кадры: пыльный
       промышленный квартал в янтарной дымке, разбитые окраины Починок в синей мгле,
