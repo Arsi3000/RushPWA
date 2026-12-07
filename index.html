@@ -2151,6 +2151,13 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
   border:1px solid rgba(var(--w-rgb),.08);background:#0a0d12}
 .srm-region.cur{border-color:rgba(255,176,46,.55);box-shadow:0 0 0 1px rgba(255,176,46,.18)}
 .srm-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 4.82.0: фотореалистичный кадр района. Сверху — затемнение, чтобы плашки
+   узлов и подписи читались на любом снимке. */
+.srm-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
+.srm-region::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,8,12,.62) 0%,rgba(6,8,12,.34) 38%,rgba(6,8,12,.72) 100%)}
+.srm-region:has(.srm-photo) .srm-scene{opacity:.18;z-index:0}
+.srm-region-h,.srm-grid{position:relative;z-index:2}
 .srm-region-h{position:relative;display:flex;align-items:baseline;gap:6px;padding:7px 10px 0}
 .srm-region-h b{font-size:var(--fs-11,11px);font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#e8ecf2}
 .srm-region-h span{font-size:var(--fs-10,10px);color:#8d9ab2;margin-left:auto}
@@ -9078,7 +9085,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.81.0';
+const VERSION = '4.82.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12613,13 +12620,17 @@ const SR_MAP_LEN = 60;
 const SR_MAP_FORK = [13, 27, 41, 53];
 const SR_MAP_REWARD = {10:20, 20:25, 30:30, 40:35, 50:45, 60:80};
 const SR_MAP_REGIONS = [
-  {n:'Пыль II',  c:'#ffb02e', sky:'#241c15'},
-  {n:'Починки',  c:'#22e6ff', sky:'#152028'},
-  {n:'Военбаза', c:'#8df0b4', sky:'#16241c'},
-  {n:'Школа',    c:'#ff5f9e', sky:'#241520'},
-  {n:'Порт',     c:'#7fb4ff', sky:'#141c2b'},
-  {n:'Терминал', c:'#d9a6ff', sky:'#1e1526'}
+  {n:'Пыль II',  c:'#ffb02e', sky:'#241c15', art:'dust'},
+  {n:'Починки',  c:'#22e6ff', sky:'#152028', art:'pochinki'},
+  {n:'Военбаза', c:'#8df0b4', sky:'#16241c', art:'milbase'},
+  {n:'Школа',    c:'#ff5f9e', sky:'#241520', art:'school'},
+  {n:'Порт',     c:'#7fb4ff', sky:'#141c2b', art:'port'},
+  {n:'Терминал', c:'#d9a6ff', sky:'#1e1526', art:'terminal'}
 ];
+/* 4.82.0: фотореалистичные сцены районов. Лежат рядом с игрой, версия в
+   адресе обязательна: старый кадр в кэше иначе живёт неделями. */
+const SR_MAP_ART_BASE = 'https://arsi3000.github.io/RushPWA/maps/';
+const SR_MAP_ART_V = 1;
 function srMapRegion(i){
   /* узел 1..60 → район 0..5 */
   return Math.min(5, Math.floor((Math.max(1, i) - 1) / 10));
@@ -12651,7 +12662,12 @@ function srMapScene(ri){
       ? '<path d="M' + x + ' ' + y + ' l' + (h * 0.5) + ' -' + (h * 1.6) + ' l' + (h * 0.5) + ' ' + (h * 1.6) + ' Z" fill="' + R.c + '" opacity="0.22"/>'
       : '<rect x="' + x + '" y="' + (y - h) + '" width="' + (h * 0.55).toFixed(1) + '" height="' + h + '" rx="1" fill="' + R.c + '" opacity="0.18"/>';
   }
-  return '<svg class="srm-scene" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">' +
+  /* фото грузится лениво и стоит ПОД сеткой; SVG остаётся фолбэком —
+     если картинки нет (офлайн-APK, чужой хост), район не будет пустым */
+  const photo = '<img class="srm-photo" alt="" aria-hidden="true" loading="lazy" decoding="async" ' +
+    'src="' + SR_MAP_ART_BASE + R.art + '.webp?v=' + SR_MAP_ART_V + '" ' +
+    'onerror="this.remove()">';
+  return photo + '<svg class="srm-scene" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">' +
     '<defs><linearGradient id="srmg' + ri + '" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="' + R.sky + '"/><stop offset="1" stop-color="#0a0d12"/>' +
     '</linearGradient></defs>' +
@@ -24278,6 +24294,18 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.82.0 · Районы стали настоящими</b><br>
+      <b>Шесть фотореалистичных сцен.</b> Вместо силуэтов из кода — кадры: пыльный
+      промышленный квартал в янтарной дымке, разбитые окраины Починок в синей мгле,
+      бетонные доты Военбазы с зелёным светом прожекторов, пустая школа в розовом
+      неоне, грузовой порт в утреннем тумане и фиолетовый терминал.
+      Лежат рядом с игрой файлами WebP, качаются лениво — только тот район, куда
+      дошли. Сверху затемнение, чтобы плашки узлов читались на любом кадре.<br>
+      <b>Если картинки нет — район не пустой.</b> Под фото осталась векторная сцена
+      как запасной вариант: в самолёте, в офлайне или на чужом зеркале карта
+      всё равно с картинкой, просто схематичной.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.14),rgba(120,180,255,.10));border:1px solid rgba(255,215,64,.35)">
       <b style="color:#ffe9a8">Что нового в 4.81.0 · Карта сезона стала маршрутом</b><br>
       <b>Было двадцать четыре узла — стало шестьдесят.</b> Двадцать четыре кончались
       за неделю, и смотреть на карту становилось незачем. Теперь шесть районов по
