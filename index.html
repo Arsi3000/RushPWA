@@ -2110,6 +2110,69 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
 
  }.dust-wallet{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:var(--fs-12, 12px);color:#b9c5d8}
 .dust-wallet b{font-size:var(--fs-16, 16px);color:#dcd0ff}
+/* ===== 4.80.0: ТОПЛИВО КЕЙСА, КАРТА СЕЗОНА, ЛИНИЯ АПГРЕЙДА ===== */
+.map-open{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 8px;padding:9px 12px;
+  border-radius:12px;background:rgba(var(--w-rgb),.04);border:1px solid rgba(var(--w-rgb),.10);
+  color:var(--t-i4);font:inherit;font-size:var(--fs-12,12px);font-weight:700;cursor:pointer;text-align:left}
+.map-open b{margin-left:auto;color:var(--money);font-weight:900}
+.map-open:hover{border-color:rgba(255,176,46,.45);background:rgba(var(--w-rgb),.07)}
+
+.fuel-box{margin:0 0 10px;padding:10px 12px;border-radius:12px;
+  background:rgba(var(--w-rgb),.03);border:1px dashed rgba(var(--w-rgb),.12)}
+.fuel-box.on{border-style:solid;border-color:rgba(255,176,46,.45);background:rgba(255,176,46,.06)}
+.fb-head{font-size:var(--fs-12,12px);font-weight:800;color:var(--t-i4);margin-bottom:6px}
+.fb-head i{font-style:normal;font-weight:600;font-size:var(--fs-10,10px);opacity:.6;margin-left:4px}
+.fb-empty,.fb-hint{font-size:var(--fs-11,11px);line-height:1.45;color:var(--muted)}
+.fb-stat{font-size:var(--fs-11,11px);color:var(--t-m4);margin-bottom:6px}
+.fb-stat b{color:var(--money)}
+.fb-mapn{display:block;color:#8df0b4;font-weight:700;margin-top:2px}
+.fb-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.fb-chip{max-width:100%;padding:5px 8px;border-radius:9px;background:rgba(var(--w-rgb),.06);
+  border:1px solid rgba(var(--w-rgb),.12);color:var(--t-i4);font:inherit;
+  font-size:var(--fs-11,11px);font-weight:700;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-chip i{font-style:normal;opacity:.55}
+.fb-chip:hover{border-color:rgba(255,90,110,.55);color:#ff8f9f}
+.fb-row{display:flex;gap:6px;flex-wrap:wrap}
+.fb-add,.fb-reset{flex:1 1 auto;padding:8px 10px;border-radius:10px;font:inherit;
+  font-size:var(--fs-11,11px);font-weight:800;cursor:pointer;
+  background:rgba(var(--w-rgb),.06);border:1px solid rgba(var(--w-rgb),.12);color:var(--t-i4)}
+.fb-add:hover:not([disabled]){border-color:rgba(255,176,46,.5);color:var(--money)}
+.fb-add[disabled]{opacity:.4;cursor:default}
+.fb-reset{flex:0 0 auto;opacity:.7}
+
+.srm-sheet{width:min(94vw,420px);max-height:88vh;overflow:auto}
+.srm-title{font-size:16px;font-weight:900;color:var(--t-i4);margin-bottom:2px}
+.srm-sub{font-size:var(--fs-11,11px);color:var(--muted);line-height:1.45;margin-bottom:10px}
+.srm-head{font-size:var(--fs-11,11px);color:var(--t-m4);margin-bottom:8px}
+.srm-head b{color:var(--money)}
+.srm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px;margin-bottom:10px}
+.srm-c{position:relative;display:flex;align-items:center;justify-content:center;
+  aspect-ratio:1;border-radius:11px;background:rgba(var(--w-rgb),.04);
+  border:1px solid rgba(var(--w-rgb),.10);font-size:var(--fs-11,11px);font-weight:800;color:var(--t-m5)}
+.srm-c.done{background:rgba(141,240,180,.10);border-color:rgba(141,240,180,.45);color:#8df0b4}
+.srm-c.cur{background:rgba(255,176,46,.16);border-color:rgba(255,176,46,.75);color:var(--money);
+  box-shadow:0 0 0 2px rgba(255,176,46,.18)}
+.srm-c.fork span{font-size:14px}
+.srm-c.rew span{font-size:14px}
+.srm-buff{font-size:var(--fs-11,11px);color:var(--t-m4);line-height:1.45;margin-bottom:8px}
+.srm-buff b{color:var(--money)}
+.srm-pick{display:grid;gap:7px;margin-bottom:6px}
+.srm-pick>b{font-size:var(--fs-11,11px);color:var(--t-i4)}
+.srm-pick button{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;
+  text-align:left;font:inherit;cursor:pointer;color:var(--t-i4);
+  background:rgba(var(--w-rgb),.04);border:1px solid rgba(var(--w-rgb),.11)}
+.srm-pick button:hover{border-color:rgba(255,176,46,.5);background:rgba(255,176,46,.07)}
+.srm-pick button b{font-size:var(--fs-12,12px);font-weight:900}
+.srm-pick button i{font-style:normal;font-size:var(--fs-11,11px);opacity:.75}
+.srm-foot{font-size:var(--fs-10,10px);color:var(--muted);text-align:center;line-height:1.4}
+
+.up-streak{display:none}
+.up-streak.on{display:block;margin:6px 0 2px;padding:7px 10px;border-radius:10px;
+  background:rgba(255,176,46,.10);border:1px solid rgba(255,176,46,.42);
+  font-size:var(--fs-11,11px);color:#ffd08a;text-align:center}
+.up-streak b{color:var(--money);font-weight:900}
+
 /* 4.79.0: зал славы мини-игр в «Испытаниях» */
 .sr-hall{margin-top:12px;padding:11px 12px;border-radius:14px;
   background:rgba(var(--w-rgb),.03);border:1px solid rgba(var(--w-rgb),.08)}
@@ -5720,6 +5783,9 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
       <!-- R2: история последних 20 прокруток (CSGORoll) -->
       <!-- 4.68.0: блок «Последние прокрутки» снят совсем — игрок просил дважды -->
       <div class="sec-cap" id="casesCap"><span>Кейсы</span><i>цена за открытие</i></div>
+      <!-- 4.80.0: карта сезона и сборка кейса -->
+      <button class="map-open" id="mapOpen">🗺 Карта сезона · <b id="mapOpenN">0 / 24</b></button>
+      <div class="fuel-box" id="fuelBox"></div>
       <div class="cases" id="casesList"></div>
       <button class="cases-next" id="casesNext" hidden>
         Дальше <span id="casesNextN"></span> <i>→</i>
@@ -5826,6 +5892,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         </button>
       </div>
       <div class="mod-note" id="modNote"></div>
+      <div class="up-streak" id="upStreak"></div>
       <div class="up-last" id="upLast">Выберите скин (можно до 3 — сумма повышает шанс) и цель. При провале ставка сгорает. Колесо остановится само.</div>
       <!-- R2: мгновенный повтор той же ставки -->
       <div id="upAgainBox" hidden style="display:flex;gap:8px;margin-top:8px">
@@ -6365,6 +6432,17 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
   </div>
 </div>
 
+
+<!-- 4.80.0: КАРТА СЕЗОНА -->
+<div class="modal" id="srMapModal">
+  <div class="sheet srm-sheet">
+    <button class="x" data-close="srMapModal">✕</button>
+    <div class="srm-title">🗺 Карта сезона</div>
+    <div class="srm-sub">Открытия двигают вас по маршруту. Развилки — выбор темпа.</div>
+    <div id="srMapBody"></div>
+    <div class="srm-foot">Прогресс не сгорает: карта бессрочная, узлы только прибавляются.</div>
+  </div>
+</div>
 
 <!-- 4.2.0: стартовый набор «Новичок» -->
 <div class="modal" id="giftModal">
@@ -8991,7 +9069,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.79.0';
+const VERSION = '4.80.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -9039,7 +9117,10 @@ let state = {coins:0, inv:[], opened:0, best:0, lastBonus:0, freeCase:1,
              tirBest:0, tirV3:1, tirGun:'glock', tirView:'scope',
              /* 4.5.1: дата последней тренировки. Первый заход в день открывается
                 тренировкой автоматически — без попытки, без наград. */
-             tirTrainDay:''};
+             tirTrainDay:'',
+             /* 4.80.0: топливо кейса, карта сезона, линия апгрейда */
+             caseFuel:{dups:[], dust:0}, map:{n:0, pick:'', buff:null, best:0, done:0},
+             upStreak:0};
 let uidSeq = 1;
 
 /* =========================================================
@@ -12013,6 +12094,13 @@ function renderCases(){
     list = CASES.filter(c => c.id === 'start');
   }
   renderCaseHero();
+  try{ renderFuel(); }catch(e){}
+  try{
+    const mn = document.getElementById('mapOpenN');
+    if(mn){ const m = srMapState(); mn.textContent = m.n + ' / ' + SR_MAP_LEN; }
+    const mb = document.getElementById('mapOpen');
+    if(mb && !mb.__wired){ mb.__wired = 1; mb.addEventListener('click', srMapOpen); }
+  }catch(e){}
   renderBestDrop();
   renderDropStats();
   box.innerHTML = '';
@@ -12448,11 +12536,243 @@ function renderLuck(){
   
 }
 
-function rollRarity(odds){
+/* =========================================================
+   4.80.0 · ТОПЛИВО КЕЙСА
+   Перед открытием можно подкинуть в кейс дубли и пыль. Топливо сгорает,
+   зато верхние редкости получают вес. Экономика не разъезжается: топливо —
+   это уже оплаченная игроком стоимость, поэтому сумма «цена + топливо»
+   всегда не меньше поднятого ожидания. Потолок подъёма — ×1,8 по весу,
+   при топливе не дороже цены кейса.
+   ========================================================= */
+const SR_FUEL_K = 0.8;          /* максимум +80 % веса верхним редкостям */
+const SR_FUEL_TOP = {rare:1, epic:1, legend:1, myth:1};
+
+function srDupItems(){
+  const cnt = {};
+  (state.inv || []).forEach(it => { cnt[it.id] = (cnt[it.id] | 0) + 1; });
+  return (state.inv || [])
+    .filter(it => cnt[it.id] > 1)
+    .map(it => Object.assign({}, it, {val: itemVal(it), skin: skinById(it.id)}))
+    .filter(x => x.skin)
+    .sort((a, b) => a.val - b.val);
+}
+function srFuelState(){
+  if(!state.caseFuel || typeof state.caseFuel !== 'object' || Array.isArray(state.caseFuel))
+    state.caseFuel = {dups: [], dust: 0};
+  if(!Array.isArray(state.caseFuel.dups)) state.caseFuel.dups = [];
+  state.caseFuel.dust = Math.max(0, state.caseFuel.dust | 0);
+  /* предмет мог исчезнуть (продан, апгрейднут) — чистим */
+  state.caseFuel.dups = state.caseFuel.dups.filter(uid => !!itemByUid(uid));
+  return state.caseFuel;
+}
+function srFuelValue(){
+  const f = srFuelState();
+  let v = 0;
+  f.dups.forEach(uid => { const it = itemByUid(uid); if(it) v += it.val; });
+  v += Math.floor(f.dust / DUST_PER_COIN);
+  return v;
+}
+function srFuelBoost(){
+  const c = selCase;
+  if(!c || !(c.price > 0)) return 0;
+  return Math.max(0, Math.min(1, srFuelValue() / c.price));
+}
+function srFuelSpend(){
+  const f = srFuelState();
+  const spent = {n: f.dups.length, val: srFuelValue()};
+  if(f.dups.length){
+    /* удаляем по одному с конца массива инвентаря, чтобы индексы не съезжали */
+    f.dups.forEach(uid => {
+      const i = state.inv.findIndex(x => x.uid === uid);
+      if(i >= 0) state.inv.splice(i, 1);
+    });
+  }
+  if(f.dust > 0) state.dust = Math.max(0, (state.dust | 0) - f.dust);
+  state.caseFuel = {dups: [], dust: 0};
+  return spent;
+}
+/* =========================================================
+   4.80.0 · КАРТА СЕЗОНА
+   24 узла в 6 рядов. Одно открытие двигает на один узел. На узлах-развилках
+   (7, 15) игрок выбирает, чем платить внимание: скидкой или шансом.
+   Награды на 12 и 20 — пыль. Выбор — не деньги, а темп: бафф живёт 3 открытия.
+   ========================================================= */
+const SR_MAP_LEN = 24;
+const SR_MAP_FORK = [7, 15];
+const SR_MAP_REWARD = {12: 30, 20: 45};
+const SR_MAP_BUFF = {
+  cheap: {n: 'Дешёвая тропа', d: '−10 % к цене кейса, 3 открытия', k: 0.9},
+  rare:  {n: 'Редкая тропа',  d: 'верхние редкости +50 % веса, 3 открытия', k: 1}
+};
+function srMapState(){
+  if(!state.map || typeof state.map !== 'object' || Array.isArray(state.map))
+    state.map = {n: 0, pick: '', buff: null, best: 0, done: 0};
+  const m = state.map;
+  m.n = Math.max(0, Math.min(SR_MAP_LEN, m.n | 0));
+  if(typeof m.pick !== 'string') m.pick = '';
+  if(m.buff && typeof m.buff !== 'object') m.buff = null;
+  if(!m.buff || (m.buff.n | 0) <= 0) m.buff = null;
+  if(typeof m.best !== 'number') m.best = 0;
+  return m;
+}
+function srMapBuffK(){
+  const m = srMapState();
+  return m.buff && m.buff.k === 'cheap' ? SR_MAP_BUFF.cheap.k : 1;
+}
+function srMapBoost(){
+  const m = srMapState();
+  return m.buff && m.buff.k === 'rare' ? 0.62 : 0;
+}
+function srMapBuffUse(){
+  const m = srMapState();
+  if(!m.buff) return;
+  m.buff.n = Math.max(0, (m.buff.n | 0) - 1);
+  if(!m.buff.n) m.buff = null;
+}
+function srMapAdvance(qty){
+  const m = srMapState();
+  for(let i = 0; i < (qty || 1); i++){
+    srMapBuffUse();
+    if(m.n >= SR_MAP_LEN){ m.done = 1; break; }
+    m.n += 1;
+    const rw = SR_MAP_REWARD[m.n];
+    if(rw){
+      try{ addDust(rw); toast('Карта: узел ' + m.n + ' — +' + rw + ' пыли'); }catch(e){}
+    }
+    if(SR_MAP_FORK.indexOf(m.n) >= 0) m.pick = '';   /* снова нужен выбор */
+  }
+  if(m.n > (m.best | 0)) m.best = m.n;
+  save();
+  try{ srMapRender(); }catch(e){}
+}
+function srMapNeedPick(){
+  const m = srMapState();
+  return SR_MAP_FORK.indexOf(m.n) >= 0 && !m.pick && m.n < SR_MAP_LEN;
+}
+function srMapChoose(k){
+  const m = srMapState();
+  if(!SR_MAP_BUFF[k]) return;
+  m.pick = k;
+  m.buff = {k: k, n: 3};
+  save();
+  try{ SFX.bonus && SFX.bonus(); }catch(e){}
+  toast(SR_MAP_BUFF[k].n + ': ' + SR_MAP_BUFF[k].d);
+  srMapRender();
+}
+function renderFuel(){
+  const box = document.getElementById('fuelBox');
+  if(!box) return;
+  const dups = srDupItems();
+  const f = srFuelState();
+  const c = selCase;
+  if(!c){ box.innerHTML = ''; return; }
+  const val = srFuelValue();
+  const boost = Math.round(srFuelBoost() * SR_FUEL_K * 100);
+  const haveDust = state.dust | 0;
+  const mapB = srMapBuffK() < 1 ? ' · карта: −10 % к цене' : '';
+  if(!dups.length && !val){
+    box.className = 'fuel-box' + (srMapBuffK() < 1 ? ' on' : '');
+    box.innerHTML =
+      '<div class="fb-head">🧪 Сборка кейса <i>топливо сгорает, зато верхние редкости получают вес</i></div>' +
+      '<div class="fb-empty">Дублей нет. Топить можно только повторы — первые экземпляры остаются на полке.' +
+      (haveDust >= DUST_PER_COIN ? ' Или добавьте пыль: <b>✨ ' + haveDust.toLocaleString('ru-RU') + '</b> есть.' : '') +
+      '</div>' +
+      (haveDust >= DUST_PER_COIN ? '<div class="fb-row"><button class="fb-add" id="fbDust">+ пыль</button>' +
+        '<span class="fb-hint">каждые ' + (DUST_PER_COIN * 5) + ' пыли — небольшой подъём</span></div>' : '') +
+      (srMapBuffK() < 1 ? '<div class="fb-map">Дешёвая тропа действует: цена уже срезана.</div>' : '');
+  } else {
+    box.className = 'fuel-box on';
+    box.innerHTML =
+      '<div class="fb-head">🧪 Сборка кейса <i>топливо сгорает, зато верхние редкости получают вес</i></div>' +
+      '<div class="fb-stat">Топливо: <b>' + val.toLocaleString('ru-RU') + '</b> кр · верхние редкости <b>+' +
+        boost + ' %</b> веса' + (mapB ? '<span class="fb-mapn">' + mapB + '</span>' : '') + '</div>' +
+      '<div class="fb-chips">' + f.dups.map(uid => {
+        const it = itemByUid(uid);
+        return it ? '<button class="fb-chip" data-fbrm="' + uid + '" title="убрать">' +
+          escHtml(it.skin ? it.skin.n : '') + ' <i>✕</i></button>' : '';
+      }).join('') + '</div>' +
+      '<div class="fb-row">' +
+        '<button class="fb-add" id="fbDup"' + (dups.length > f.dups.length ? '' : ' disabled') + '>+ дубль</button>' +
+        '<button class="fb-add" id="fbDust"' + (haveDust >= DUST_PER_COIN ? '' : ' disabled') + '>+ пыль</button>' +
+        '<button class="fb-reset" id="fbReset">Сбросить</button>' +
+      '</div>';
+  }
+  box.querySelectorAll('[data-fbrm]').forEach(b => b.addEventListener('click', () => {
+    const uid = Number(b.dataset.fbrm);
+    f.dups = f.dups.filter(x => x !== uid);
+    save(); renderFuel(); updateOpenBtn();
+  }));
+  const bd = document.getElementById('fbDup');
+  if(bd) bd.addEventListener('click', () => {
+    const free = dups.filter(d => f.dups.indexOf(d.uid) < 0);
+    if(!free.length) return;
+    f.dups.push(free[0].uid);
+    save(); renderFuel(); updateOpenBtn(); try{ SFX.click(); }catch(e){}
+  });
+  const bu = document.getElementById('fbDust');
+  if(bu) bu.addEventListener('click', () => {
+    const add = Math.min(haveDust, DUST_PER_COIN * 5);
+    if(add < DUST_PER_COIN) return;
+    f.dust = Math.min(haveDust, f.dust + add);
+    save(); renderFuel(); updateOpenBtn(); try{ SFX.click(); }catch(e){}
+  });
+  const br = document.getElementById('fbReset');
+  if(br) br.addEventListener('click', () => {
+    state.caseFuel = {dups: [], dust: 0};
+    save(); renderFuel(); updateOpenBtn();
+  });
+}
+
+function srMapRender(){
+  const box = document.getElementById('srMapBody');
+  if(!box) return;
+  const m = srMapState();
+  let cells = '';
+  for(let i = 1; i <= SR_MAP_LEN; i++){
+    const done = i <= m.n;
+    const fork = SR_MAP_FORK.indexOf(i) >= 0;
+    const rew = !!SR_MAP_REWARD[i];
+    const cur = i === m.n;
+    /* ломаная линия: ряды по 4, чётные идут слева направо, нечётные — обратно */
+    const row = Math.floor((i - 1) / 4), col = (i - 1) % 4;
+    const c = row % 2 ? 3 - col : col;
+    cells += '<div class="srm-c' + (done ? ' done' : '') + (cur ? ' cur' : '') +
+      (fork ? ' fork' : '') + (rew ? ' rew' : '') + '" style="grid-row:' + (row + 1) +
+      ';grid-column:' + (c + 1) + '">' +
+      '<span>' + (rew ? '✨' : fork ? '🔀' : i) + '</span></div>';
+  }
+  const buffLine = m.buff
+    ? 'Сейчас: <b>' + (SR_MAP_BUFF[m.buff.k] || {}).n + '</b> — ещё ' + (m.buff.n | 0) + ' открытий'
+    : 'Баффа нет: развитие даёт выбор на развилках';
+  box.innerHTML =
+    '<div class="srm-head">Пройдено <b>' + m.n + ' из ' + SR_MAP_LEN + '</b> · одно открытие = один узел</div>' +
+    '<div class="srm-grid">' + cells + '</div>' +
+    '<div class="srm-buff">' + buffLine + '</div>' +
+    (srMapNeedPick()
+      ? '<div class="srm-pick"><b>Развилка. Выберите, как идти дальше:</b>' +
+        Object.keys(SR_MAP_BUFF).map(k => '<button data-srm="' + k + '">' +
+          '<b>' + SR_MAP_BUFF[k].n + '</b><i>' + SR_MAP_BUFF[k].d + '</i></button>').join('') + '</div>'
+      : '');
+  box.querySelectorAll('[data-srm]').forEach(b =>
+    b.addEventListener('click', () => srMapChoose(b.dataset.srm)));
+}
+function srMapOpen(){
+  const el = document.getElementById('srMapModal');
+  if(!el) return;
+  srMapRender();
+  el.classList.add('on');
+  try{ SFX.click(); }catch(e){}
+}
+
+function rollRarity(odds, boost){
   const list = oddsSorted(odds);
-  const total = list.reduce((s,o)=>s+o.p, 0);
+  const b = 1 + SR_FUEL_K * Math.max(0, Math.min(1, boost || 0));
+  const total = list.reduce((s,o)=>s + o.p * (SR_FUEL_TOP[o.r] ? b : 1), 0);
   let x = Math.random() * total;
-  for(const o of list){ x -= o.p; if(x <= 0) return o.r; }
+  for(const o of list){
+    x -= o.p * (SR_FUEL_TOP[o.r] ? b : 1);
+    if(x <= 0) return o.r;
+  }
   return list[list.length-1].r;
 }
 function rollSkin(rarity, box){
@@ -12510,7 +12830,8 @@ function openCase(free, opts){
   const freeFirst = (state.freeCase|0) > 0 && selCase.id === 'start' && (openQty|0) === 1 && !free && !freebie && !(opts && opts.quest);
   /* 4.9.3: выбранное количество работает и для жетонов — платим жетонами за каждый кейс */
   const qty = freebie ? 1 : Math.max(1, openQty | 0);
-  const totalCost = selCase.price * qty;
+  /* 4.80.0: «дешёвая тропа» на карте сезона режет цену на 10 % */
+  const totalCost = Math.round(selCase.price * qty * srMapBuffK());
   const questOpen = !!(opts && opts.quest);   /* 4.2.0: бесплатный кейс квеста */
   const firstDrop = !!(opts && opts.firstDrop); /* 4.3.2: первый скин всегда Water Elemental */
   if(freebie){
@@ -12562,6 +12883,15 @@ function openCase(free, opts){
   addCharge(DRUM_CHARGE.open * qty);
   addDust(DUST_PER_OPEN * qty);
 
+  /* 4.80.0: топливо считается ДО прокрутки и сгорает сразу — иначе
+     при отмене/ошибке оно осталось бы в инвентаре и работало дважды */
+  const fuelBoost = srFuelBoost();
+  const fuelSpent = srFuelSpend();
+  if(fuelSpent.n || fuelSpent.val)
+    try{ toast('Топливо: ' + fuelSpent.n + ' шт. на ' + fuelSpent.val.toLocaleString('ru-RU') + ' кр качества'); }catch(e){}
+  try{ srMapAdvance(qty); }catch(e){}
+  try{ renderFuel(); }catch(e){}
+
   audio();
   SFX.open();
 
@@ -12569,7 +12899,8 @@ function openCase(free, opts){
   caseQueue = [];
   for(let i = 0; i < qty; i++){
     const guaranteed = caseCanPity(selCase) && (state.luck || 0) >= LUCK_MAX;
-    let rar = (questOpen || freeFirst) ? 'rare' : (guaranteed ? 'epic' : rollRarity(selCase.odds));
+    let rar = (questOpen || freeFirst) ? 'rare' : (guaranteed ? 'epic'
+      : rollRarity(selCase.odds, Math.max(fuelBoost, srMapBoost())));
     /* 4.6.0: билет удачи убран — тир определяется только шансами кейса и гарантией */
     let sk = rollSkin(rar, selCase);
     if((firstDrop || freeFirst) && i === 0) sk = SKINS.find(s => s.n === 'Повелитель волн') || sk;
@@ -14958,7 +15289,11 @@ function upgradeChance(){
   const upBase = Math.min(0.95, UP_BASE + lvlBonusPct(state.lvl) / 100);
   /* 4.0.0: разгон прибавляет процентные пункты уже к готовому шансу,
      но потолок 0,90 остаётся — 100 % апгрейда быть не должно */
-  const boost = (upBoostCount | 0) * MOD_BOOST_STEP;
+  /* 4.80.0: линия апгрейда. Каждый удачный апгрейд подряд добавляет
+     2 п.п. к следующему шансу (максимум 10) — плата за то, что игрок
+     рискует уже набранным. Провал обнуляет линию. */
+  const streak = Math.min(10, (state.upStreak | 0)) * 0.02;
+  const boost = (upBoostCount | 0) * MOD_BOOST_STEP + streak;
   const mul = upRerollMul || 1;                 /* второй шанс: шанс вдвое ниже */
   return Math.min(0.90, (upBase * (a / target.val) * pityMul() + boost) * mul);
 }
@@ -15214,7 +15549,18 @@ function modsReset(){
   upBoostCount = 0; upShieldOn = false; upLuckyOn = false;
 }
 
+function renderUpStreak(){
+  const el = document.getElementById('upStreak');
+  if(!el) return;
+  const n = state.upStreak | 0;
+  if(!n){ el.className = 'up-streak'; el.innerHTML = ''; return; }
+  el.className = 'up-streak on';
+  el.innerHTML = '🔥 Линия: <b>' + n + '</b> подряд · следующий апгрейд +' +
+    Math.min(10, n * 2) + ' п.п. к шансу';
+}
+
 function renderMods(){
+  try{ renderUpStreak(); }catch(e){}
   const box = $('#upMods');
   if(!box) return;
   const a = stakeValue();
@@ -23857,6 +24203,19 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.80.0 · Кейс, который вы собираете сами</b><br>
+      <b>Топливо.</b> Под выбором кейса появился блок «Сборка». В кейс можно подкинуть
+      дубли и пыль — они сгорают, зато верхние редкости получают до +80 % веса.
+      Топить разрешено только повторы: первые экземпляры остаются на полке.<br>
+      <b>Линия апгрейда.</b> Каждый удачный апгрейд подряд даёт +2 п.п. к следующему
+      шансу (максимум 10). Провал обнуляет линию — есть что терять, и есть зачем
+      остановиться. Индикатор линии виден прямо над ставкой.<br>
+      <b>Карта сезона.</b> 24 узла, одно открытие — один узел. На узлах-развилках
+      выбираете темп: дешёвая тропа (−10 % к цене на три открытия) или редкая
+      (+50 % веса верхним редкостям на три открытия). Наградные узлы дают пыль.
+      Прогресс бессрочный.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.14),rgba(120,180,255,.10));border:1px solid rgba(255,215,64,.35)">
       <b style="color:#ffe9a8">Что нового в 4.79.0 · Решения, а не таймеры</b><br>
       <b>Расклад шансов на карточке кейса.</b> Была одна плашка «топ-редкость», и сравнить
       два кейса можно было только заглянув в каждый. Теперь под полоской подписаны три
@@ -36741,6 +37100,7 @@ try{
     if (ok) {
       state.upOk = (state.upOk || 0) + 1;
       state.fails = 0;
+      state.upStreak = Math.min(9, (state.upStreak | 0) + 1);
       const g = makeItem(target);
       g.uid = nextUid();
       state.inv.push({ uid: g.uid, id: g.id, fl: g.fl, st: g.st });
@@ -36750,6 +37110,7 @@ try{
     }
     state.upFail = (state.upFail || 0) + 1;
     state.fails = (state.fails || 0) + 1;
+    state.upStreak = 0;                 /* линия оборвалась */
     addXp(5);
     if (back > 0) addCredits(back);
     return { ok: false, chance: ch2 * 100, fee, back, lost: it, insured: insure };
