@@ -670,6 +670,12 @@ nav{gap:8px;padding-top:12px}
 .case .sub{font-size:var(--fs-11, 11px);letter-spacing:.03em}
 .case .price{font-size:var(--fs-12, 12px)}
 .case .odds{margin-top:7px}
+/* 4.79.0: подпись расклада под полоской на карточке кейса */
+.case .odds-line{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;
+  margin-top:3px;font-size:9px;font-weight:800;letter-spacing:.01em;line-height:1.2}
+.case .odds-line b{font-weight:800;white-space:nowrap}
+.case .odds-line i{font-style:normal;opacity:.35}
+@media(max-width:380px){.case .odds-line{font-size:8.5px}}
 
 
   }.case .art svg{width:auto;height:auto;max-width:100%;max-height:100%;display:block}
@@ -719,6 +725,10 @@ nav{gap:8px;padding-top:12px}
   background:rgba(var(--w-rgb),.03);border:1px solid rgba(var(--w-rgb),.07);margin-bottom:6px}
 .ord-row.ready{border-color:rgba(120,220,160,.5);background:rgba(120,220,160,.08)}
 .ord-row.done{opacity:.55}
+/* 4.79.0: закрытые заказы (взят другой) — гасим, но читаемо */
+.ord-row.shut{opacity:.42;filter:saturate(.5)}
+.ord-row.shut .ord-btn{background:rgba(var(--w-rgb),.05);border-color:rgba(var(--w-rgb),.10);color:var(--t-m5)}
+.ord-row:not(.shut):not(.done) .ord-btn[disabled]{opacity:.7}
 .ord-art{flex:0 0 auto;min-width:56px;text-align:center}
 .ord-rar{font-size:var(--fs-11, 11px);letter-spacing:.06em;text-transform:uppercase;font-weight:800;
   color:var(--c);display:block}
@@ -2100,6 +2110,39 @@ header .ver::after{content:"";position:absolute;inset:-8px -5px}
 
  }.dust-wallet{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:var(--fs-12, 12px);color:#b9c5d8}
 .dust-wallet b{font-size:var(--fs-16, 16px);color:#dcd0ff}
+/* 4.79.0: зал славы мини-игр в «Испытаниях» */
+.sr-hall{margin-top:12px;padding:11px 12px;border-radius:14px;
+  background:rgba(var(--w-rgb),.03);border:1px solid rgba(var(--w-rgb),.08)}
+.sr-hall-h{font-size:var(--fs-12, 12px);font-weight:900;letter-spacing:.03em;color:var(--t-i4);
+  display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sr-hall-h i{font-style:normal;font-weight:600;font-size:var(--fs-10, 10px);opacity:.6}
+.sr-hall-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sr-hall-r{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;
+  background:rgba(var(--w-rgb),.03);border:1px solid transparent;min-width:0}
+.sr-hall-r.zero{opacity:.5}
+.sr-hall-r.top{background:rgba(255,176,46,.10);border-color:rgba(255,176,46,.45)}
+.shr-ic{font-size:14px;line-height:1}
+.shr-nm{flex:1;min-width:0;font-size:var(--fs-11, 11px);font-weight:700;color:var(--t-m4);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shr-v{font-size:var(--fs-12, 12px);font-weight:900;color:var(--money)}
+.shr-u{font-size:var(--fs-10, 10px);font-weight:700;opacity:.6}
+.sr-hall-empty{font-size:var(--fs-11, 11px);color:var(--muted);line-height:1.45}
+@media(min-width:520px){.sr-hall-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* 4.79.0: витрина выбора пыли */
+.dust-pick{margin:12px 0}
+.dust-pick .dust-ex-h i{font-style:normal;opacity:.65;font-weight:600;margin-left:6px}
+.dust-pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.dust-pick-b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;
+  border-radius:12px;background:rgba(var(--w-rgb),.03);border:1px solid rgba(var(--w-rgb),.09);
+  color:var(--t-i4);font:inherit;cursor:pointer;text-align:center;transition:.2s}
+.dust-pick-b:hover:not([disabled]){background:rgba(var(--w-rgb),.07);border-color:rgba(255,176,46,.45)}
+.dust-pick-b[disabled]{opacity:.4;cursor:default;filter:grayscale(1)}
+.dp-ic{font-size:19px;line-height:1}
+.dp-nm{font-size:var(--fs-12, 12px);font-weight:800}
+.dp-cost{font-size:var(--fs-10, 10px);font-weight:700;opacity:.75}
+.dust-pick-note{margin-top:6px;font-size:var(--fs-11, 11px);line-height:1.45;color:var(--muted);text-align:center}
+
 .dust-wallet{white-space:nowrap}
 .dust-wallet-note{font-size:var(--fs-11, 11px);color:var(--muted);margin:-9px 0 11px}
 .cos-group{margin-bottom:14px}
@@ -8948,7 +8991,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.78.0';
+const VERSION = '4.79.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -12007,13 +12050,22 @@ function renderCases(){
     /* 4.23.0: порядок как на макете — плашка шанса, ящик, имя, цена, полоска.
        Раньше имя стояло НАД ящиком, и карточка читалась снизу вверх. */
     el.classList.toggle('sel', !!(selCase && selCase.id === c.id));
+    /* 4.79.0: расклад по редкостям прямо на карточке. Раньше была одна
+       плашка «топ-редкость», и сравнить два кейса можно было только
+       заглянув в каждый через «что внутри». */
+    const RARS_SHORT = {common:'обыч.', uncommon:'необыч.', rare:'редк.', epic:'эпик', legend:'легенд.', myth:'миф'};
+    const oddsLine = oddsSorted(c.odds).slice(-3).reverse().map(o => {
+      const v = o.p < 1 ? o.p.toFixed(1) : Math.round(o.p);
+      return `<b style="color:${(RAR[o.r]||{}).color || '#8d9ab2'}">${RARS_SHORT[o.r] || o.r} ${v}%</b>`;
+    }).join('<i>·</i>');
     el.innerHTML = `
       ${chanceHtml}
       ${crateHtml(c, false)}
       <h3>${c.name}</h3>
       <div class="price"><i></i>${c.price.toLocaleString('ru-RU')}${newHtml}</div>
       <div class="odds">${oddsSorted(c.odds).map(o=>
-        `<span style="width:${o.p}%;background:${RAR[o.r].color}"></span>`).join('')}</div>`;
+        `<span style="width:${o.p}%;background:${RAR[o.r].color}"></span>`).join('')}</div>
+      <div class="odds-line">${oddsLine}</div>`;
     el.addEventListener('click', ()=>{
       if(spinning) return;
       selCase = c;
@@ -18082,6 +18134,40 @@ function openDustShop(){
   $('#dustModal').classList.add('on');
   SFX.click();
 }
+/* 4.79.0: пыль — выбор, а не одна кнопка «обменять».
+   Все покупки тратят ОДИН дневной лимит в кредитах-эквиваленте
+   (DUST_COIN_DAY_CAP), поэтому потолок стока не меняется. */
+const DUST_SHOP = [
+  {k:'token',  name:'Жетон кейса',cost:150, ic:'🎟'},
+  {k:'focus',  name:'Фокус +3',   cost:120, ic:'🎯'}
+];
+function dustShopDo(kind){
+  const o = DUST_SHOP.filter(x => x.k === kind)[0];
+  if(!o) return;
+  const left = dustExLeft();
+  const dustNeed = o.cost * DUST_PER_COIN;
+  if(left < o.cost){ toast('На сегодня лимит обмена почти выбран: осталось ' + left + ' из ' + DUST_COIN_DAY_CAP); return; }
+  if((state.dust | 0) < dustNeed){ toast('Нужно ' + dustNeed + ' пыли, у вас ' + (state.dust | 0)); return; }
+  if(kind === 'focus'){
+    let h = null;
+    try{ h = hqS(); }catch(e){ h = null; }
+    if(!h || typeof hqFocusLeft !== 'function'){ toast('Оружейная ещё не открыта'); return; }
+    hqFocusLeft();                                   /* выравнивает день */
+    h.focusDay.n = Math.max(0, (h.focusDay.n | 0) - 3);
+  } else if(kind === 'token'){
+    state.tokens = (state.tokens | 0) + 1;
+  }
+  state.dust = Math.max(0, (state.dust | 0) - dustNeed);
+  const t = todayKey();
+  if(!state.dustEx || state.dustEx.date !== t) state.dustEx = {date: t, c: 0};
+  state.dustEx.c = (state.dustEx.c | 0) + o.cost;
+  save();
+  try{ renderDust(); renderBalance(true); renderDustShop(); }catch(e){}
+  try{ if(typeof renderWallet === 'function') renderWallet(); }catch(e){}
+  try{ SFX.bonus && SFX.bonus(); }catch(e){}
+  toast(kind === 'token' ? 'Жетон кейса получен' : 'Фокус +3 в Оружейной');
+}
+
 function dustExHtml(){
   const left = dustExLeft();
   const max = dustExMax();
@@ -18116,6 +18202,20 @@ function renderDustShop(){
     <div class="dust-wallet">✨ Ваша пыль: <b>${(state.dust||0).toLocaleString('ru-RU')}</b></div>
     <div class="dust-wallet-note">за открытие +1, за продажу +5 % цены</div>
     ${dustExHtml()}
+    <div class="dust-pick">
+      <div class="dust-ex-h">🎛 Другой выбор пыли <i>общий лимит: ${dustExLeft()} из ${DUST_COIN_DAY_CAP}</i></div>
+      <div class="dust-pick-grid">
+        ${DUST_SHOP.map(o => {
+          const can = dustExLeft() >= o.cost && (state.dust|0) >= o.cost * DUST_PER_COIN;
+          return `<button class="dust-pick-b" data-pick="${o.k}" ${can ? '' : 'disabled'}>
+            <span class="dp-ic">${o.ic}</span>
+            <span class="dp-nm">${o.name}</span>
+            <span class="dp-cost">${(o.cost * DUST_PER_COIN).toLocaleString('ru-RU')} пыли · лимит ${o.cost}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="dust-pick-note">Любой выбор тратит один и тот же дневной лимит — второй раз сегодня не купить.</div>
+    </div>
     ${groups.map(g => `
       <div class="cos-group">
         <div class="cos-h">${g}</div>
@@ -18135,6 +18235,7 @@ function renderDustShop(){
       </div>`).join('')}
     <div class="hint" style="margin-top:12px">Пыль тратится на косметику. Шансы и редкость она не меняет.</div>`;
   box.querySelectorAll('[data-cos]').forEach(el => el.addEventListener('click', ()=>buyCos(el.dataset.cos)));
+  box.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', ()=>dustShopDo(el.dataset.pick)));
   const maxBtn = $('#dustExMax'), goBtn = $('#dustExGo'), inp = $('#dustExIn');
   if(maxBtn) maxBtn.addEventListener('click', ()=>{
     const m = dustExMax();
@@ -18363,11 +18464,21 @@ function ordBuild(dateKey){
   }
   return list;
 }
+/* 4.79.0: заказ дня — ВЫБОР, а не список дел.
+   Раньше выгодно было выполнить все три, и никакого решения не возникало:
+   игрок просто собирал всё подряд. Теперь берётся один, остальные до завтра
+   закрыты, у выбранного награда ×2. Сумма выплат падает (2/3 прежней),
+   так что для экономики это вниз, а не вверх. */
+const ORD_PICK_K = 2;
+function ordPick(){ return (state.ord && state.ord.pick) || ''; }
+function ordIsOpen(o, it){ return !o.pick || o.pick === it.key; }
+
 function ordersToday(){
   const d = todayKey();
-  if(!state.ord || typeof state.ord !== 'object' || Array.isArray(state.ord)) state.ord = { date:'', list:[] };
+  if(!state.ord || typeof state.ord !== 'object' || Array.isArray(state.ord)) state.ord = { date:'', list:[], pick:'' };
+  if(typeof state.ord.pick !== 'string') state.ord.pick = '';
   if(state.ord.date !== d || !Array.isArray(state.ord.list) || !state.ord.list.length){
-    state.ord = { date: d, list: ordBuild(d) };
+    state.ord = { date: d, list: ordBuild(d), pick: '' };
     save();
   }
   return state.ord;
@@ -18381,6 +18492,7 @@ function ordTake(key){
   const o = ordersToday();
   const it = o.list.filter(x => x.key === key)[0];
   if(!it || it.done) return;
+  if(o.pick !== key){ toast('Сначала возьмите этот заказ в работу'); return; }
   if(ordHave(it.id) < it.need){ toast('Не хватает скинов для заказа'); return; }
   /* снимаем ровно need копий — первыми идут самые дешёвые по износу */
   let left = it.need;
@@ -18393,14 +18505,63 @@ function ordTake(key){
   if(left > 0){ toast('Не хватает скинов для заказа'); return; }
   kill.sort((a, b) => b - a).forEach(i => state.inv.splice(i, 1));
   it.done = 1;
-  state.coins += it.coins;
-  addDust(it.dust);
+  /* награда удвоена — это и есть плата за то, что остальные два закрыты */
+  const coins = it.coins * ORD_PICK_K, dust = it.dust * ORD_PICK_K;
+  state.coins += coins;
+  addDust(dust);
   try{ SFX.success(); }catch(e){}
-  toast('Заказ выполнен: +' + it.coins.toLocaleString('ru-RU') + ' кр, +' + it.dust + ' пыли');
+  toast('Заказ выполнен: +' + coins.toLocaleString('ru-RU') + ' кр, +' + dust + ' пыли');
   saveNow();
   renderBalance(true);
   renderInvCount();
   renderRewards();
+}
+
+/* 4.79.0: ЗАЛ СЛАВЫ. Рекорды шести режимов лежали по своим экранам, и
+   сравнить себя с собой было негде. Одна таблица, без наград и без сервера:
+   это про «понять, где я силён», а не про деньги. */
+function srHallRows(){
+  const S = state || {};
+  return [
+    {k:'tir',   n:'Тир',           ic:'🎯', v:(S.tirBest|0),      u:'очков',  go:'openSniperTrial'},
+    {k:'kn',    n:'Меткий нож',    ic:'🔪', v:(S.knBest|0),       u:'очков',  go:null},
+    {k:'run',   n:'Ритм-Штурм',    ic:'🥁', v:(S.runBest|0),      u:'очков',  go:'openRunTrial'},
+    {k:'obs',   n:'Забег',         ic:'🏃', v:(S.obsBest|0),      u:'%',      go:'openObsTrial'},
+    {k:'end',   n:'∞ Забег',       ic:'♾',  v:(S.obsEndBest|0),   u:'м',      go:'openObsTrial'},
+    {k:'pack',  n:'Упакуй дропы',  ic:'📦', v:(S.packBest|0),     u:'%',      go:'openPackTrial'}
+  ];
+}
+function srHallHtml(){
+  const rows = srHallRows();
+  const best = Math.max.apply(null, rows.map(r => r.v));
+  const any = rows.some(r => r.v > 0);
+  return '<div class="sr-hall-h">🏆 Зал славы <i>личные рекорды, не сравнение с другими</i></div>' +
+    (any ? '<div class="sr-hall-grid">' + rows.map(r => {
+      const top = r.v > 0 && r.v === best;
+      return '<div class="sr-hall-r' + (r.v ? '' : ' zero') + (top ? ' top' : '') + '">' +
+        '<span class="shr-ic">' + r.ic + '</span>' +
+        '<span class="shr-nm">' + r.n + '</span>' +
+        '<b class="shr-v">' + (r.v ? r.v.toLocaleString('ru-RU') : '—') + '</b>' +
+        '<span class="shr-u">' + r.u + '</span>' +
+        '</div>';
+    }).join('') + '</div>'
+      : '<div class="sr-hall-empty">Пока пусто: сыграйте в любой режим — рекорд появится здесь.</div>');
+}
+function srHallMount(){
+  const host = document.getElementById('miniModesTrials');
+  if(!host || !host.parentNode) return;
+  let box = document.getElementById('srHall');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'srHall';
+    box.className = 'sr-hall';
+    host.parentNode.insertBefore(box, host.nextSibling);
+  }
+  const html = srHallHtml();
+  if(box.getAttribute('data-sig') !== html){
+    box.setAttribute('data-sig', html);
+    box.innerHTML = html;
+  }
 }
 
 function renderOrders(){
@@ -18409,28 +18570,50 @@ function renderOrders(){
   const o = ordersToday();
   const left = o.list.filter(x => !x.done).length;
   const st = document.getElementById('ordState');
-  if(st) st.textContent = left ? left + ' из ' + o.list.length : 'все выполнены';
+  if(st) st.textContent = o.pick
+    ? (left ? 'взят 1 из ' + o.list.length + ' · награда ×' + ORD_PICK_K : 'выполнен')
+    : 'выберите один из ' + o.list.length;
   const list = document.getElementById('ordList');
   if(list){
     list.innerHTML = o.list.map(it => {
       const sk = skinById(it.id);
       if(!sk) return '';
       const have = Math.min(ordHave(it.id), it.need);
-      const okCls = it.done ? ' done' : (have >= it.need ? ' ready' : '');
+      const open = ordIsOpen(o, it);
+      const taken = o.pick === it.key;
+      const okCls = it.done ? ' done' : (!open ? ' shut' : (taken && have >= it.need ? ' ready' : ''));
+      const reward = it.coins * (taken || !o.pick ? ORD_PICK_K : 1);
+      const bt = it.done ? '✓'
+        : !open ? 'закрыт'
+        : !taken ? 'Взять'
+        : (have >= it.need ? 'Отдать' : 'Нужно ' + have + '/' + it.need);
+      const dis = it.done || !open || (taken && have < it.need) ? 'disabled' : '';
       return `<div class="ord-row${okCls}" data-ord="${it.key}">
         <div class="ord-art"><span class="ord-rar r-${sk.r}">${RAR[sk.r] ? RAR[sk.r].name : sk.r}</span></div>
         <div class="ord-mid">
           <div class="ord-nm">${escHtml(sk.n)}</div>
           <div class="ord-gun">${GUN_RU[sk.w] || sk.w} · ${have}/${it.need}</div>
-          <div class="ord-rew">+${it.coins.toLocaleString('ru-RU')} кр <span>· +${it.dust} пыли</span></div>
+          <div class="ord-rew">+${reward.toLocaleString('ru-RU')} кр <span>· +${it.dust * (taken || !o.pick ? ORD_PICK_K : 1)} пыли</span></div>
         </div>
-        <button class="ord-btn" data-ord="${it.key}" ${it.done || have < it.need ? 'disabled' : ''}>
-          ${it.done ? '✓' : 'Отдать'}
+        <button class="ord-btn" data-ord="${it.key}" ${dis}>
+          ${bt}
         </button>
       </div>`;
     }).join('');
     list.querySelectorAll('button[data-ord]').forEach(b => {
-      b.addEventListener('click', (e) => { e.stopPropagation(); ordTake(b.dataset.ord); });
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = b.dataset.ord;
+        if(!ordPick()){
+          state.ord.pick = key;
+          save();
+          try{ SFX.click(); }catch(err){}
+          toast('Заказ взят: остальные два закрыты до завтра, награда ×' + ORD_PICK_K);
+          renderOrders();
+          return;
+        }
+        ordTake(key);
+      });
     });
   }
   /* мастерство: показываем три самых «прокачанных» ствола */
@@ -19817,6 +20000,7 @@ function pkClose(){
 }
 
 function renderMiniModes(){
+  try{ srHallMount(); }catch(e){}
   const s = $('#snipLeft'), d = $('#knifeLeft'), r = $('#runLeft'), tw = $('#towerLeft');
   const ob = $('#obsLeft'), pkEl = $('#packLeft');
   if(pkEl){
@@ -23673,6 +23857,22 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
+      <b style="color:#ffe9a8">Что нового в 4.79.0 · Решения, а не таймеры</b><br>
+      <b>Расклад шансов на карточке кейса.</b> Была одна плашка «топ-редкость», и сравнить
+      два кейса можно было только заглянув в каждый. Теперь под полоской подписаны три
+      верхние редкости с процентами — видно, чем «дорогой» отличается от «дешёвого».<br>
+      <b>Один заказ из трёх.</b> Раньше выгодно было выполнить все три, и выбора не было
+      вовсе. Теперь заказ берётся в работу: остальные два закрываются до завтра, у взятого
+      награда ×2. Появляется настоящее решение — что я реально успею собрать. Сумма выплат
+      от этого падает, а не растёт: на экономику это вниз.<br>
+      <b>Пыль — тоже выбор.</b> Кроме кредитов на тот же дневной лимит можно взять жетон
+      кейса (150) или три попытки в Оружейной (120). Лимит один на всё — второй раз
+      сегодня не купить, сток не увеличился.<br>
+      <b>Зал славы.</b> Рекорды шести режимов лежали по своим экранам. Теперь они в одной
+      таблице в «Испытаниях»: тир, ножи, ритм, забег, ∞-метры, упаковка. Без наград и без
+      сервера — просто видно, где вы сильны.
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.14),rgba(120,180,255,.10));border:1px solid rgba(255,215,64,.35)">
       <b style="color:#ffe9a8">Что нового в 4.78.0 · Бесконечный забег</b><br>
       <b>Зачем.</b> Три сессии «Забега» кончались за десять минут, и дальше в игре
       оставались только кейсы за деньги. Это была главная дыра: поиграть не во что,
