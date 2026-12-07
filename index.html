@@ -6070,7 +6070,7 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
     </button>
     <button class="mini-card" id="openObsTrial">
       <span class="mini-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="10" height="10" rx="1.6"/><path d="M13.5 12.5h3.2l4 3.2v3.8h-7.2"/><circle cx="7" cy="20.4" r="1.5"/><circle cx="16.6" cy="20.4" r="1.5"/><path d="M8 6.2 12 3"/></svg></span>
-      <span class="mini-t mini-t-rr">Забег: Пыль · четыре района</span>
+      <span class="mini-t mini-t-rr">Забег: Пыль · четыре района и ∞</span>
       <span class="mini-d" id="obsLeft">3 сессии в день · 100 % пути = эпический кейс</span>
     </button>
     <button class="mini-card" id="openPackTrial">
@@ -6669,6 +6669,12 @@ body[data-sec="coll"] #bottomNav #bnInvDot{ display: none !important; }
         <div><span>Убито</span><b id="obsStartKills">0</b></div>
       </div>
       <button class="obs-btn" id="obsGo">В бой</button>
+      <!-- 4.78.0: бесконечный забег. После трёх сессий играть было нечего,
+           и оставались только кейсы за деньги. -->
+      <button class="obs-btn ghost obs-end" id="obsEndGo">∞ Бесконечный забег</button>
+      <div class="obs-tx obs-tx-sm obs-end-note">Кругам нет конца: чем дальше, тем злее.
+        Сессии не тратятся, за метры платят пылью — до 60 в сутки.
+        Ваш рекорд: <b id="obsEndBest">0 м</b>.</div>
       <button class="obs-btn ghost" id="obsSetStart">⚙ Настройки</button>
       <button class="obs-btn ghost" id="obsMenuClose">В меню</button>
     </div>
@@ -8942,7 +8948,7 @@ CASES.sort((a,b) => (b.first === true) - (a.first === true) || a.price - b.price
 /* =========================================================
    2. СОСТОЯНИЕ
    ========================================================= */
-const VERSION = '4.77.0';
+const VERSION = '4.78.0';
 const BUILD   = '2026-12-04';
 const SAVE_KEY = 'skinrush_v1';
 /* 4.8.0: отладочный режим. Включается только вручную — ?dev=1 в адресе
@@ -19821,9 +19827,13 @@ function renderMiniModes(){
   }
   if(ob){
     const left = obsLeft();
+    /* 4.78.0: бесконечный забег виден прямо на карточке — иначе о нём
+       узнают только те, кто зашёл в меню режима. */
+    const endBest = state.obsEndBest | 0;
+    const tail = ' · ∞ бесконечно, рекорд ' + endBest + ' м';
     ob.textContent = left > 0
-      ? `Сессий сегодня: ${left} · пройти 4 района = эпический кейс · рекорд ${(state.obsBest|0)}%`
-      : 'На сегодня всё — три сессии израсходованы, приходите завтра';
+      ? `Сессий сегодня: ${left} · пройти 4 района = эпический кейс${tail}`
+      : `Сессии кончились, но ∞ бесконечный забег открыт · рекорд ${endBest} м`;
   }
   if(tw){
     const left = towerLeft();
@@ -23663,7 +23673,25 @@ function renderAbout(){
       лицензия CC-BY-4.0.
     </div>
 <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(255,215,64,.20),rgba(255,138,40,.12));border:1px solid rgba(255,215,64,.55)">
-      <b style="color:#ffe9a8">Что нового в 4.77.0 · Штаб растёт вместе с вами</b><br>
+      <b style="color:#ffe9a8">Что нового в 4.78.0 · Бесконечный забег</b><br>
+      <b>Зачем.</b> Три сессии «Забега» кончались за десять минут, и дальше в игре
+      оставались только кейсы за деньги. Это была главная дыра: поиграть не во что,
+      не заплатив.<br>
+      <b>Что сделано.</b> На стартовом экране «Забега» появилась вторая кнопка —
+      <b>∞ Бесконечный забег</b>. Район тот же, но ему нет конца: круг за кругом,
+      каждый злее (потолок сложности — на девятом, иначе экран превращается в стену огня).
+      Танка нет, выход на финиш не нужен. Счёт — в метрах: 10 шагов мира = 1 метр.
+      Жизнь прибавляется через круг, за круг +150 очков.<br>
+      <b>Почему это не ломает экономику.</b> Бесконечный забег <b>не тратит сессии</b>
+      и не даёт ни кредитов, ни кейсов — только пыль: 1 пыль за 20 метров,
+      и общий потолок <b>60 пыли в сутки</b> (тот же, что у Музея). 60 пыли — это
+      около 12 кредитов, меньше, чем один барабан. Возврат кейсов остаётся 90 %.<br>
+      <b>Зачем играть без награды.</b> За рекордом. Он хранится отдельно от процентов
+      кампании и виден на карточке «Забега» в Испытаниях — вместе с честной строкой
+      «сессии кончились, но ∞ открыт».
+    </div>
+    <div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(150deg,rgba(150,255,200,.20),rgba(120,180,255,.12));border:1px solid rgba(150,255,200,.5)">
+      <b style="color:#c9ffe4">Что нового в 4.77.0 · Штаб растёт вместе с вами</b><br>
       <b>Сейв стал надёжнее.</b> В файле сохранения давно лежал номер версии, но игра
       его не читала: любые перемены в структуре приходилось латать отдельными флажками.
       Теперь номер читается по-настоящему — есть цепочка шагов, и старый сейв проходит
@@ -28986,9 +29014,14 @@ function pltRnd(){
   pltSeed = (pltSeed * 1664525 + 1013904223) & 0x7fffffff;
   return pltSeed / 0x7fffffff;
 }
-function pltBuildLevel(li){
+function pltBuildLevel(li, endless){
   pltSeed = ((Math.floor(srNow() / 3600000) + li * 7919) % 2147483647) ^ 0x5f3759df;
-  const len = 2150 + li * 170;
+  /* 4.78.0: бесконечный забег. Район тот же, но без конца и без танка:
+     сложность растёт с номером круга и упирается в потолок, иначе на
+     десятом круге экран превращается в стену огня и играть нельзя.
+     Длина круга фиксированная — по ней считаются метры. */
+  const dli = endless ? Math.min(9, li) : li;
+  const len = endless ? 2000 : 2150 + li * 170;
   const L = {i:li, len:len, plats:[], enemies:[], pickups:[], props:[], doorX:len - 90, boss:null};
 
   /* стартовая площадка — ровная, без врагов, чтобы вход не наказывал */
@@ -28996,7 +29029,7 @@ function pltBuildLevel(li){
   /* 4.45: на старте сразу есть в кого стрелять — раньше первые секунды
      были пустым бегом, и это читалось как «тут не надо бежать» */
   L.enemies.push(pltMakeEnemy('patrol', 260, PLT_GROUND, -20, 460));
-  L.enemies.push(pltMakeEnemy(li >= 2 ? 'shooter' : 'patrol', 400, PLT_GROUND, 60, 420));
+  L.enemies.push(pltMakeEnemy(dli >= 2 ? 'shooter' : 'patrol', 400, PLT_GROUND, 60, 420));
   let x = 420;
   let type = 0;
   while(x < len - 320){
@@ -29013,14 +29046,14 @@ function pltBuildLevel(li){
        в Contra не было. */
     /* 4.54: врагов ещё больше — пустых пролётов не осталось.
        Плюс по краям участка всегда стоят часовой и стрелок. */
-    const n = 3 + Math.floor(pltRnd() * 2) + Math.min(3, Math.floor(li * 0.9));
+    const n = 3 + Math.floor(pltRnd() * 2) + Math.min(3, Math.floor(dli * 0.9));
     for(let k = 0; k < n; k++){
       const ex = x + 70 + pltRnd() * Math.max(40, w - 120);
       let kind = 'patrol';
       const roll = pltRnd();
-      if(li === 0) kind = roll < 0.7 ? 'patrol' : 'shooter';
-      else if(li === 1) kind = roll < 0.4 ? 'patrol' : (roll < 0.62 ? 'drone' : (roll < 0.88 ? 'shooter' : 'sniper'));
-      else if(li === 2) kind = roll < 0.24 ? 'patrol' : (roll < 0.46 ? 'turret' : (roll < 0.66 ? 'drone' : (roll < 0.86 ? 'shooter' : 'sniper')));
+      if(dli === 0) kind = roll < 0.7 ? 'patrol' : 'shooter';
+      else if(dli === 1) kind = roll < 0.4 ? 'patrol' : (roll < 0.62 ? 'drone' : (roll < 0.88 ? 'shooter' : 'sniper'));
+      else if(dli === 2) kind = roll < 0.24 ? 'patrol' : (roll < 0.46 ? 'turret' : (roll < 0.66 ? 'drone' : (roll < 0.86 ? 'shooter' : 'sniper')));
       else kind = roll < 0.2 ? 'patrol' : (roll < 0.4 ? 'turret' : (roll < 0.58 ? 'drone' : (roll < 0.82 ? 'shooter' : 'sniper')));
       if(kind === 'sniper'){
         /* снайпер стоит на верхней площадке своего участка — его видно и
@@ -29065,7 +29098,7 @@ function pltBuildLevel(li){
   }
   /* финальная площадка */
   L.plats.push({x:len - 360, y:PLT_GROUND, w:420, h:90});
-  if(li === 3){
+  if(li === 3 && !endless){
     L.boss = {x: len - 300, y: PLT_GROUND, w: 112, h: 66, hp: 30, max: 30, t: 0, mg: 0, flash: 0, dead: false, hurt: 0};
     /* перед танком — чистая зона, чтобы был шанс подойти */
     L.enemies = L.enemies.filter(function(e){ return e.x < len - 520; });
@@ -29193,6 +29226,9 @@ function pltDrawBomb(ctx, b){
 
 function pltResetRun(){
   plt.lvl = 0; plt.lives = 3; plt.score = 0; plt.combo = 0; plt.mult = 1;
+  /* 4.78.0: метры бесконечного забега. 10 px мира = 1 метр — так число
+     читается как «сколько я пробежал», а не как проценты. */
+  plt.distM = 0; plt.distBest = state.obsEndBest | 0;
   plt.mode = 'auto'; plt.sprint = false; plt.left = 0; plt.right = 0; plt.holding = false;
   plt.aimMode = 'auto';
   if(plt.paintPad) plt.paintPad();
@@ -29209,7 +29245,8 @@ function pltResetRun(){
 }
 function pltLoadLevel(li){
   plt.lvl = li;
-  plt.L = pltBuildLevel(li);
+  plt.L = pltBuildLevel(li, plt.endless);
+  plt.segLen = plt.L.len;
   plt.camX = 0;
   const item = pltCurrentWeapon();
   plt.gunItem = item;
@@ -29241,7 +29278,8 @@ plt.warn = function(txt){
 plt.banner = function(i){
   const b = obsEl('obsBanner');
   if(!b) return;
-  b.textContent = OBS_LOCS[i].name;
+  const loc = OBS_LOCS[i % OBS_LOCS.length] || OBS_LOCS[0];
+  b.textContent = plt.endless ? ('КРУГ ' + (i + 1) + ' · ' + loc.name) : loc.name;
   b.classList.add('show');
   clearTimeout(plt._bt);
   plt._bt = setTimeout(function(){ b.classList.remove('show'); }, 1500);
@@ -29756,10 +29794,25 @@ function pltStep(dt){
   }
 
   /* прогресс и дверь */
-  plt.prog = Math.min(0.999, (plt.lvl + Math.min(1, plt.p.x / (L.len - 90))) / 4);
+  if(plt.endless){
+    plt.prog = Math.min(0.999, plt.p.x / Math.max(1, L.doorX));
+    const px = plt.lvl * (plt.segLen || L.len) + plt.p.x;
+    const m = Math.round(px / 10);
+    if(m > plt.distM) plt.distM = m;
+  } else {
+    plt.prog = Math.min(0.999, (plt.lvl + Math.min(1, plt.p.x / (L.len - 90))) / 4);
+  }
   const atDoor = plt.p.x >= L.doorX - 16;
   if(atDoor){
-    if(plt.lvl === 3){
+    if(plt.endless){
+      /* круг пройден: следующий, злее. Жизнь даём через круг — иначе
+         бесконечность заканчивается на третьем круге у всех одинаково. */
+      if(plt.lvl % 2 === 1) plt.lives = Math.min(5, plt.lives + 1);
+      plt.score += 150;
+      pltFloat(plt.p.x, plt.p.y - 50, '+150 за круг', '#ffd166');
+      obsSnd('bonus');
+      pltLoadLevel(plt.lvl + 1);
+    } else if(plt.lvl === 3){
       if(!plt.bossAlive) obsFinish(true);
     } else {
       /* 4.44: за пройденный район даём жизнь — четыре района на трёх
@@ -32020,7 +32073,8 @@ function pltLoop(t){
    Экраны: HUD, выбор оружия, старт, финал
    ========================================================= */
 function obsPaint(){
-  const p = obsEl('obsProg'); if(p) p.textContent = Math.round(plt.prog * 100) + '%';
+  const p = obsEl('obsProg');
+  if(p) p.textContent = plt.endless ? ((plt.distM | 0) + ' м') : (Math.round(plt.prog * 100) + '%');
   const b = obsEl('obsBar'); if(b) b.style.width = (plt.prog * 100).toFixed(1) + '%';
   /* деления по районам: 25/50/75 — чтобы путь читался, а не был одной полоской */
   const wrap = obsEl('obsBarWrap');
@@ -32045,6 +32099,10 @@ function obsPaint(){
   const sc = obsEl('obsScore'); if(sc) sc.textContent = plt.score;
   const mu = obsEl('obsMult'); if(mu) mu.textContent = '×' + (plt.mult % 1 === 0 ? plt.mult : plt.mult.toFixed(1));
   const st = obsEl('obsStartLeft'); if(st) st.textContent = obsLeft();
+  /* рекорд бесконечного забега — отдельной строкой: в подписи кнопки он
+     растягивал её и ломал общий ряд (кнопки 190 px, эта выходила 323) */
+  const eb = obsEl('obsEndBest');
+  if(eb) eb.textContent = (state.obsEndBest | 0) + ' м';
   const bs = obsEl('obsStartBest'); if(bs) bs.textContent = (state.obsBest | 0) + '%';
   const br = obsEl('obsStartRuns'); if(br) br.textContent = (state.obsRuns | 0);
   const bk = obsEl('obsStartKills'); if(bk) bk.textContent = (state.obsKills | 0);
@@ -32087,6 +32145,9 @@ function pltRenderGuns(){
 
 function openObs(){
   plt.active = false; plt.running = false; plt.paused = false;
+  /* 4.78.0: режим выбирается на стартовом экране, а не наследуется от
+     прошлого забега. Иначе после бесконечного «В бой» мог показать метры. */
+  plt.endless = false;
   plt.cancelTries = 0;
   const m = obsEl('obsModal');
   if(!m) return;
@@ -32126,9 +32187,16 @@ function openObs(){
   plt.raf = requestAnimationFrame(pltLoop);
 }
 
-function obsStart(){
-  if(obsLeft() <= 0){ toast('Сессии на сегодня кончились — приходите завтра'); return; }
-  obsTakeOnce();
+function obsStart(endless){
+  /* 4.78.0: бесконечный забег сессию НЕ тратит и играется сколько угодно —
+     в этом весь смысл: когда три сессии кончились, игроку нечего делать.
+     Платим за него пылью с суточным потолком 60 (как Музей), деньги не
+     выдаём: иначе возврат кейсов уезжает выше 92 %. */
+  plt.endless = !!endless;
+  if(!plt.endless){
+    if(obsLeft() <= 0){ toast('Сессии на сегодня кончились — приходите завтра'); return; }
+    obsTakeOnce();
+  }
   obsShow('obsStart', false);
   obsShow('obsPause', false);
   obsShow('obsOver', false);
@@ -32160,7 +32228,7 @@ function obsResume(){
   obsShow('obsPause', false);
 }
 function obsClose(){
-  plt.active = false; plt.running = false; plt.paused = false;
+  plt.active = false; plt.running = false; plt.paused = false; plt.endless = false;
   cancelAnimationFrame(plt.raf);
   if(plt.syncPad) plt.syncPad(false);
   obsShow('obsPause', false); obsShow('obsOver', false); obsShow('obsStart', false);
@@ -32188,12 +32256,37 @@ function obsFinish(win){
   if(plt.syncPad) plt.syncPad(false);
   cancelAnimationFrame(plt.raf);
   const pct = win ? 100 : Math.round(plt.prog * 100);
-  if(pct > (state.obsBest | 0)) state.obsBest = pct;
+  /* 4.78.0: у бесконечного забега свой счёт — метры, а не проценты пути.
+     Проценты кампании не трогаем: это разные достижения. */
+  const endM = plt.endless ? (plt.distM | 0) : 0;
+  const endOld = state.obsEndBest | 0;
+  const endRec = endM > endOld;
+  if(plt.endless){
+    if(endRec) state.obsEndBest = endM;
+  } else if(pct > (state.obsBest | 0)) state.obsBest = pct;
   state.obsRuns = (state.obsRuns | 0) + 1;
   state.obsKills = (state.obsKills | 0) + (plt.kills | 0);
 
   const rows = [];
-  if(win){
+  if(plt.endless){
+    /* пыль за метры: 1 пыль на 20 м, но не больше 60 в сутки на всё.
+       Потолок считаем по календарному дню — как у Музея. */
+    const day = todayKey();
+    const cap = 60;
+    if(!state.obsEndDust || state.obsEndDust.d !== day) state.obsEndDust = {d: day, n: 0};
+    const left = Math.max(0, cap - (state.obsEndDust.n | 0));
+    let dust = Math.min(left, Math.floor(endM / 20));
+    if(endM > 0 && dust === 0 && left > 0) dust = 1;   /* хотя бы одна — за старание */
+    if(dust > 0){
+      state.obsEndDust.n = (state.obsEndDust.n | 0) + dust;
+      try{ addDust(dust); }catch(e){}
+      rows.push({ic:'✨', nm:'Пыль за метры', vl:'+' + dust + ' пыли · сегодня ' +
+        (state.obsEndDust.n | 0) + '/' + cap});
+    } else if(left === 0){
+      rows.push({ic:'⏳', nm:'Пыль на сегодня', vl:'потолок 60 набран — приходите завтра'});
+    }
+    if(endRec && endOld > 0) rows.push({ic:'🏅', nm:'Новый рекорд', vl:(endOld + ' м → ' + endM + ' м')});
+  } else if(win){
     obsSnd('win');
     try{ if(FX && FX.confetti) FX.confetti({count:80}); }catch(e){}
     if(state.obsReward !== todayKey()){
@@ -32220,38 +32313,57 @@ function obsFinish(win){
 
   const box = obsEl('obsOver');
   if(box){
-    const grade = win ? 'S' : pct >= 75 ? 'A' : pct >= 50 ? 'B' : pct >= 25 ? 'C' : 'D';
+    /* 4.78.0: бесконечный забег отчитывается метрами. Оценка — по метрам,
+       а не по процентам пути: пройти «весь район» тут нечего. */
+    const grade = plt.endless
+      ? (endM >= 600 ? 'S' : endM >= 400 ? 'A' : endM >= 250 ? 'B' : endM >= 120 ? 'C' : 'D')
+      : (win ? 'S' : pct >= 75 ? 'A' : pct >= 50 ? 'B' : pct >= 25 ? 'C' : 'D');
+    const verdict = plt.endless ? (endRec ? 'НОВЫЙ РЕКОРД' : 'ЗАБЕГ ОКОНЧЕН')
+                                : (win ? 'ТАНК РАЗОБРАН' : 'ЗАБЕГ ОКОНЧЕН');
+    const sub = plt.endless
+      ? ('Пробежано ' + endM + ' м · кругов ' + (plt.lvl + 1) + ' · рекорд ' + (state.obsEndBest | 0) + ' м')
+      : ('Пройдено ' + pct + ' % · рекорд ' + (state.obsBest | 0) + ' %');
+    const stats = plt.endless
+      ? ('<div><span>Метры</span><b>' + endM + '</b></div>' +
+         '<div><span>Круги</span><b>' + (plt.lvl + 1) + '</b></div>' +
+         '<div><span>Рекорд</span><b>' + (state.obsEndBest | 0) + ' м</b></div>' +
+         '<div><span>Очки</span><b>' + plt.score + '</b></div>' +
+         '<div><span>Убито</span><b>' + (plt.kills || 0) + '</b></div>' +
+         '<div><span>Время</span><b>' + obsTimeStr(plt.runT || 0) + '</b></div>')
+      : ('<div><span>Очки</span><b>' + plt.score + '</b></div>' +
+         '<div><span>Убито</span><b>' + (plt.kills || 0) + '</b></div>' +
+         '<div><span>Стволов</span><b>' + (plt.picked || 0) + '</b></div>' +
+         '<div><span>Время</span><b>' + obsTimeStr(plt.runT || 0) + '</b></div>' +
+         '<div><span>Рекорд</span><b>' + (state.obsBest | 0) + '%</b></div>' +
+         '<div><span>Сессий</span><b>' + obsLeft() + '/' + OBS_SESSIONS + '</b></div>');
     box.innerHTML = '<div class="kn-card">' +
       '<div class="rr-grade ' + grade + '">' + grade + '</div>' +
-      '<div class="rr-verdict" style="color:' + (win ? '#8df0b4' : '#ffd08a') + '">'
-        + (win ? 'ТАНК РАЗОБРАН' : 'ЗАБЕГ ОКОНЧЕН') + '</div>' +
-      '<div class="rr-sub">Пройдено ' + pct + ' % · рекорд ' + (state.obsBest | 0) + ' %</div>' +
+      '<div class="rr-verdict" style="color:' + (plt.endless && endRec ? '#8df0b4' : win ? '#8df0b4' : '#ffd08a') + '">'
+        + verdict + '</div>' +
+      '<div class="rr-sub">' + sub + '</div>' +
       /* 4.45: итоги забега — по просьбе человека показываем их здесь,
          в меню самой мини-игры, а не в общем меню приложения */
-      '<div class="rr-stats" style="grid-template-columns:repeat(3,1fr)">' +
-        '<div><span>Очки</span><b>' + plt.score + '</b></div>' +
-        '<div><span>Убито</span><b>' + (plt.kills || 0) + '</b></div>' +
-        '<div><span>Стволов</span><b>' + (plt.picked || 0) + '</b></div>' +
-        '<div><span>Время</span><b>' + obsTimeStr(plt.runT || 0) + '</b></div>' +
-        '<div><span>Рекорд</span><b>' + (state.obsBest | 0) + '%</b></div>' +
-        '<div><span>Сессий</span><b>' + obsLeft() + '/' + OBS_SESSIONS + '</b></div>' +
-      '</div>' +
+      '<div class="rr-stats" style="grid-template-columns:repeat(3,1fr)">' + stats + '</div>' +
       rows.map(function(r){
         return '<div class="rr-drop"><div class="rr-art" style="font-size:22px">' + r.ic + '</div>' +
           '<div style="min-width:0"><div class="rr-nm">' + r.nm + '</div><div class="rr-vl">' + r.vl + '</div></div></div>';
       }).join('') +
       /* 4.44: когда сессии кончились, обе кнопки назывались «В меню» —
          оставляем одну */
-      (obsLeft() > 0
-        ? '<button class="kn-btn" id="obsAgain">Ещё раз · осталось ' + obsLeft() + '</button>' +
+      (plt.endless
+        ? '<button class="kn-btn" id="obsAgain">Ещё круг</button>' +
           '<button class="kn-btn ghost" id="obsToMenu">В меню</button>'
-        : '<button class="kn-btn" id="obsToMenu">В меню</button>') +
+        : (obsLeft() > 0
+          ? '<button class="kn-btn" id="obsAgain">Ещё раз · осталось ' + obsLeft() + '</button>' +
+            '<button class="kn-btn ghost" id="obsToMenu">В меню</button>'
+          : '<button class="kn-btn" id="obsToMenu">В меню</button>')) +
       '</div>';
     obsShow('obsOver', true);
     const ag = obsEl('obsAgain');
     if(ag) ag.addEventListener('click', function(){
       obsShow('obsOver', false);
-      if(obsLeft() > 0) obsStart(); else openObs();
+      if(plt.endless) obsStart(true);
+      else if(obsLeft() > 0) obsStart(); else openObs();
     });
     const tm = obsEl('obsToMenu');
     if(tm) tm.addEventListener('click', function(){ obsShow('obsOver', false); openObs(); });
@@ -32273,8 +32385,9 @@ function obsFinish(win){
   const m = document.getElementById('obsModal');
   if(!m) return;
   new MutationObserver(function(){
-    if(!m.classList.contains('on') && plt.active){
-      plt.active = false; plt.running = false; cancelAnimationFrame(plt.raf);
+    if(!m.classList.contains('on')){
+      if(plt.active){ plt.active = false; plt.running = false; cancelAnimationFrame(plt.raf); }
+      plt.endless = false;
     }
     obsOvr();
   }).observe(m, {attributes:true, attributeFilter:['class']});
@@ -32438,6 +32551,7 @@ function obsFinish(win){
 
   const on = function(id, fn){ const e = obsEl(id); if(e) e.addEventListener('click', function(ev){ ev.stopPropagation(); try{ if(SRSET.sfx) SFX.click(); }catch(err){} fn(); }); };
   on('obsGo', obsStart);
+  on('obsEndGo', function(){ obsStart(true); });
   on('obsClose', obsClose);
   on('obsPauseBtn', obsPause);
   on('obsResume', obsResume);
@@ -38775,6 +38889,13 @@ async function srtSyncRank(nm, pw){
 #obsModal .obs-btn{background:var(--panel2) !important;border:1px solid var(--linec) !important;border-radius:6px !important;
   box-shadow:none !important;color:#e6eaef !important;font-weight:700 !important;letter-spacing:.04em !important}
 #obsModal .obs-btn:hover{background:#23262c !important;border-color:#ffd740 !important;color:#ffd740 !important}
+/* 4.78.0: бесконечный забег — не «ещё одна кнопка», а второй способ играть.
+   Специфичность выше, чем у #obsModal .obs-btn, иначе рамка не перекрасится. */
+#obsModal .obs-btn.obs-end{border-color:rgba(255,215,64,.55) !important;color:#ffd740 !important;
+  background:linear-gradient(180deg,rgba(255,215,64,.10),rgba(255,138,40,.06)) !important}
+#obsModal .obs-btn.obs-end:hover{border-color:#ffd740 !important;background:rgba(255,215,64,.16) !important}
+#obsModal .obs-end-note{max-width:340px;margin:-2px auto 6px;text-align:center;line-height:1.45;
+  color:#8d9ab2 !important;font-size:11px}
 
 /* ===== 4.51: КАРКАС МИНИ-ИГР (srMini) И ОБЩАЯ ПАНЕЛЬ (srPad) =====
    Один разметочный набор на все мини-игры: шапка, сцена, экран итогов.
